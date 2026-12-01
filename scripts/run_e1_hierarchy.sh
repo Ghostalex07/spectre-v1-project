@@ -65,7 +65,7 @@ fi
 
 echo "[E1-jerarquía] machine_id=$MACHINE_ID session=${SESSION_ID:-manual} profile=$PROFILE sizes=${SIZES:-barrido 4 KiB-256 MiB} hops=$HOPS reps=$REPS node=$NODE_SIZE cpu=$CPU"
 record_state "$STATE" before "$CPU"
-PIN_CPU="$CPU" run_pinned "$ROOT/bin/e1_hierarchy" "${ARGS[@]}"
+run_pinned_sampled "$STATE" "$CPU" "$ROOT/bin/e1_hierarchy" "${ARGS[@]}"
 record_state "$STATE" after "$CPU"
 
 echo "[E1-jerarquía] escrito $OUT"

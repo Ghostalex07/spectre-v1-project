@@ -34,6 +34,7 @@ algunos Intel; en cada equipo hay que medir E1 y elegir el valle del histograma.
 | `ryzen5pro5675u` | 2026-11-24 | 69 | 69 | 92 | 322 | 276 | 874 | **184** | Sesión `20261124-200944`, 10.000 muestras, buffer 64 MiB. El análisis sugiere 184; no se usó en E2 porque esta campaña mide solo E1/E3. |
 | `ryzen5pro5675u` | 2026-11-25 | 46 | 23 | 46 | 276 | 230 | 621 | **138** | Sesión `20261125-084943`, 10.000 muestras, buffer 64 MiB. El análisis sugiere 138. Hay variabilidad entre arranques: no se debe copiar el umbral de la sesión anterior. |
 | `ryzen5pro5675u_final` | 2026-11-17 | 46 | 23 | 46 | 276 | 230 | 345 | **80** | **Legacy**: misma CPU y metodología antigua (E2 hardware, E3 de un solo bucle). Se conserva como referencia histórica; no se usa en la comparación principal. |
+| `intel-i5-1235u` | 2026-11-30 | 37 | 31 | 44 | 315 | 270 | 613 | **157** | Sesión `20261130-175719`, 10.000 muestras, buffer 64 MiB. Umbral adoptado para esta máquina bajo el protocolo revisado (IQR 5,4 %, mediana 3,8 GHz). El `min/max` del 999,7 % se conserva como auditoría; bajo el criterio original la sesión sería NO VÁLIDA. No se agrega con Ryzen por frecuencia incompatible. |
 
 ### Plantilla para añadir una máquina
 

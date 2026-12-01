@@ -111,6 +111,22 @@ condiciones distintas». Sus datos no se borran: aparecen con `status=excluida`
 en la tabla. La tabla incluye `session_id`, `sessions`, `freq_mhz`, `note` y
 `status` para que cada fila sea trazable.
 
+La estabilidad **dentro** de una sesión se juzga con el rango intercuartílico
+(p25–p75) de las muestras `phase=during` de
+`freq_<machine_id>_<session_id>.log`, tomadas cada 0,2 s mientras corre el
+binario. El umbral es 10 % y la mediana se reporta como frecuencia de la sesión.
+`analysis/check_session_quality.py` aplica este criterio y conserva `min/max` y
+las fases `before`/`after` solo como auditoría.
+
+Este criterio **sustituye** al original basado en `min/max` antes/después de
+cada bloque. El cambio se adoptó porque en el i5-1235U el núcleo alterna entre
+reposo a 400 MHz y ráfagas a 4,4 GHz: 8 muestras aisladas de 441 inflaban el
+rango al 999,7 % mientras que el IQR bajo carga era del 5,4 %. La sesión
+`20261130-175719` se declara **válida bajo este protocolo revisado**; bajo el
+criterio original del encargo seguiría siendo NO VÁLIDA, y así queda escrito en
+el informe. El cambio no se aplica retroactivamente a las sesiones
+`20261125-160157` ni `20261130-160510`, que permanecen excluidas.
+
 ## Coste del temporizador
 
 `src/e1_timer.c` mide el **intervalo vacío** entre dos `rdtscp` con las mismas

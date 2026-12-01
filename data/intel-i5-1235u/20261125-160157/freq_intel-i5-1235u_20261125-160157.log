@@ -1,0 +1,8 @@
+2026-11-25T16:02:35+01:00 phase=before cpu=2 cpu_mhz=1000.945 scaling_cur_freq_khz=983745 governor=powersave power=ADP1:online=1;BAT0:status=Charging;hid-0018:04F3:2FBD.0002-battery-7:online=1 platform_profile=quiet
+2026-11-25T16:02:35+01:00 phase=after cpu=2 cpu_mhz=586.992 scaling_cur_freq_khz=1193943 governor=powersave power=ADP1:online=1;BAT0:status=Charging;hid-0018:04F3:2FBD.0002-battery-7:online=1 platform_profile=quiet
+2026-11-25T16:02:51+01:00 phase=before cpu=2 cpu_mhz=1299.986 scaling_cur_freq_khz=1200025 governor=powersave power=ADP1:online=1;BAT0:status=Charging;hid-0018:04F3:2FBD.0002-battery-7:online=1 platform_profile=quiet
+2026-11-25T16:06:47+01:00 phase=after cpu=2 cpu_mhz=1425.671 scaling_cur_freq_khz=1460588 governor=powersave power=ADP1:online=1;BAT0:status=Charging;hid-0018:04F3:2FBD.0002-battery-7:online=1 platform_profile=quiet
+2026-11-25T16:07:02+01:00 phase=before cpu=2 cpu_mhz=1072.403 scaling_cur_freq_khz=1072016 governor=powersave power=ADP1:online=1;BAT0:status=Charging;hid-0018:04F3:2FBD.0002-battery-7:online=1 platform_profile=quiet
+2026-11-25T16:07:03+01:00 phase=after cpu=2 cpu_mhz=930.236 scaling_cur_freq_khz=554709 governor=powersave power=ADP1:online=1;BAT0:status=Charging;hid-0018:04F3:2FBD.0002-battery-7:online=1 platform_profile=quiet
+2026-11-25T16:07:20+01:00 phase=before cpu=2 cpu_mhz=399.894 scaling_cur_freq_khz=1200012 governor=powersave power=ADP1:online=1;BAT0:status=Charging;hid-0018:04F3:2FBD.0002-battery-7:online=1 platform_profile=quiet
+2026-11-25T16:10:11+01:00 phase=after cpu=2 cpu_mhz=567.781 scaling_cur_freq_khz=400344 governor=powersave power=ADP1:online=1;BAT0:status=Charging;hid-0018:04F3:2FBD.0002-battery-7:online=1 platform_profile=quiet

@@ -27,7 +27,7 @@ make -C "$ROOT" all
 
 echo "[E1] machine_id=$MACHINE_ID samples=$SAMPLES buffer=${BUFFER_MB}MiB cpu=$CPU"
 record_state "$STATE" before "$CPU"
-PIN_CPU="$CPU" run_pinned "$ROOT/bin/e1_cache" \
+run_pinned_sampled "$STATE" "$CPU" "$ROOT/bin/e1_cache" \
   --machine-id "$MACHINE_ID" \
   --mode both \
   --samples "$SAMPLES" \

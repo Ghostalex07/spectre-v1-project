@@ -42,6 +42,22 @@ VARIANTS = ("baseline", "lfence", "mask")
 DEFAULT_MARGIN_MIN = 5
 
 
+def read_excluded_sessions(data_dir: str | Path) -> set[str]:
+    """Lee `session_id | motivo` de `data/excluded_sessions.txt`."""
+    path = Path(data_dir) / "excluded_sessions.txt"
+    excluded: set[str] = set()
+    if not path.is_file():
+        return excluded
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        session_id = line.split("|", 1)[0].strip()
+        if session_id:
+            excluded.add(session_id)
+    return excluded
+
+
 def discover_machines(
     data_dir: str | Path = DATA_DIR, include_legacy: bool = False
 ) -> list[str]:
@@ -54,6 +70,7 @@ def discover_machines(
     root = Path(data_dir)
     if not root.is_dir():
         raise SystemExit(f"No existe el directorio de datos: {root}")
+    excluded = read_excluded_sessions(root)
     machines = []
     for directory in sorted(root.iterdir()):
         if not directory.is_dir():
@@ -62,7 +79,12 @@ def discover_machines(
         if name.endswith("_final") and not include_legacy:
             continue
         has_root = (directory / f"e1_{name}.csv").is_file()
-        has_session = any(directory.glob(f"*/e1_{name}.csv"))
+        has_session = any(
+            child.is_dir()
+            and child.name not in excluded
+            and (child / f"e1_{name}.csv").is_file()
+            for child in directory.iterdir()
+        )
         if has_root or has_session:
             machines.append(name)
     return machines
@@ -160,7 +182,77 @@ def load_e2(
     return summary
 
 
-def load_e3(directory: Path, machine_id: str) -> dict:
+def load_e3(directory: Path, machine_id: str, session_id: str | None = None) -> dict:
+    derived = directory.parent / "derived" / "e3_sweep_overhead.csv"
+    if derived.is_file():
+        rows = [
+            row
+            for row in read_rows(derived)
+            if row.get("machine_id") == machine_id
+            and row.get("scope") == "agregado"
+            and (session_id is None or row.get("session_id") == session_id)
+        ]
+        if rows:
+            baselines = [
+                value
+                for value in (to_float(row.get("baseline_cycles")) for row in rows)
+                if not math.isnan(value)
+            ]
+            baseline = median(baselines)
+            base_low, base_high = median_ci(baselines)
+            summary: dict[str, dict] = {
+                "baseline": {
+                    "n": len(baselines),
+                    "median": baseline,
+                    "median_low": base_low,
+                    "median_high": base_high,
+                    "p5": p5(baselines),
+                    "p95": p95(baselines),
+                    "abs": 0.0,
+                    "pct": 0.0,
+                    "pct_low": 0.0,
+                    "pct_high": 0.0,
+                }
+            }
+            for variant in VARIANTS:
+                values = [
+                    value
+                    for value in (
+                        to_float(row.get("variant_cycles"))
+                        for row in rows
+                        if row.get("variant") == variant
+                    )
+                    if not math.isnan(value)
+                ]
+                if not values:
+                    continue
+                pcts = [
+                    value
+                    for value in (
+                        to_float(row.get("overhead_pct"))
+                        for row in rows
+                        if row.get("variant") == variant
+                    )
+                    if not math.isnan(value)
+                ]
+                med = median(values)
+                low, high = median_ci(values)
+                pct_low, pct_high = median_ci(pcts) if pcts else (float("nan"),) * 2
+                absolute = med - baseline if baseline else float("nan")
+                summary[variant] = {
+                    "n": len(values),
+                    "median": med,
+                    "median_low": low,
+                    "median_high": high,
+                    "p5": p5(values),
+                    "p95": p95(values),
+                    "abs": absolute,
+                    "pct": median(pcts) if pcts else float("nan"),
+                    "pct_low": pct_low,
+                    "pct_high": pct_high,
+                }
+            return summary
+
     by_variant: dict[str, list[float]] = defaultdict(list)
     for path in sorted(directory.glob(f"e3_{machine_id}_*.csv")):
         for row in read_rows(path):
@@ -204,11 +296,13 @@ def summarize_machine(
     directory = Path(data_dir) / machine_id
     if not directory.is_dir():
         raise SystemExit(f"No existe {directory}")
+    e1_path = find_e1_path(machine_id, data_dir)
+    session_id = e1_path.parent.name if e1_path.parent != directory else None
     return {
         "machine_id": machine_id,
-        "e1": load_e1(directory, machine_id, find_e1_path(machine_id, data_dir)),
+        "e1": load_e1(directory, machine_id, e1_path),
         "e2": load_e2(directory, machine_id, margin_min),
-        "e3": load_e3(directory, machine_id),
+        "e3": load_e3(directory, machine_id, session_id),
     }
 
 

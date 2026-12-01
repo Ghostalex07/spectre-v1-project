@@ -49,6 +49,19 @@ read_cpu_mhz() {
     /proc/cpuinfo 2>/dev/null || true
 }
 
+# Frecuencia del CPU fijado, no del primero de /proc/cpuinfo.
+read_cpu_mhz_for() {
+  local cpu="$1"
+  awk -F: -v want="$cpu" '
+    /^processor/ { proc = $2; gsub(/^[ \t]+|[ \t]+$/, "", proc) }
+    /^cpu MHz/ && proc == want {
+      gsub(/^[ \t]+|[ \t]+$/, "", $2)
+      print $2
+      exit
+    }
+  ' /proc/cpuinfo 2>/dev/null || true
+}
+
 read_scaling_freq_khz() {
   local cpu="$1"
   cat "/sys/devices/system/cpu/cpu${cpu}/cpufreq/scaling_cur_freq" \
@@ -86,7 +99,7 @@ record_state() {
   local file="$1" phase="$2" cpu="$3"
   mkdir -p "$(dirname "$file")"
   printf '%s phase=%s cpu=%s cpu_mhz=%s scaling_cur_freq_khz=%s governor=%s power=%s platform_profile=%s\n' \
-    "$(date -Is)" "$phase" "$cpu" "$(read_cpu_mhz)" \
+    "$(date -Is)" "$phase" "$cpu" "$(read_cpu_mhz_for "$cpu")" \
     "$(read_scaling_freq_khz "$cpu")" "$(read_governor "$cpu")" \
     "$(read_power_supply)" "$(read_platform_profile)" >> "$file"
 }
@@ -99,6 +112,44 @@ run_pinned() {
   else
     "$@"
   fi
+}
+
+# Ejecuta un comando fijado a un CPU y muestrea la frecuencia mientras corre.
+# Añade líneas phase=during al mismo registro de estado; antes/después siguen
+# escribiéndose con record_state. El muestreo es de 0,2 s y se detiene con el
+# comando, sin alterar su código de salida.
+run_pinned_sampled() {
+  local state_file="$1" cpu="$2"
+  shift 2
+  local tmp rc=0
+  tmp="$(mktemp)"
+  (
+    while :; do
+      printf '%s phase=during cpu=%s cpu_mhz=%s scaling_cur_freq_khz=%s governor=%s power=%s platform_profile=%s\n' \
+        "$(date -Is)" "$cpu" "$(read_cpu_mhz_for "$cpu")" \
+        "$(read_scaling_freq_khz "$cpu")" "$(read_governor "$cpu")" \
+        "$(read_power_supply)" "$(read_platform_profile)" >> "$tmp"
+      sleep 0.2
+    done
+  ) &
+  local sampler_pid=$!
+  for _ in $(seq 1 20); do
+    [ -s "$tmp" ] && break
+    sleep 0.05
+  done
+  if command -v taskset >/dev/null 2>&1; then
+    taskset -c "$cpu" "$@" || rc=$?
+  else
+    "$@" || rc=$?
+  fi
+  kill "$sampler_pid" 2>/dev/null || true
+  wait "$sampler_pid" 2>/dev/null || true
+  if [ -s "$tmp" ]; then
+    mkdir -p "$(dirname "$state_file")"
+    cat "$tmp" >> "$state_file"
+  fi
+  rm -f "$tmp"
+  return "$rc"
 }
 
 machine_dir() {

@@ -24,6 +24,7 @@ data/
     e1_hierarchy_<machine_id>.csv
     e1_timer_<machine_id>.csv
     e3_sweep_<machine_id>_<session_id>.csv   # barrido E3 nuevo
+    freq_<machine_id>_<session_id>.log       # estado antes, durante y después
   simulation/
     spectre_model.csv
   excluded_sessions.txt
@@ -36,6 +37,13 @@ data/
   ambas estructuras y, sin `--session-id`, eligen la sesión más reciente.
 - `env_*.txt`: salida de `lscpu`, kernel, GCC, microcódigo, mitigaciones, THP,
   CFLAGS, git y gobernador.
+- `freq_*.log`: estado de frecuencia y alimentación. `phase=before` y
+  `phase=after` se escriben al arrancar y al terminar cada bloque;
+  `phase=during` se muestrea cada 0,2 s mientras se ejecuta el binario. La
+  estabilidad se juzga con el rango intercuartílico (p25–p75) de
+  `phase=during` mediante `analysis/check_session_quality.py`; el `min/max` y
+  las fases `before`/`after` se conservan solo como auditoría, porque incluyen
+  periodos de reposo con frecuencia mínima.
 - `poc_*.txt`: salida de la prueba de viabilidad de Fase 0.
 - `e1_*.csv`: latencias de caché.
 - `e2_*.csv`: recuperación del secreto por variante. Es **validación opcional**

@@ -54,7 +54,7 @@ fi
 
 echo "[E1-temporizador] machine_id=$MACHINE_ID session=${SESSION_ID:-manual} profile=$PROFILE samples=$SAMPLES reps=$REPS cpu=$CPU"
 record_state "$STATE" before "$CPU"
-PIN_CPU="$CPU" run_pinned "$ROOT/bin/e1_timer" "${ARGS[@]}"
+run_pinned_sampled "$STATE" "$CPU" "$ROOT/bin/e1_timer" "${ARGS[@]}"
 record_state "$STATE" after "$CPU"
 
 echo "[E1-temporizador] escrito $OUT"

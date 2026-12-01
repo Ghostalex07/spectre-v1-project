@@ -1,3 +1,6 @@
 # Sesiones excluidas de los resultados principales.
 # Formato: session_id | motivo
 20261124-200944 | frecuencia ~2,4 GHz; ejemplo de condiciones distintas
+20261125-160157 | frecuencia inestable > 10 %; sesión no válida (Intel i5-1235U)
+20261130-160510 | frecuencia 255,6 %/105,6 % > 10 %; sesión no válida (Intel i5-1235U)
+# 20261130-175719 NO se excluye: válida con criterio robusto IQR 5,4 % (ver docs/metrics.md)

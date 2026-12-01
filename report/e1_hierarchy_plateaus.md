@@ -7,10 +7,10 @@ mayor medido si no hay ficha de L3). Las capacidades se toman de
 
 | machine_id | nivel | capacidad | rango usado | puntos | muestras | ciclos/carga | IC95 | estado |
 |---|---|---:|---|---:|---:|---:|---|---|
-| `ryzen5pro5675u` | L1d | 32.00 KiB | 8.00 KiB–24.00 KiB | 4 | 120 | 2.128 | [2.126, 2.130] | ok |
-| `ryzen5pro5675u` | L2 | 512.00 KiB | 128.00 KiB–384.00 KiB | 4 | 120 | 6.721 | [6.697, 6.816] | ok |
-| `ryzen5pro5675u` | L3 | 16.00 MiB | 4.00 MiB–12.00 MiB | 4 | 120 | 30.264 | [29.062, 32.553] | ok |
-| `ryzen5pro5675u` | memoria | — | >= 32.00 MiB | 7 | 210 | 274.747 | [271.456, 279.088] | ok |
+| `intel-i5-1235u` | L1d | 35.20 KiB | 8.80 KiB–26.40 KiB | 3 | 90 | 2.928 | [2.911, 2.942] | ok |
+| `intel-i5-1235u` | L2 | 1.62 MiB | 416.00 KiB–1.22 MiB | 3 | 90 | 10.983 | [10.829, 11.947] | ok |
+| `intel-i5-1235u` | L3 | 12.00 MiB | 3.00 MiB–9.00 MiB | 4 | 120 | 48.371 | [44.044, 52.052] | ok |
+| `intel-i5-1235u` | memoria | — | >= 24.00 MiB | 8 | 240 | 239.025 | [238.174, 240.026] | ok |
 
 Un estado `sin-ficha` indica que falta la ficha de entorno;
 `sin-muestras` indica que el barrido no tiene puntos en la ventana.

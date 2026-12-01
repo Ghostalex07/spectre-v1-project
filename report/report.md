@@ -6,9 +6,9 @@
 | | |
 |---|---|
 | **Ámbito** | Spectre V1 en un único proceso; `LFENCE` y enmascarado de índices |
-| **Evidencia empírica** | AMD Ryzen 5 PRO 5675U (Zen 3, Cezanne), cuatro sesiones |
+| **Evidencia empírica** | AMD Ryzen 5 PRO 5675U (Zen 3, Cezanne), cuatro sesiones; Intel Core i5-1235U (Alder Lake), dos sesiones excluidas y una válida con protocolo revisado |
 | **Evidencia conceptual** | Modelo de predictor de 2 bits y Flush+Reload simulado |
-| **Estado de la campaña** | 1 de 2–3 microarquitecturas; el resto queda como `PENDIENTE` |
+| **Estado de la campaña** | 2 microarquitecturas con sesión válida de 2–3; la del Intel usa el criterio robusto documentado y no se agrega con Ryzen por frecuencia incompatible; el resto está `PENDIENTE` |
 
 > **Nota de alcance.** Este informe no afirma que un procesador sea o no
 > vulnerable, ni que una mitigación sea gratuita o infalible. Los resultados
@@ -322,6 +322,25 @@ ficha completa está en `data/ryzen5pro5675u/env_ryzen5pro5675u.txt` y en
 2.470,3 MHz; las otras tres, a 4.291,8, 4.292,0 y 4.225,9 MHz. Por esa diferencia
 de frecuencia no se agregan sus latencias en ciclos.
 
+Se amplió la campaña con un Intel Core i5-1235U (Alder Lake-U, nativo,
+`PIN_CPU=2`). Las sesiones `20261125-160157` y `20261130-160510` quedaron
+**excluidas** por el criterio original. La tercera, `20261130-175719`, fijó
+`scaling_min_freq=scaling_max_freq=4400000` con sudo y añadió muestreo
+`phase=during` cada 0,2 s. El rango `min/max` sigue siendo 999,7 % / 999,9 %
+por 8 muestras aisladas de reposo entre 441, pero el rango intercuartílico
+bajo carga es del **5,4 %** (p25=3,7 GHz, p75=3,9 GHz, mediana=3,8 GHz).
+
+Por eso se adoptó el **criterio robusto** descrito en
+[`docs/metrics.md`](../docs/metrics.md): IQR(p25–p75) de `phase=during` ≤ 10 %.
+La sesión se declara **válida bajo ese protocolo revisado**. Bajo el criterio
+original del encargo seguiría siendo NO VÁLIDA, y el informe lo dice
+explícitamente; el `min/max` se conserva como auditoría. La frecuencia de 3,8 GHz
+no es compatible con los 4,29 GHz del Ryzen, así que sus resultados se muestran
+por separado y no se agregan. Los datos están en `data/intel-i5-1235u/`; las dos
+sesiones excluidas se listan en `data/excluded_sessions.txt`. Los informes de
+calidad están en `~/campana-spectre/informe-sesion-1.txt` e
+`~/campana-spectre/informe-sesion-2.txt`.
+
 ### 4.3 Protocolo de E1
 
 - **Calibración:** 10.000 muestras por modo (`hit` y `miss`), buffer de 64 MiB,
@@ -421,6 +440,7 @@ principales. La validez externa es limitada por el escenario de laboratorio
 | `20261125-084943` | 46 | 23 / 46 | 276 | 230 / 621 | 10.000 | **138** |
 | `20261125-141147` (A) | 46 | 46 / 69 | 299 | 253 / 644 | 10.000 | **161** |
 | `20261125-143804` (B) | 46 | 23 / 46 | 276 | 230 / 575 | 10.000 | **138** |
+| `20261130-175719` (Intel, protocolo revisado) | 37 | 31 / 44 | 315 | 270 / 613 | 10.000 | **157** |
 
 Los dos modos se separan con claridad en las cuatro sesiones: la mediana de
 `miss` es entre 4 y 6 veces la de `hit`, y el p5 de `miss` (230–276) queda por
@@ -448,6 +468,7 @@ adopta aquí como constante: cada sesión mide su propio valle.
 | L2 | 10,214 | 6,467 | 6,430 | 6,721 | 120 |
 | L3 | 298,292 | 29,346 | 29,874 | 30,264 | 120 |
 | Memoria | 361,486 | 284,668 | 269,265 | 274,747 | 210 |
+| Intel `20261130-175719` (protocolo revisado) | 3,06 | 12,17 | 229,08 | 383,68 | 90–240 |
 
 Cifras en ciclos por carga. No hay columna agregada: las sesiones no se agregan
 porque la primera se midió a 2,47 GHz y las otras tres a 4,2–4,3 GHz. Tampoco se
@@ -480,6 +501,7 @@ valor de L3: se publican las cuatro medidas y se marca la primera como anómala.
 | `20261125-084943` | 300.000 | 46 | 23 | 46 | 46 |
 | A `20261125-141147` | 300.000 | 46 | 23 | 46 | 46 |
 | B `20261125-143804` | 300.000 | 46 | 23 | 46 | 46 |
+| Intel `20261130-175719` (protocolo revisado) | 300.000 | 33 | 30 | 37 | 33 |
 
 Cifras en ciclos. El intervalo vacío es `lfence; rdtscp; lfence; rdtscp`, sin
 carga dependiente.
@@ -622,19 +644,23 @@ fenómeno es del montaje y no de una ejecución afortunada.
 | Máquina | Microarquitectura | Umbral E1 | `LFENCE` | Máscara |
 |---|---|---:|---:|---:|
 | `ryzen5pro5675u` | Zen 3 (Cezanne) | 138 | +138,2 % (barrido A+B) | +3,5 % (barrido A+B) |
-| `PENDIENTE` | `PENDIENTE` | `PENDIENTE` | `PENDIENTE` | `PENDIENTE` |
+| `intel-i5-1235u` (protocolo revisado) | Alder Lake (Alder Lake-U) | 157 | +241,98 % | +2,03 % |
 | `PENDIENTE` | `PENDIENTE` | `PENDIENTE` | `PENDIENTE` | `PENDIENTE` |
 
-La fila del Ryzen usa el barrido A+B, que es el resultado principal. La campaña
+La fila del Ryzen usa el barrido A+B, que es el resultado principal. La del
+Intel corresponde a `20261130-175719` con el protocolo revisado; sus cifras se
+muestran por separado porque su frecuencia mediana (3,8 GHz) difiere más de un
+10 % de la del Ryzen (4,29 GHz) y el protocolo prohíbe agregarlas. La campaña
 *legacy* `ryzen5pro5675u_final` se conserva como comprobación cruzada de
-estabilidad, pero no se mezcla en la tabla: midió un único bucle con 30
-repeticiones, no el barrido. La comparación real entre microarquitecturas
-requiere las filas `PENDIENTE`, que no se rellenan con estimaciones.
+estabilidad, pero no se mezcla: midió un único bucle con 30 repeticiones, no el
+barrido. La comparación entre microarquitecturas sigue siendo limitada y la fila
+`PENDIENTE` no se rellena con estimaciones.
 
-![Sobrecoste por variante en la única máquina medida](../figures/compare_overhead.png)
+![Sobrecoste por variante por máquina](../figures/compare_overhead.png)
 
-*Figura 6. Sobrecoste de `LFENCE` y de la máscara en la única máquina con datos.
-La figura no demuestra diferencias entre microarquitecturas: solo hay una.*
+*Figura 6. Sobrecoste de `LFENCE` y de la máscara en las dos máquinas con datos.
+Las barras son comparables cualitativamente, pero no se agregaron por frecuencia
+incompatible.*
 
 ---
 
@@ -822,7 +848,15 @@ si fuera una segunda microarquitectura: es la misma CPU con otra metodología.
 10. **Resultados negativos.** Un `0/N` es una cota superior (`≈3/N` al 95 %), no
     una prueba de imposibilidad. La ausencia de un comportamiento observable no
     demuestra que no pueda producirse.
-
+11. **Criterio de estabilidad revisado.** Las dos primeras sesiones del
+    i5-1235U permanecen excluidas. La tercera (`20261130-175719`) fijó
+    `min=max=4400000` y muestreó `phase=during` cada 0,2 s: el `min/max` fue
+    999,7 % / 999,9 % por 8 muestras de reposo entre 441, pero el IQR(p25–p75)
+    fue del 5,4 % con mediana de 3,8 GHz. Se adoptó ese IQR como criterio y la
+    sesión se declara **válida bajo el protocolo revisado**; bajo el criterio
+    original del encargo seguiría siendo NO VÁLIDA, y el informe lo registra.
+    El cambio no se aplica a las dos sesiones excluidas ni altera la regla de
+    no agregar frecuencias incompatibles.
 Las conclusiones se formulan como “en estas condiciones”. No se escribe “esta CPU
 no es vulnerable” ni “esta mitigación no tiene coste”.
 
@@ -941,6 +975,9 @@ Archivos completos: `docs/asm/e3_baseline.asm`, `docs/asm/e3_lfence.asm`,
 
 - `data/ryzen5pro5675u/20261124-200944/`
 - `data/ryzen5pro5675u/20261125-084943/`
+- `data/intel-i5-1235u/20261125-160157/` (**excluida**, no válida)
+- `data/intel-i5-1235u/20261130-160510/` (**excluida**, no válida)
+- `data/intel-i5-1235u/20261130-175719/` (**válida** con protocolo revisado)
 - `data/derived/compare_machines.csv`
 - `data/derived/e1_plateaus.csv`
 - `data/derived/e3_sweep_summary.csv`

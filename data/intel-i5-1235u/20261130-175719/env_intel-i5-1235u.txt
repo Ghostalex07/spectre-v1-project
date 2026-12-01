@@ -1,0 +1,164 @@
+# Entorno de medida
+machine_id: intel-i5-1235u
+session_id: 20261130-175719
+date: 2026-11-30T17:57:20+01:00
+hostname: arch
+user: alee
+kernel: Linux 7.3.6-zen1-1-zen x86_64 GNU/Linux
+uname: Linux arch 7.3.6-zen1-1-zen #1 ZEN SMP PREEMPT_DYNAMIC Tue, 24 Nov 2026 04:07:57 +0000 x86_64 GNU/Linux
+nproc: 12
+affinity: pid 59919's current affinity list: 0-11
+git_commit: f5688879f0f3a69edd3069acf19e31832bc1a85f
+git_dirty: si
+cflags: -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter
+
+## /proc/cmdline
+BOOT_IMAGE=/boot/vmlinuz-linux-zen root=UUID=d738f86b-fc82-4ea8-9912-71e6aa25743a rw loglevel=3 quiet i915.enable_psr=0 i915.enable_fbc=0 i915.enable_rc6=0
+
+## lscpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           39 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  12
+On-line CPU(s) list:                     0-11
+Vendor ID:                               GenuineIntel
+Model name:                              12th Gen Intel(R) Core(TM) i5-1235U
+CPU family:                              6
+Model:                                   154
+Thread(s) per core:                      2
+Core(s) per socket:                      10
+Socket(s):                               1
+Stepping:                                4
+Microcode version:                       0x43b
+CPU(s) scaling MHz:                      33%
+CPU max MHz:                             4400.0000
+CPU min MHz:                             400.0000
+BogoMIPS:                                4992.00
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+Virtualization:                          VT-x
+L1d cache:                               352 KiB (10 instances)
+L1i cache:                               576 KiB (10 instances)
+L2 cache:                                6.5 MiB (4 instances)
+L3 cache:                                12 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-11
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Mitigation; Clear Register File
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI BHI_DIS_S
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Mitigation; IBPB before exit to userspace
+
+## Campos de /proc/cpuinfo
+model name: 12th Gen Intel(R) Core(TM) i5-1235U
+vendor_id: GenuineIntel
+cpu family: 6
+model: 154
+stepping: 4
+microcode: 0x43b
+cache size: 12288 KB
+cpu MHz: 705.920
+cpu cores: 10
+siblings: 12
+flags: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities
+
+## Compilador
+gcc (GCC) 16.2.1 20260810
+CFLAGS: -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter
+
+## Virtualización
+none
+
+## Gobernador y frecuencias
+cpu0: governor=powersave
+cpu0: cur_freq_khz=972222
+cpu0: min_freq_khz=400000
+cpu0: max_freq_khz=4400000
+cpu1: governor=powersave
+cpu1: cur_freq_khz=1122693
+cpu1: min_freq_khz=400000
+cpu1: max_freq_khz=4400000
+cpu10: governor=powersave
+cpu10: cur_freq_khz=533402
+cpu10: min_freq_khz=400000
+cpu10: max_freq_khz=3300000
+cpu11: governor=powersave
+cpu11: cur_freq_khz=1176680
+cpu11: min_freq_khz=400000
+cpu11: max_freq_khz=3300000
+cpu2: governor=powersave
+cpu2: cur_freq_khz=1896998
+cpu2: min_freq_khz=400000
+cpu2: max_freq_khz=4400000
+cpu3: governor=powersave
+cpu3: cur_freq_khz=1619074
+cpu3: min_freq_khz=400000
+cpu3: max_freq_khz=4400000
+cpu4: governor=powersave
+cpu4: cur_freq_khz=1059973
+cpu4: min_freq_khz=400000
+cpu4: max_freq_khz=3300000
+cpu5: governor=powersave
+cpu5: cur_freq_khz=704902
+cpu5: min_freq_khz=400000
+cpu5: max_freq_khz=3300000
+cpu6: governor=powersave
+cpu6: cur_freq_khz=1489527
+cpu6: min_freq_khz=400000
+cpu6: max_freq_khz=3300000
+cpu7: governor=powersave
+cpu7: cur_freq_khz=1500014
+cpu7: min_freq_khz=400000
+cpu7: max_freq_khz=3300000
+cpu8: governor=powersave
+cpu8: cur_freq_khz=1493090
+cpu8: min_freq_khz=400000
+cpu8: max_freq_khz=3300000
+cpu9: governor=powersave
+cpu9: cur_freq_khz=1041982
+cpu9: min_freq_khz=400000
+cpu9: max_freq_khz=3300000
+
+## Alimentación y perfil de plataforma
+power_supply: ADP1:online=1;BAT0:status=Full;hid-0018:04F3:2FBD.0002-battery-7:online=1
+platform_profile: quiet
+
+## Transparent Huge Pages
+enabled: [always] madvise never
+defrag: always defer [defer+madvise] madvise never
+hpage_pmd_size: 2097152
+
+## Mitigaciones del kernel
+gather_data_sampling: Not affected
+ghostwrite: Not affected
+indirect_target_selection: Not affected
+itlb_multihit: Not affected
+l1tf: Not affected
+mds: Not affected
+meltdown: Not affected
+mmio_stale_data: Not affected
+old_microcode: Not affected
+reg_file_data_sampling: Mitigation: Clear Register File
+retbleed: Not affected
+spec_rstack_overflow: Not affected
+spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl
+spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S
+srbds: Not affected
+tsa: Not affected
+tsx_async_abort: Not affected
+vmscape: Mitigation: IBPB before exit to userspace

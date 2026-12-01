@@ -38,7 +38,7 @@ case "$MODE" in
 
     echo "[E3] machine_id=$MACHINE_ID variant=$MODE iterations=$ITERATIONS reps=$REPS cpu=$CPU"
     record_state "$STATE" before "$CPU"
-    PIN_CPU="$CPU" run_pinned "$ROOT/bin/e3_${MODE}" \
+    run_pinned_sampled "$STATE" "$CPU" "$ROOT/bin/e3_${MODE}" \
       --machine-id "$MACHINE_ID" \
       --iterations "$ITERATIONS" \
       --reps "$REPS" \
@@ -83,7 +83,7 @@ case "$MODE" in
     echo "[E3 barrido] machine_id=$MACHINE_ID profile=$PROFILE session=$SESSION"
     echo "[E3 barrido] W=$WORK pred=$PRED arrays=$ARRAYS iter=$ITER blocks=$BLOCKS reps=$REPS seed=$SEED cpu=$CPU"
     record_state "$STATE" before "$CPU"
-    PIN_CPU="$CPU" run_pinned "$ROOT/bin/e3_sweep" \
+    run_pinned_sampled "$STATE" "$CPU" "$ROOT/bin/e3_sweep" \
       --machine-id "$MACHINE_ID" \
       --session-id "$SESSION" \
       --work "$WORK" \
