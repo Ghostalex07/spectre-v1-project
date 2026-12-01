@@ -33,6 +33,13 @@ head -n1 "$TMP/e1_timer.csv" | grep -q \
   '^machine_id,session_id,timestamp,repetition,sample,pinned_cpu,cycles$'
 test "$(wc -l < "$TMP/e1_timer.csv")" -eq 2001
 
+echo "[smoke] frecuencia TSC"
+./bin/tsc_freq --machine-id smoke --reps 2 --interval-ms 50 \
+  --out "$TMP/tsc_freq.csv"
+head -n1 "$TMP/tsc_freq.csv" | grep -q \
+  '^machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,repetition,interval_ms,wall_ns,tsc_delta,tsc_mhz,cpu_pinned$'
+test "$(wc -l < "$TMP/tsc_freq.csv")" -eq 3
+
 if [ "${RUN_E2:-0}" = "1" ]; then
   echo "[smoke] E2"
   ./bin/e2_baseline --machine-id smoke --threshold 150 --attempts 10 \

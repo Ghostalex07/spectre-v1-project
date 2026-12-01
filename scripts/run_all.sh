@@ -32,6 +32,11 @@ export SESSION_ID
 SESSION_DIR="$(prepare_out_dir "$MACHINE_ID")"
 
 "$ROOT/scripts/collect_env.sh" "$MACHINE_ID"
+if [ "$PROFILE" = "smoke" ]; then
+  "$ROOT/scripts/run_tsc_freq.sh" "$MACHINE_ID" 3 100
+else
+  "$ROOT/scripts/run_tsc_freq.sh" "$MACHINE_ID" 20 1000
+fi
 "$ROOT/scripts/run_e1.sh" "$MACHINE_ID"
 PROFILE="$PROFILE" "$ROOT/scripts/run_e1_hierarchy.sh" "$MACHINE_ID"
 PROFILE="$PROFILE" "$ROOT/scripts/run_e1_timer.sh" "$MACHINE_ID"
@@ -84,6 +89,7 @@ echo "  sesión E1: $SESSION_DIR"
 echo "  E1:       $SESSION_DIR/e1_${MACHINE_ID}.csv"
 echo "  E1 jer.:  $SESSION_DIR/e1_hierarchy_${MACHINE_ID}.csv"
 echo "  E1 temp.: $SESSION_DIR/e1_timer_${MACHINE_ID}.csv"
+echo "  TSC:      $SESSION_DIR/tsc_freq_${MACHINE_ID}.csv"
 if [ "$RUN_E2" = "1" ]; then
   echo "  E2:  data/${MACHINE_ID}/e2_${MACHINE_ID}_{baseline,lfence,mask}.csv"
 else

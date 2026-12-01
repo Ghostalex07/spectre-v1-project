@@ -28,7 +28,7 @@ E2_O0_FLAGS_DEF := -DCOMPILE_FLAGS='"$(E2_O0_CFLAGS)"'
 
 .PHONY: all clean smoke test asm simulate summary summary-e2 figures validate print-cflags
 
-all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer \
+all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer $(BIN)/tsc_freq \
 	$(E2_TARGETS) $(E2_O0_TARGETS) $(E3_TARGETS) $(E3_SWEEP_TARGET)
 
 $(BIN):
@@ -42,6 +42,9 @@ $(BIN)/e1_hierarchy: src/e1_hierarchy.c src/common.h | $(BIN)
 
 $(BIN)/e1_timer: src/e1_timer.c src/common.h | $(BIN)
 	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/e1_timer.c $(LDFLAGS)
+
+$(BIN)/tsc_freq: src/tsc_freq.c src/common.h Makefile | $(BIN)
+	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/tsc_freq.c $(LDFLAGS)
 
 print-cflags:
 	@echo '$(CFLAGS)'
