@@ -1,0 +1,21 @@
+machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,repetition,interval_ms,wall_ns,tsc_delta,tsc_mhz,cpu_pinned
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",0,1000,1000101163,2295913981,2295.681743,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",1,1000,1000335362,2296452043,2295.682158,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",2,1000,1000094851,2295899951,2295.682203,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",3,1000,1000299014,2296368139,2295.681698,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",4,1000,1000147700,2296021483,2295.682411,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",5,1000,1000086575,2295881321,2295.682572,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",6,1000,1000058824,2295818968,2295.683927,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",7,1000,1000298463,2296367656,2295.682480,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",8,1000,1000103838,2295921433,2295.683054,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",9,1000,1000072039,2295849489,2295.684110,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",10,1000,1000275129,2296314020,2295.682411,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",11,1000,1000301940,2296374211,2295.681053,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",12,1000,1000255071,2296267353,2295.681791,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",13,1000,1000301348,2296373176,2295.681377,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",14,1000,1000287092,2296341459,2295.682387,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",15,1000,1000102285,2295917891,2295.683077,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",16,1000,1000296890,2296363815,2295.682250,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",17,1000,1000109338,2295928954,2295.677949,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",18,1000,1000288133,2296342586,2295.681125,1
+"ryzen5pro5675u","AMD Ryzen 5 PRO 5675U with Radeon Graphics","25","80","0","0xa500014","6.8.0-151-generic","13.3.0","-O2 -std=c11 -Wall -Wextra -Wno-unused-parameter",19,1000,1000460197,2296739359,2295.682893,1
