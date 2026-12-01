@@ -6,7 +6,7 @@ orden, con qué controles experimentales y qué se entrega.
 
 ## 0. Estado de implementación
 
-Actualizado el 2026-11-24 tras el feedback del profesor.
+Actualizado el 2026-12-01.
 
 - [x] Fase 1: harness, `Makefile`, scripts, análisis y documentación.
 - [x] E1/E2/E3 implementados y validados en el Ryzen 5 PRO 5675U de referencia.
@@ -14,15 +14,19 @@ Actualizado el 2026-11-24 tras el feedback del profesor.
 - [x] Modelo conceptual de E2 (`analysis/simulate_spectre.py`).
 - [x] Enfoque experimental reorientado: **E1 y E3 son el núcleo empírico**;
       **E2 se cubre con análisis documental y simulación conceptual**.
-- [ ] Campaña multi-máquina de E1/E3 con 2–3 microarquitecturas.
+- [x] Campaña multi-máquina con dos microarquitecturas: Ryzen 5 PRO 5675U
+      (Zen 3) y Ryzen 5 PRO 4650G (Zen 2).
+- [ ] Tercera microarquitectura (opcional; el mínimo 2–3 ya se cumple).
 - [ ] Informe y defensa final.
 
 Los datos de referencia están en `data/ryzen5pro5675u/`, con cuatro sesiones en
 arranques distintos; A y B son el resultado principal de E3 (15 bloques y
-máscara nueva). La campaña antigua `data/ryzen5pro5675u_final/` es *legacy* y no
-se usa en la comparación principal. No son dos microarquitecturas distintas. El
-manual de ejecución está en [`docs/manual.md`](docs/manual.md), la campaña por
-máquina en [`docs/campaign.md`](docs/campaign.md) y el modelo conceptual en
+máscara nueva). La segunda microarquitectura está en `data/ryzen5pro4650g/`, con
+S2 (`20261201-183440`) como sesión canónica. La campaña antigua
+`data/ryzen5pro5675u_final/` es *legacy* y no se usa en la comparación principal;
+no cuenta como CPU distinta. El manual de ejecución está en
+[`docs/manual.md`](docs/manual.md), la campaña por máquina en
+[`docs/campaign.md`](docs/campaign.md) y el modelo conceptual en
 [`docs/simulation.md`](docs/simulation.md).
 
 ## 1. Ficha del proyecto

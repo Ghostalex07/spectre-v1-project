@@ -46,6 +46,12 @@ def main() -> None:
     parser.add_argument("--data-dir", default="")
     parser.add_argument("--bins", type=int, default=80)
     parser.add_argument("--timer-csv", default="")
+    parser.add_argument(
+        "--timer-n-boot",
+        type=int,
+        default=2000,
+        help="remuestreos bootstrap para el temporizador (300k muestras)",
+    )
     parser.add_argument("--out", default="")
     parser.add_argument("--timer-out", default="")
     args = parser.parse_args()
@@ -140,7 +146,7 @@ def main() -> None:
             print(f"aviso: no hay muestras en {timer_path}")
             return
         timer_median = median(timer)
-        timer_low, timer_high = median_ci(timer)
+        timer_low, timer_high = median_ci(timer, n_boot=args.timer_n_boot)
         print(f"timer: {timer_path}")
         print(
             f"timer: n={len(timer):d} mediana={timer_median:.2f} "

@@ -50,8 +50,9 @@ _UNITS = {"kib": 1024, "mib": 1024**2, "gib": 1024**3}
 def parse_cache_env(path: str | Path) -> dict[str, int]:
     """Extrae capacidades de L1d/L2/L3 de un `env_*.txt`.
 
-    lscpu da el total de las instancias para L1/L2; para un hilo se usa la
-    capacidad por instancia. L3 se deja como total (normalmente compartida).
+    lscpu da el total de las instancias; para un hilo se usa la capacidad por
+    instancia. En AMD con varios CCX, L3 también se reparte por instancia
+    (cada CCX tiene su porción); en Intel suele haber una sola instancia.
     """
     cache: dict[str, int] = {}
     try:
@@ -69,7 +70,7 @@ def parse_cache_env(path: str | Path) -> dict[str, int]:
         value = float(match.group(3)) * _UNITS[match.group(4).lower()]
         instances = int(match.group(5) or 1)
         name = "L1d" if level == 1 else f"L{level}"
-        if level in (1, 2) and instances > 0:
+        if level in (1, 2, 3) and instances > 0:
             value /= instances
         cache[name] = int(round(value))
     return cache
@@ -96,10 +97,14 @@ def load_hierarchy(path: str | Path) -> list[dict[str, str]]:
 def pick_hierarchy_path(
     machine_id: str, data_dir: Path, session_id: str | None
 ) -> Path | None:
-    paths = e1_hierarchy_paths(machine_id, data_dir=data_dir, session_id=session_id)
-    if not paths:
-        return None
-    return max(paths, key=lambda path: path.stat().st_mtime)
+    if session_id:
+        paths = e1_hierarchy_paths(machine_id, data_dir=data_dir, session_id=session_id)
+        return max(paths, key=lambda path: path.stat().st_mtime) if paths else None
+    return find_data_file(
+        machine_id,
+        f"e1_hierarchy_{machine_id}.csv",
+        data_dir=data_dir,
+    )
 
 
 def group_by_size(rows: list[dict[str, str]]) -> dict[int, list[float]]:

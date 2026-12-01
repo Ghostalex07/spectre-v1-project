@@ -64,6 +64,24 @@ E3_HEADER = [
     "cycles_per_iteration",
     "total_cycles",
 ]
+E3_SWEEP_HEADER = [
+    "machine_id",
+    "session_id",
+    "sessions",
+    "scope",
+    "work_per_iter",
+    "predictability_mode",
+    "out_of_range_fraction",
+    "array_bytes",
+    "variant",
+    "n_blocks",
+    "baseline_cycles",
+    "variant_cycles",
+    "overhead_pct",
+    "ci_low",
+    "ci_high",
+    "slowdown",
+]
 
 
 def write_csv(path: Path, header: list[str], rows: list[dict]) -> None:
@@ -267,6 +285,60 @@ class CompareMachinesTest(unittest.TestCase):
         self.assertAlmostEqual(summary["e2"]["lfence"]["rate"], 0.0)
         self.assertAlmostEqual(summary["e3"]["lfence"]["pct"], 100.0)
         self.assertAlmostEqual(summary["e3"]["lfence"]["slowdown"], 2.0)
+
+    def test_e3_sweep_aggregate_is_used_without_legacy_csv(self):
+        machine = "machine_c"
+        directory = self.data / machine
+        directory.mkdir()
+        derived = self.data / "derived"
+        derived.mkdir()
+        write_csv(
+            derived / "e3_sweep_overhead.csv",
+            E3_SWEEP_HEADER,
+            [
+                {
+                    "machine_id": machine,
+                    "session_id": "(agregado)",
+                    "sessions": "s1, s2",
+                    "scope": "agregado",
+                    "work_per_iter": "0",
+                    "predictability_mode": "inrange",
+                    "out_of_range_fraction": "0",
+                    "array_bytes": "4096",
+                    "variant": "lfence",
+                    "n_blocks": "30",
+                    "baseline_cycles": "20",
+                    "variant_cycles": "40",
+                    "overhead_pct": "100",
+                    "ci_low": "90",
+                    "ci_high": "110",
+                    "slowdown": "2",
+                },
+                {
+                    "machine_id": machine,
+                    "session_id": "(agregado)",
+                    "sessions": "s1, s2",
+                    "scope": "agregado",
+                    "work_per_iter": "1",
+                    "predictability_mode": "inrange",
+                    "out_of_range_fraction": "0",
+                    "array_bytes": "4096",
+                    "variant": "lfence",
+                    "n_blocks": "30",
+                    "baseline_cycles": "20",
+                    "variant_cycles": "60",
+                    "overhead_pct": "200",
+                    "ci_low": "190",
+                    "ci_high": "210",
+                    "slowdown": "3",
+                },
+            ],
+        )
+
+        summary = cm.load_e3(directory, machine)
+        self.assertAlmostEqual(summary["lfence"]["pct"], 150.0)
+        self.assertAlmostEqual(summary["lfence"]["median"], 50.0)
+        self.assertEqual(summary["lfence"]["n"], 2)
 
 
 if __name__ == "__main__":

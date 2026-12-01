@@ -33,6 +33,27 @@ def discover_machines() -> list[str]:
     return machines
 
 
+def sweep_machines(machines: list[str], data_dir: str | Path = DATA_DIR) -> list[str]:
+    """Máquinas con barrido E3, para analizarlas en una sola pasada."""
+    return [
+        machine for machine in machines if e3_sweep_paths(machine, data_dir=data_dir)
+    ]
+
+
+def e3_sweep_command(machines: list[str]) -> list[str] | None:
+    """Comando único de `plot_e3_sweep.py` con todas las máquinas.
+
+    Llamarlo una vez evita que la tabla global ``e3_sweep_overhead`` se
+    sobrescriba máquina a máquina.
+    """
+    if not machines:
+        return None
+    command = [sys.executable, str(ANALYSIS / "plot_e3_sweep.py")]
+    for machine in machines:
+        command.extend(["--machine-id", machine])
+    return command
+
+
 def main() -> None:
     python = sys.executable
     machines = discover_machines()
@@ -46,10 +67,14 @@ def main() -> None:
             run(python, str(ANALYSIS / "plot_e1_hierarchy.py"), "--machine-id", machine)
         if list((DATA_DIR / machine).glob("e3_*.csv")):
             run(python, str(ANALYSIS / "plot_e3.py"), "--machine-id", machine)
-        if e3_sweep_paths(machine):
-            run(python, str(ANALYSIS / "plot_e3_sweep.py"), "--machine-id", machine)
+
+    sweep = sweep_machines(machines)
+    command = e3_sweep_command(sweep)
+    if command:
+        run(*command)
 
     run(python, str(ANALYSIS / "compare_machines.py"))
+    run(python, str(ANALYSIS / "compare_extended.py"))
     run(python, str(ANALYSIS / "summarize_results.py"))
     run(python, str(ANALYSIS / "validate_data.py"))
 

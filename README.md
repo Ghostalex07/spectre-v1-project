@@ -152,7 +152,8 @@ spectre-v1-project/
 - [x] E1 jerárquico y coste del temporizador implementados; campaña de referencia hecha en el Ryzen.
 - [x] E3 con barrido de sensibilidad y verificación del ensamblador.
 - [x] Esqueleto del informe con resultados actuales.
-- [ ] Campaña multi-máquina de E1 jerárquico y del barrido de E3.
+- [x] Campaña multi-máquina con dos microarquitecturas: Zen 3 (5675U) y Zen 2 (4650G).
+- [ ] Tercera microarquitectura (opcional; el mínimo 2–3 ya está cubierto).
 - [x] Anexo E2 confirmado como ilustrativo, subordinado al modelo y a la literatura.
 - [ ] Informe y defensa final.
 
@@ -160,7 +161,9 @@ La campaña de referencia del Ryzen está en `data/ryzen5pro5675u/`, con cuatro
 sesiones en arranques distintos (`20261124-200944`, `20261125-084943`,
 `20261125-141147` y `20261125-143804`). Sirve para comprobar repetibilidad, no
 para comparar microarquitecturas. `data/ryzen5pro5675u_final/` es **legacy**
-(metodología antigua) y no se usa en la comparación principal. Consulta
+(metodología antigua) y no se usa en la comparación principal. La segunda
+microarquitectura es el Ryzen 5 PRO 4650G (Zen 2), en
+`data/ryzen5pro4650g/`, con S2 (`20261201-183440`) como sesión canónica. Consulta
 [`data/README.md`](data/README.md).
 
 ## Resultados de referencia
@@ -196,6 +199,21 @@ IC que cruce cero. La máscara queda entre −2,2 % y +22,6 %, con mediana +3,5 
 bucle y las sesiones con la máscara antigua se conservan como comprobación
 histórica, no como resultado principal.
 
+### Ryzen 5 PRO 4650G (Zen 2): segunda microarquitectura
+
+Sesión canónica `20261201-183440` (S2), 10.000 muestras por modo y buffer de
+64 MiB. E1: hit **74** ciclos (p5 37, p95 74), miss **481** (p5 370, p95 518),
+umbral **222**. E1 jerárquico: L1d **3,49**, L2 **9,99**, L3 por CCX **35,60** y
+memoria **463,0** ciclos/carga; la L3 útil es la de 4 MiB por CCX, no los 8 MiB
+totales.
+
+E3 con el barrido de sensibilidad: `LFENCE` tiene mediana **+156,0 %**
+(2,56× más lento) y un máximo de **+647,9 %** en W=1; `mask` queda en **+1,5 %**
+(1,015×). El agregado de S1+S2 es +158,6 % para `LFENCE` y +2,1 % para `mask`.
+La sesión S2 registra `git_dirty: si` solo por derivados y figuras generados
+después de S1; no hay cambios de código. El gobernador fue `powersave`, así que
+la frecuencia no está tan controlada como en la campaña de referencia.
+
 ### E2: modelo conceptual
 
 El modelo conceptual recupera el secreto en `baseline` y no en `lfence`/`mask`.
@@ -211,8 +229,7 @@ La PoC en hardware del periodo de validación no forma parte de la
 experimentación. Se conserva como anexo ilustrativo, subordinado al análisis
 documental y al modelo conceptual: [`docs/e2-anexo.md`](docs/e2-anexo.md).
 
-Es la misma microarquitectura, no una CPU distinta. Los detalles y las figuras
-se regeneran con `make figures`.
+Los detalles y las figuras se regeneran con `make figures`.
 
 ## Referencias
 

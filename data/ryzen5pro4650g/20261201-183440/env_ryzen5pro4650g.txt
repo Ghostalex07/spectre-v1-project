@@ -1,0 +1,163 @@
+# Entorno de medida
+machine_id: ryzen5pro4650g
+session_id: 20261201-183440
+date: 2026-12-01T18:34:40+01:00
+hostname: deimos
+user: deimos
+kernel: Linux 7.2.15-76070215-generic x86_64 GNU/Linux
+uname: Linux deimos 7.2.15-76070215-generic #202611011338~1795016644~22.04~3c24f6c SMP PREEMPT_DYNAMIC Wed N x86_64 x86_64 x86_64 GNU/Linux
+nproc: 12
+affinity: pid 12416's current affinity list: 0-11
+git_commit: f5688879f0f3a69edd3069acf19e31832bc1a85f
+git_dirty: si
+cflags: -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter
+
+## /proc/cmdline
+BOOT_IMAGE=/boot/vmlinuz-7.2.15-76070215-generic root=UUID=9582657b-41b6-44a7-ac61-015bb1346039 ro quiet
+
+## lscpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  12
+On-line CPU(s) list:                     0-11
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 5 PRO 4650G with Radeon Graphics
+CPU family:                              23
+Model:                                   96
+Thread(s) per core:                      2
+Core(s) per socket:                      6
+Socket(s):                               1
+Stepping:                                1
+Frequency boost:                         enabled
+CPU max MHz:                             4309.3838
+CPU min MHz:                             405.5900
+BogoMIPS:                                7386.69
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 cqm rdt_a rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local clzero irperf xsaveerptr rdpru wbnoinvd cppc arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif v_spec_ctrl umip rdpid overflow_recov succor smca
+Virtualization:                          AMD-V
+L1d cache:                               192 KiB (6 instances)
+L1i cache:                               192 KiB (6 instances)
+L2 cache:                                3 MiB (6 instances)
+L3 cache:                                8 MiB (2 instances)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-11
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Mitigation; untrained return thunk; SMT enabled with STIBP protection
+Vulnerability Spec rstack overflow:      Mitigation; Safe RET
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Retpolines; IBPB conditional; STIBP always-on; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Mitigation; IBPB before exit to userspace
+
+## Campos de /proc/cpuinfo
+model name: AMD Ryzen 5 PRO 4650G with Radeon Graphics
+vendor_id: AuthenticAMD
+cpu family: 23
+model: 96
+stepping: 1
+microcode: 0x8600106
+cache size: 512 KB
+cpu MHz: 4156.889
+cpu cores: 6
+siblings: 12
+flags: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 cqm rdt_a rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local clzero irperf xsaveerptr rdpru wbnoinvd cppc arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif v_spec_ctrl umip rdpid overflow_recov succor smca
+
+## Compilador
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+CFLAGS: -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter
+
+## Virtualización
+none
+
+## Gobernador y frecuencias
+cpu0: governor=powersave
+cpu0: cur_freq_khz=2972766
+cpu0: min_freq_khz=405590
+cpu0: max_freq_khz=4309384
+cpu1: governor=powersave
+cpu1: cur_freq_khz=4290459
+cpu1: min_freq_khz=405590
+cpu1: max_freq_khz=4309384
+cpu10: governor=powersave
+cpu10: cur_freq_khz=2860221
+cpu10: min_freq_khz=405590
+cpu10: max_freq_khz=4309384
+cpu11: governor=powersave
+cpu11: cur_freq_khz=2861623
+cpu11: min_freq_khz=405590
+cpu11: max_freq_khz=4309384
+cpu2: governor=powersave
+cpu2: cur_freq_khz=3306505
+cpu2: min_freq_khz=405590
+cpu2: max_freq_khz=4309384
+cpu3: governor=powersave
+cpu3: cur_freq_khz=3632151
+cpu3: min_freq_khz=405590
+cpu3: max_freq_khz=4309384
+cpu4: governor=powersave
+cpu4: cur_freq_khz=4293085
+cpu4: min_freq_khz=405590
+cpu4: max_freq_khz=4309384
+cpu5: governor=powersave
+cpu5: cur_freq_khz=4290691
+cpu5: min_freq_khz=405590
+cpu5: max_freq_khz=4309384
+cpu6: governor=powersave
+cpu6: cur_freq_khz=4241783
+cpu6: min_freq_khz=405590
+cpu6: max_freq_khz=4309384
+cpu7: governor=powersave
+cpu7: cur_freq_khz=3719815
+cpu7: min_freq_khz=405590
+cpu7: max_freq_khz=4309384
+cpu8: governor=powersave
+cpu8: cur_freq_khz=2382836
+cpu8: min_freq_khz=405590
+cpu8: max_freq_khz=4309384
+cpu9: governor=powersave
+cpu9: cur_freq_khz=2861395
+cpu9: min_freq_khz=405590
+cpu9: max_freq_khz=4309384
+
+## Alimentación y perfil de plataforma
+power_supply: no disponible
+platform_profile: no disponible
+
+## Transparent Huge Pages
+enabled: always [madvise] never
+defrag: always defer defer+madvise [madvise] never
+hpage_pmd_size: 2097152
+
+## Mitigaciones del kernel
+gather_data_sampling: Not affected
+ghostwrite: Not affected
+indirect_target_selection: Not affected
+itlb_multihit: Not affected
+l1tf: Not affected
+mds: Not affected
+meltdown: Not affected
+mmio_stale_data: Not affected
+old_microcode: Not affected
+reg_file_data_sampling: Not affected
+retbleed: Mitigation: untrained return thunk; SMT enabled with STIBP protection
+spec_rstack_overflow: Mitigation: Safe RET
+spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl
+spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+spectre_v2: Mitigation: Retpolines; IBPB: conditional; STIBP: always-on; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected
+srbds: Not affected
+tsa: Not affected
+tsx_async_abort: Not affected
+vmscape: Mitigation: IBPB before exit to userspace

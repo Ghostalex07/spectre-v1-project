@@ -34,6 +34,7 @@ algunos Intel; en cada equipo hay que medir E1 y elegir el valle del histograma.
 | `ryzen5pro5675u` | 2026-11-24 | 69 | 69 | 92 | 322 | 276 | 874 | **184** | Sesión `20261124-200944`, 10.000 muestras, buffer 64 MiB. El análisis sugiere 184; no se usó en E2 porque esta campaña mide solo E1/E3. |
 | `ryzen5pro5675u` | 2026-11-25 | 46 | 23 | 46 | 276 | 230 | 621 | **138** | Sesión `20261125-084943`, 10.000 muestras, buffer 64 MiB. El análisis sugiere 138. Hay variabilidad entre arranques: no se debe copiar el umbral de la sesión anterior. |
 | `ryzen5pro5675u_final` | 2026-11-17 | 46 | 23 | 46 | 276 | 230 | 345 | **80** | **Legacy**: misma CPU y metodología antigua (E2 hardware, E3 de un solo bucle). Se conserva como referencia histórica; no se usa en la comparación principal. |
+| `ryzen5pro4650g` | 2026-12-01 | 74 | 37 | 74 | 481 | 370 | 518 | **222** | Ryzen 5 PRO 4650G, Zen 2 / Renoir; sesión canónica `20261201-183440`; 10.000 muestras, buffer 64 MiB. Gobernador `powersave`; S2 tiene `git_dirty: si` solo por artefactos generados. |
 
 ### Plantilla para añadir una máquina
 

@@ -171,23 +171,40 @@ def candidate_data_dirs(machine_id: str, data_dir: str | Path = DATA_DIR) -> lis
     return dirs
 
 
+def canonical_session(machine_id: str, data_dir: str | Path = DATA_DIR) -> str | None:
+    """Lee `data/<machine_id>/canonical_session.txt`, si existe."""
+    path = Path(data_dir) / machine_id / "canonical_session.txt"
+    if not path.is_file():
+        return None
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#"):
+            return line
+    return None
+
+
 def find_data_file(
     machine_id: str,
     filename: str,
     data_dir: str | Path = DATA_DIR,
     session_id: str | None = None,
 ) -> Path | None:
-    """Busca un CSV en la raíz o, si no, en la sesión más reciente.
+    """Busca un CSV en la raíz, la sesión canónica o la más reciente.
 
     Mantiene la compatibilidad con `data/<machine_id>/` y añade
     `data/<machine_id>/<session_id>/`. Si se indica `session_id`, solo mira
-    esa sesión.
+    esa sesión. Si no, usa `canonical_session.txt` cuando exista; si no,
+    mantiene el criterio histórico de `mtime`.
     """
     root = Path(data_dir) / machine_id
     if session_id:
         dirs = [root / session_id]
     else:
-        dirs = candidate_data_dirs(machine_id, data_dir)
+        canonical = canonical_session(machine_id, data_dir)
+        if canonical:
+            dirs = [root / canonical]
+        else:
+            dirs = candidate_data_dirs(machine_id, data_dir)
     candidates = [directory / filename for directory in dirs]
     existing = [path for path in candidates if path.is_file()]
     if not existing:

@@ -160,6 +160,67 @@ def load_e2(
     return summary
 
 
+def _load_e3_sweep(directory: Path, machine_id: str) -> dict:
+    """Resume el barrido E3 agregado para máquinas sin CSV legacy."""
+    path = directory.parent / "derived" / "e3_sweep_overhead.csv"
+    if not path.is_file():
+        return {}
+    rows = [
+        row
+        for row in read_rows(path)
+        if row.get("machine_id") == machine_id and row.get("scope") == "agregado"
+    ]
+    if not rows:
+        return {}
+
+    baseline_values = [to_float(row.get("baseline_cycles")) for row in rows]
+    baseline_values = [value for value in baseline_values if not math.isnan(value)]
+    if not baseline_values:
+        return {}
+    baseline = median(baseline_values)
+    summary: dict[str, dict] = {
+        "baseline": {
+            "n": len(baseline_values),
+            "median": baseline,
+            "median_low": median_ci(baseline_values)[0],
+            "median_high": median_ci(baseline_values)[1],
+            "p5": p5(baseline_values),
+            "p95": p95(baseline_values),
+            "abs": 0.0,
+            "pct": 0.0,
+            "pct_low": 0.0,
+            "pct_high": 0.0,
+            "slowdown": 1.0,
+        }
+    }
+
+    for variant in VARIANTS:
+        variant_rows = [row for row in rows if row.get("variant") == variant]
+        cycles = [to_float(row.get("variant_cycles")) for row in variant_rows]
+        cycles = [value for value in cycles if not math.isnan(value)]
+        pcts = [to_float(row.get("overhead_pct")) for row in variant_rows]
+        pcts = [value for value in pcts if not math.isnan(value)]
+        if not cycles or not pcts:
+            continue
+        med = median(cycles)
+        low, high = median_ci(cycles)
+        pct_low, pct_high = median_ci(pcts)
+        summary[variant] = {
+            "n": len(cycles),
+            "median": med,
+            "median_low": low,
+            "median_high": high,
+            "p5": p5(cycles),
+            "p95": p95(cycles),
+            "abs": med - baseline,
+            "pct": median(pcts),
+            "pct_low": pct_low,
+            "pct_high": pct_high,
+            "slowdown": med / baseline if baseline else float("nan"),
+        }
+    return summary
+
+
 def load_e3(directory: Path, machine_id: str) -> dict:
     by_variant: dict[str, list[float]] = defaultdict(list)
     for path in sorted(directory.glob(f"e3_{machine_id}_*.csv")):
@@ -167,6 +228,9 @@ def load_e3(directory: Path, machine_id: str) -> dict:
             variant = row.get("variant", "")
             if variant in VARIANTS:
                 by_variant[variant].append(to_float(row.get("cycles_per_iteration")))
+
+    if not by_variant:
+        return _load_e3_sweep(directory, machine_id)
 
     baseline = median(by_variant.get("baseline", []))
     summary = {}

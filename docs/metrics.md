@@ -166,6 +166,10 @@ Notas:
 Intervalo de confianza del 95 % para proporciones: **Wilson**. Para medianas:
 **bootstrap** con 10.000 remuestreos (percentiles 2,5 y 97,5).
 
+El temporizador de 300.000 muestras usa 2.000 remuestreos en `plot_e1.py` para
+que `make figures` sea viable; el IC de hit/miss y de las mesetas sigue usando
+10.000. La mediana y los percentiles no cambian.
+
 #### Dispersión frente a precisión
 
 No son lo mismo y se reportan por separado:

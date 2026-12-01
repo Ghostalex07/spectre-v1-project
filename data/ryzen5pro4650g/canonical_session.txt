@@ -1,0 +1,3 @@
+# Sesión principal para E1 y figuras de esta máquina.
+# S1 (20261201-180834) se conserva como comprobación.
+20261201-183440

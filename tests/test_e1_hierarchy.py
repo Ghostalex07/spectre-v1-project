@@ -177,6 +177,18 @@ class PlateauTest(unittest.TestCase):
         self.assertEqual(cache["L2"], 512 * 1024)
         self.assertEqual(cache["L3"], 16 * 1024 * 1024)
 
+    def test_cache_env_uses_per_instance_l3_for_multiple_ccx(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "env_cpu.txt"
+            path.write_text(
+                "L1d cache: 192 KiB (6 instances)\n"
+                "L2 cache: 3 MiB (6 instances)\n"
+                "L3 cache: 8 MiB (2 instances)\n",
+                encoding="utf-8",
+            )
+            cache = hierarchy.parse_cache_env(path)
+        self.assertEqual(cache["L3"], 4 * 1024 * 1024)
+
     def test_plateau_uses_25_to_75_percent_and_bootstrap(self) -> None:
         rows = [
             hierarchy_row(4096, 0, 3.0),

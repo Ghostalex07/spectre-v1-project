@@ -1,0 +1,8 @@
+2026-12-01T18:34:40+01:00 phase=before cpu=3 cpu_mhz=4259.716 scaling_cur_freq_khz=2860170 governor=powersave power=no disponible platform_profile=no disponible
+2026-12-01T18:34:40+01:00 phase=after cpu=3 cpu_mhz=2382.836 scaling_cur_freq_khz=4292790 governor=powersave power=no disponible platform_profile=no disponible
+2026-12-01T18:34:40+01:00 phase=before cpu=3 cpu_mhz=2892.716 scaling_cur_freq_khz=3539023 governor=powersave power=no disponible platform_profile=no disponible
+2026-12-01T18:36:23+01:00 phase=after cpu=3 cpu_mhz=2382.836 scaling_cur_freq_khz=4289418 governor=powersave power=no disponible platform_profile=no disponible
+2026-12-01T18:36:23+01:00 phase=before cpu=3 cpu_mhz=4290.689 scaling_cur_freq_khz=2860054 governor=powersave power=no disponible platform_profile=no disponible
+2026-12-01T18:36:23+01:00 phase=after cpu=3 cpu_mhz=2382.836 scaling_cur_freq_khz=2760607 governor=powersave power=no disponible platform_profile=no disponible
+2026-12-01T18:36:23+01:00 phase=before cpu=3 cpu_mhz=4200.729 scaling_cur_freq_khz=2860518 governor=powersave power=no disponible platform_profile=no disponible
+2026-12-01T18:37:49+01:00 phase=after cpu=3 cpu_mhz=2984.479 scaling_cur_freq_khz=3600655 governor=powersave power=no disponible platform_profile=no disponible

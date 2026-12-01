@@ -18,6 +18,7 @@ data/
     e3_<machine_id>_baseline.csv
     e3_<machine_id>_lfence.csv
     e3_<machine_id>_mask.csv
+    canonical_session.txt                  # sesión principal para E1 (opcional)
   <machine_id>/<session_id>/
     env_<machine_id>.txt
     e1_<machine_id>.csv
@@ -63,7 +64,9 @@ data/
   `miss_median_low/high` y `e3_<variant>_median_low/high` con el IC95 bootstrap
   de cada mediana, además de los percentiles p5/p95 descriptivos. Para E2 añade
   `e2_<variant>_rate_low/high` (Wilson), `e2_<variant>_unclear_rate` y
-  `e2_<variant>_median_margin`.
+  `e2_<variant>_median_margin`. Para una máquina sin E3 legacy, `load_e3()` usa
+  el agregado de `e3_sweep_overhead.csv` (`scope=agregado`) para rellenar su
+  columna E3.
 
 ## Datos de referencia incluidos
 
@@ -88,6 +91,21 @@ histórica y comprobación cruzada, pero **no se usa en la comparación principa
 no se citan sus cifras E2 y su E3 no es comparable con el barrido nuevo. Es la
 misma microarquitectura que `ryzen5pro5675u`, así que tampoco cuenta como una
 CPU distinta para el objetivo de 2–3 microarquitecturas.
+
+`data/ryzen5pro4650g/` es la **segunda microarquitectura** (AMD Zen 2 / Renoir,
+Ryzen 5 PRO 4650G). Contiene dos sesiones:
+
+- `20261201-180834` (S1): comprobación.
+- `20261201-183440` (S2): sesión principal; `canonical_session.txt` la fija para
+  E1 y las figuras, de forma que un clon nuevo no dependa de `mtime`.
+
+S2 registra `git_dirty: si` porque después de S1 se regeneraron derivados,
+figuras y tablas; `git-estado.txt` confirma que no hay cambios en `src/`,
+`scripts/` ni `analysis/`. El gobernador fue `powersave` y la L3 útil es de
+4 MiB por CCX (8 MiB totales en 2 instancias); la meseta de L3 se calcula con
+esa capacidad por CCX, no con los 8 MiB totales. Los CSV crudos ocupan ~54 MB,
+de los cuales ~42 MB son los tres ficheros de temporizador de 100.000 muestras
+por sesión.
 
 La simulación conceptual de referencia está en
 `data/simulation/spectre_model.csv` y se regenera con `make simulate`. No es una
