@@ -401,8 +401,9 @@ python3 analysis/plot_e1.py --machine-id <machine_id>
 # E3 barrido de sensibilidad
 python3 analysis/plot_e3_sweep.py --machine-id <machine_id>
 
-# Comparación entre máquinas
+# Comparación entre máquinas (E1 y E3 condición a condición)
 python3 analysis/compare_machines.py
+python3 analysis/e3_conditions.py
 ```
 
 Las figuras van a `figures/`. `plot_e1_hierarchy.py` genera la curva de

@@ -92,6 +92,7 @@ spectre-v1-project/
     e1_cache.c
     e1_hierarchy.c
     e1_timer.c
+    tsc_freq.c
     e2_spectre.c
     e3_mitigations.c
     e3_sweep.c
@@ -101,6 +102,7 @@ spectre-v1-project/
     run_e1.sh
     run_e1_hierarchy.sh
     run_e1_timer.sh
+    run_tsc_freq.sh
     run_e2.sh
     run_e3.sh
     run_all.sh
@@ -109,7 +111,9 @@ spectre-v1-project/
   analysis/
     common.py
     compare_machines.py
+    e3_conditions.py
     compare_extended.py
+    session_quality.py
     regenerate.py
     validate_data.py
     plot_e1.py
@@ -208,11 +212,18 @@ memoria **463,0** ciclos/carga; la L3 útil es la de 4 MiB por CCX, no los 8 MiB
 totales.
 
 E3 con el barrido de sensibilidad: `LFENCE` tiene mediana **+156,0 %**
-(2,56× más lento) y un máximo de **+647,9 %** en W=1; `mask` queda en **+1,5 %**
-(1,015×). El agregado de S1+S2 es +158,6 % para `LFENCE` y +2,1 % para `mask`.
-La sesión S2 registra `git_dirty: si` solo por derivados y figuras generados
-después de S1; no hay cambios de código. El gobernador fue `powersave`, así que
-la frecuencia no está tan controlada como en la campaña de referencia.
+(2,56× más lento) en S2 y un máximo de **+647,9 %** en W=1; `mask` queda en
+**+1,5 %** (1,015×). La comparación válida entre máquinas es **condición a
+condición**, no un agregado de todas las combinaciones; está en
+[`report/e3_cross_machine.md`](report/e3_cross_machine.md). La sesión S2 registra
+`git_dirty: si` solo por derivados y figuras generados después de S1; no hay
+cambios de código. El gobernador fue `powersave`; la validez se decide por la
+meseta de L1d, no por las lecturas de frecuencia en reposo.
+
+Los ciclos TSC **no se comparan directamente entre máquinas**. La comparativa
+de E1 muestra `PENDIENTE: medir frecuencia TSC` hasta que cada sesión tenga su
+`tsc_freq_<machine_id>.csv`; E3 se compara condición a condición en
+`data/derived/e3_cross_machine.csv`, no por un agregado de todo el barrido.
 
 ### E2: modelo conceptual
 
@@ -270,8 +281,9 @@ make validate
 ```
 
 `make figures` ejecuta los análisis de E1, E1 jerárquico, E3 antiguo, barrido
-E3, la comparativa entre máquinas y el resumen. `make validate` comprueba que
-cada CSV de una sesión nueva tiene su ficha de entorno.
+E3, la comparativa E3 condición a condición, la comparativa entre máquinas y el
+resumen. `make validate` comprueba que cada CSV de una sesión nueva tiene su
+ficha de entorno.
 
 Documentos nuevos: [`docs/plan-cambios.md`](docs/plan-cambios.md),
 [`docs/e2-anexo.md`](docs/e2-anexo.md) y `docs/asm/`.

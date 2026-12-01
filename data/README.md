@@ -59,14 +59,15 @@ data/
   `compare_machines.csv`, `e1_plateaus.csv` y `e3_sweep_*` incluyen la sesión o
   sesiones de origen; en E3, `scope=session` separa A y B y `scope=agregado`
   combina sus bloques.
-  `compare_machines.csv` es la tabla comparativa que genera
-  `analysis/compare_machines.py`. Incluye `hit_median_low/high`,
-  `miss_median_low/high` y `e3_<variant>_median_low/high` con el IC95 bootstrap
-  de cada mediana, además de los percentiles p5/p95 descriptivos. Para E2 añade
-  `e2_<variant>_rate_low/high` (Wilson), `e2_<variant>_unclear_rate` y
-  `e2_<variant>_median_margin`. Para una máquina sin E3 legacy, `load_e3()` usa
-  el agregado de `e3_sweep_overhead.csv` (`scope=agregado`) para rellenar su
-  columna E3.
+  `compare_machines.csv` es la tabla comparativa principal que genera
+  `analysis/compare_machines.py`. Contiene solo E1: `hit_median_low/high`,
+  `miss_median_low/high`, percentiles p5/p95, `tsc_status`, `tsc_mhz`,
+  `hit_ns`, `miss_ns`, `l1d_plateau_cycles` y la estimación de ciclos de núcleo.
+  Si falta `tsc_freq_<machine_id>.csv`, `tsc_status` dice
+  `PENDIENTE: medir frecuencia TSC` y los valores dependientes quedan vacíos.
+  E2 solo se añade con `--with-e2` y es un anexo; E3 **no** se mezcla aquí.
+  La comparación E3 válida es condición a condición en
+  `data/derived/e3_cross_machine.csv` y `report/e3_cross_machine.md`.
 
 ## Datos de referencia incluidos
 
@@ -148,6 +149,17 @@ machine_id,session_id,timestamp,repetition,sample,pinned_cpu,cycles
 - `cycles`: intervalo vacío `lfence;rdtscp;lfence;rdtscp`.
 - No se resta de E1; se analiza como distribución.
 
+### Frecuencia TSC
+
+```text
+machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,repetition,interval_ms,wall_ns,tsc_delta,tsc_mhz,cpu_pinned
+```
+
+- `tsc_mhz`: `tsc_delta * 1000 / wall_ns`; es una estimación, no una medida
+  privilegiada del MSR.
+- Se mide con `scripts/run_tsc_freq.sh` durante `collect_env`/`run_all` de las
+  sesiones nuevas.
+
 ### E2 — validación opcional de hardware
 
 ```text
@@ -192,6 +204,12 @@ machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,
 El análisis del barrido es `analysis/plot_e3_sweep.py`; `analysis/plot_e3.py`
 sigue leyendo solo el E3 antiguo. Cada script detecta la cabecera y no mezcla
 formatos.
+
+La comparativa entre máquinas se escribe en
+`data/derived/e3_cross_machine.csv` (`analysis/e3_conditions.py`) y solo
+contiene filas agregadas por condición, no por sesión. El sobrecoste es
+relativo al baseline de la misma condición; no se comparan ciclos absolutos
+entre máquinas.
 
 Los CSV de las sesiones `20261124-200944` y `20261125-084943` se generaron con
 un `load_mask` anterior que no conservaba el salto condicional. **No se

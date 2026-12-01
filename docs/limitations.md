@@ -77,19 +77,28 @@ sobreinterpretar los resultados.
 
 ### 4.2 Frecuencia entre sesiones
 
-- En el Ryzen de referencia, la sesión `20261124-200944` se ejecutó a unos
-  **2470 MHz** y la `20261125-084943` a unos **4292 MHz** (según `cpu MHz` de
-  sus fichas). La diferencia supera el 70 %.
+- Las lecturas `cpu MHz` y `scaling_cur_freq` de `freq_*.log` se toman con el
+  núcleo en reposo entre bloques. Con el gobernador `powersave` no representan
+  la frecuencia durante la medida: en el 4650G cambian hasta un 45 % entre el
+  principio y el final (por ejemplo, 4259 → 2382 MHz) y discrepan entre sí.
+  Por eso **no se usan como criterio de validez**.
+- El criterio es la **meseta de L1d** de E1 jerárquico: una latencia fija en
+  ciclos de núcleo. Una sesión es válida si su meseta no difiere más del 3 % de
+  la mediana de las sesiones de esa máquina. Las dos sesiones del 4650G quedan
+  dentro del 0,02 %; con el criterio antiguo de frecuencia en reposo habrían
+  quedado inválidas, así que el veredicto cambia y se documenta. La
+  `20261124-200944` del 5675U queda fuera y sigue además excluida manualmente.
 - Las latencias se miden en ciclos de TSC. Si el TSC avanza a frecuencia
   constante, una sesión a menor frecuencia puede mostrar más ciclos para el
-  mismo trabajo. Por eso las sesiones **no se agregan** si sus frecuencias
-  difieren más del 10 %.
-- La meseta de L3 es anómala: ~298 ciclos/carga en la sesión lenta frente a
-  ~29 en la rápida. No se presenta un valor agregado ni un IC entre sesiones;
-  se muestran los valores por sesión y se investiga como limitación.
-- Con menos de tres sesiones no se calcula un IC entre sesiones. El bootstrap
-  de una sola sesión describe la precisión dentro de esa sesión, no la
-  variabilidad entre arranques.
+  mismo trabajo. Por eso no se mezclan sesiones inválidas y no se comparan
+  ciclos absolutos entre máquinas.
+- La meseta de L3 es anómala en la sesión lenta: ~298 ciclos/carga frente a
+  ~29 en las rápidas. No se presenta un valor agregado ni un IC entre sesiones
+  para esa sesión; se muestran los valores por sesión y se investiga como
+  limitación.
+- Con menos de tres sesiones válidas no se calcula un IC entre sesiones. El
+  bootstrap de una sola sesión describe la precisión dentro de esa sesión, no
+  la variabilidad entre arranques.
 
 ### 4.3 TLB y páginas grandes
 
@@ -158,7 +167,10 @@ sobreinterpretar los resultados.
   frecuencia ni desactivar el turbo sin privilegios, los valores absolutos en
   “ciclos” dependen de la frecuencia efectiva. Por eso las comparaciones
   relativas dentro de un mismo bloque intercalado son más robustas que los
-  valores absolutos.
+  valores absolutos. `src/tsc_freq.c` estima la frecuencia TSC para convertir a
+  nanosegundos; si falta esa medida, la comparativa muestra
+  **PENDIENTE: medir frecuencia TSC**. La conversión a ciclos de núcleo usa la
+  meseta de L1d como referencia y es solo aproximada.
 - **Coste del temporizador.** Las latencias de E1 incluyen el coste de `rdtscp`
   y de las barreras. Se publica aparte y no se resta silenciosamente; cualquier
   valor “corregido” debe presentarse junto al bruto y explicar la corrección.

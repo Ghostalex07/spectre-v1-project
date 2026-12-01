@@ -148,6 +148,7 @@ sistema.
 - E1 calibración: 10.000 muestras por modo, buffer de 64 MiB.
 - E1 jerárquico: barrido 4 KiB–256 MiB, 30 repeticiones.
 - E1 temporizador: 100.000 muestras × 3 repeticiones.
+- Frecuencia TSC: 20 estimaciones de ~1 s, en `tsc_freq_<machine_id>.csv`.
 - E2: **omitido** por defecto; la PoC no forma parte de la campaña.
 - E3: barrido de sensibilidad con perfil `default` (W, previsibilidad y tamaño
   de array configurables), 15 bloques aleatorizados y variantes `baseline`,

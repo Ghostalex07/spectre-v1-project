@@ -29,24 +29,19 @@ como medida de dispersión.
 
 ## E3 — sobrecoste
 
-| máquina | baseline (ciclos/iter) | LFENCE (ciclos/iter) | LFENCE coste | máscara (ciclos/iter) | máscara coste |
-|---|---:|---:|---:|---:|---:|
-| `ryzen5pro4650g` | 70.66 [63.82, 74.66] | 241.62 [100.45, 427.63] | +158.6% | 73.08 [49.59, 90.70] | +2.1% |
-| `ryzen5pro5675u` | 3.33 [3.30, 3.40] | 13.52 [13.51, 13.60] | +306.3% | 3.68 [3.40, 3.81] | +10.7% |
-
-El coste es la diferencia porcentual de la mediana frente a `baseline` de
-la misma máquina y los mismos flags. El IC95 se calcula por bootstrap.
+La comparación de E3 se hace condición a condición en
+[`report/e3_cross_machine.md`](../report/e3_cross_machine.md): mismo `W`,
+predictibilidad, fracción fuera de rango y tamaño de array. No se incluye
+aquí un agregado de todas las combinaciones ni se mezcla con el E3 legacy.
 
 ## Lectura rápida
 
-- `ryzen5pro4650g`: sobrecoste LFENCE +158.6%, máscara +2.1%.
-- `ryzen5pro5675u`: sobrecoste LFENCE +306.3%, máscara +10.7%.
+- E1 y E3 se consultan por separado; E3 no se reduce a un único porcentaje por máquina.
 
-Estas frases son descriptivas. La eficacia de seguridad se argumenta con
-el ensamblador, el modelo y la literatura, no con una tasa de recuperación.
-La discusión de significancia, causas microarquitectónicas y resultados
-negativos va en el informe, con los intervalos y el tamaño de muestra
-delante.
+La eficacia de seguridad se argumenta con el ensamblador, el modelo y la
+literatura, no con una tasa de recuperación. La discusión de significancia,
+causas microarquitectónicas y resultados negativos va en el informe, con
+los intervalos y el tamaño de muestra delante.
 
 ## Reproducir
 

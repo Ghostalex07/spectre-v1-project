@@ -95,21 +95,67 @@ La tabla de mesetas se exporta a
 `data/derived/e1_hierarchy_plateaus.csv` y
 `report/e1_hierarchy_plateaus.md`, con IC bootstrap de la mediana.
 
-### Agregación entre sesiones
+### Agregación entre sesiones: meseta de L1d
 
-No se agregan todas las sesiones sin más. Antes se agrupan por **frecuencia
-compatible**: cada sesión se compara con la mediana de su grupo y se admite una
-diferencia menor del 10 %. Un grupo solo se agrega si tiene **3 o más sesiones**;
-el IC se calcula con bootstrap entre las medianas de las sesiones, no con el
-mínimo y el máximo. Las sesiones que quedan fuera se muestran por separado con
-una nota que explica por qué.
+No se agregan todas las sesiones sin más. El criterio ya no es la frecuencia
+leída en reposo: `freq_*.log` se toma entre bloques, y con el gobernador
+`powersave` no representa la frecuencia durante la medida. La sesión se
+considera válida si su **meseta de L1d** (mediana de `cycles_per_load` entre
+4 y 16 KiB de E1 jerárquico) no difiere más del **3 %** de la mediana de las
+sesiones de esa máquina, y si los scripts terminaron sin errores.
+
+La meseta de L1d es una latencia fija en ciclos de núcleo; medida en ciclos TSC,
+escala con la relación entre la frecuencia del núcleo y la del TSC. Es un
+indicador de frecuencia en carga, no una medida absoluta. Un grupo solo se
+agrega si tiene **3 o más sesiones válidas**; el IC se calcula con bootstrap
+entre las medianas de las sesiones.
 
 El fichero `data/excluded_sessions.txt` permite excluir sesiones de los
 resultados principales con el formato `session_id | motivo`. La sesión
-`20261124-200944` está excluida con el motivo «frecuencia ~2,4 GHz; ejemplo de
+`20261124-200944` sigue excluida con el motivo «frecuencia ~2,4 GHz; ejemplo de
 condiciones distintas». Sus datos no se borran: aparecen con `status=excluida`
-en la tabla. La tabla incluye `session_id`, `sessions`, `freq_mhz`, `note` y
-`status` para que cada fila sea trazable.
+en la tabla. La tabla incluye `session_id`, `l1d_cycles`, `l1d_deviation_pct`,
+`sessions`, `note` y `status` para que cada fila sea trazable.
+
+| máquina | sesión | L1d ciclos TSC | desviación | veredicto |
+|---|---|---:|---:|---|
+| `ryzen5pro5675u` | `20261124-200944` | 3,605 | 67,74 % | **excluida** (motivo manual; además fuera del 3 %) |
+| `ryzen5pro5675u` | `20261125-084943` | 2,159 | 0,48 % | válida |
+| `ryzen5pro5675u` | `20261125-141147` | 2,139 | 0,48 % | válida |
+| `ryzen5pro5675u` | `20261125-143804` | 2,126 | 1,05 % | válida |
+| `ryzen5pro4650g` | `20261201-180834` | 3,491 | 0,02 % | válida |
+| `ryzen5pro4650g` | `20261201-183440` | 3,493 | 0,02 % | válida |
+
+Con este criterio las dos sesiones del 4650G son válidas aunque sus `freq_*.log`
+en reposo cambien hasta un 45 %: esas lecturas no son el criterio. **Hay un
+cambio de veredicto**: con el criterio anterior de diferencia < 10 % entre
+lecturas en reposo, ambas sesiones del 4650G habrían quedado inválidas; con la
+meseta de L1d quedan dentro del 0,02 %. La sesión `20261124-200944` del 5675U
+sigue excluida de los resultados principales: además de la exclusión manual,
+su L1d está un 67,74 % fuera.
+
+### Normalización TSC entre máquinas
+
+Los ciclos de TSC no son directamente comparables entre máquinas: cada TSC
+avanza a su propia frecuencia fija, distinta de la frecuencia instantánea del
+núcleo. `src/tsc_freq.c` estima la frecuencia TSC sin privilegios con `rdtsc` y
+`CLOCK_MONOTONIC_RAW`; `scripts/run_tsc_freq.sh` la guarda en
+`data/<machine_id>/<session_id>/tsc_freq_<machine_id>.csv`.
+
+La comparativa de E1 añade:
+
+- `tsc_status`: `medida` si hay `tsc_freq_<machine_id>.csv`, o
+  `PENDIENTE: medir frecuencia TSC`;
+- `tsc_mhz`: mediana de las estimaciones de esa sesión;
+- `hit_ns` y `miss_ns`: `ciclos TSC / tsc_mhz * 1000`;
+- `hit_core_cycles` y `miss_core_cycles`: estimación aproximada usando la meseta
+  de L1d como referencia de 4 ciclos de núcleo.
+
+Si no hay `tsc_freq_<machine_id>.csv`, la tabla muestra
+**PENDIENTE: medir frecuencia TSC**; no se rellena con la frecuencia nominal.
+La conversión a ciclos de núcleo es aproximada: la latencia de L1d asumida
+(4 ciclos) y la frecuencia efectiva tienen incertidumbre. Se usa para comparar
+órdenes de magnitud, no para afirmar diferencias de uno o dos ciclos.
 
 ## Coste del temporizador
 
@@ -184,9 +230,11 @@ Una distribución puede tener mucha dispersión (p5–p95 ancho) y una mediana m
 precisa (IC estrecho) si hay muchas muestras. Por eso las figuras de barras
 llevan IC y los histogramas de E1 muestran ambas cosas.
 
-`data/derived/compare_machines.csv` exporta los IC de Wilson de E2
-(`e2_<variant>_rate_low/high`), la tasa `unclear`, el margen mediano y los IC
-bootstrap de E1/E3, para que el informe no dependa de leer las figuras.
+`data/derived/compare_machines.csv` exporta la comparativa principal de E1:
+medianas e IC bootstrap, `tsc_status`, latencias en ns y estimación de ciclos de
+núcleo. No incluye E3 ni E2 por defecto. E2 se añade solo con `--with-e2` y es un
+anexo; E3 se compara condición a condición en `e3_cross_machine.csv`, para que el
+informe no dependa de leer las figuras.
 
 `R >= 50` si se ejecuta E2 en hardware. No se concluye con una sola ejecución.
 La ejecución de referencia del repositorio usa `R=1` y sirve solo para validar
@@ -305,6 +353,26 @@ mezclan en la misma figura ni en el mismo agregado.
 
 Si el compilador cambia el código y una comprobación falla, no se usan esos
 datos: se documenta el fallo y se corrige el código o los flags.
+
+## Comparativa E3 entre máquinas
+
+`analysis/e3_conditions.py` compara E3 **condición a condición**: mismo
+`work_per_iter`, `predictability_mode`, `out_of_range_fraction` y
+`array_bytes`. Solo usa sesiones válidas (exclusión manual y criterio L1d) y
+calcula el sobrecoste relativo frente al baseline de esa misma condición con
+IC95 por bloques emparejados. No promedia combinaciones distintas ni compara
+`cycles_per_iter` absolutos entre máquinas.
+
+Salidas:
+
+- `data/derived/e3_cross_machine.csv`;
+- `report/e3_cross_machine.md`;
+- `figures/compare_e3_conditions.png` (W frente a sobrecoste, por máquina,
+  mitigación y tamaño de array).
+
+La tabla principal `data/derived/compare_machines.csv` deja de incluir E3
+agregado y E2: E1 es la comparación principal; E3 se consulta en la tabla
+condición a condición; E2 es anexo.
 
 ## Reglas de comparación
 

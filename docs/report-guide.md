@@ -47,7 +47,7 @@ como anexo.
 | Figura E2 | Aciertos por línea en `baseline`/`lfence`/`mask` (modelo) | `analysis/simulate_spectre.py` |
 | Tabla E3 | Mediana/p95 de ciclos, sobrecoste absoluto/porcentual | `analysis/plot_e3.py` |
 | Figura E3 | Sobrecoste por variante | `analysis/plot_e3.py` |
-| Figura E3 | Comparación entre máquinas | `analysis/compare_machines.py` |
+| Figura E3 | Comparación entre máquinas | `analysis/e3_conditions.py` |
 
 No inventes una figura “bonita” que no salga de los CSV o del modelo. La PoC E2
 en hardware no forma parte de los resultados; su inclusión como anexo está

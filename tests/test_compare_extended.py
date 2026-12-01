@@ -33,34 +33,6 @@ class FrequencyTest(unittest.TestCase):
 
 
 class AggregationTest(unittest.TestCase):
-    def test_two_sessions_are_not_aggregated(self) -> None:
-        ok, reason = ce.should_aggregate([2400.0, 2500.0])
-        self.assertFalse(ok)
-        self.assertIn("3", reason)
-
-    def test_frequency_spread_above_ten_percent_blocks_aggregation(self) -> None:
-        ok, reason = ce.should_aggregate([2400.0, 4300.0, 4250.0])
-        self.assertFalse(ok)
-        self.assertIn("frecuencia", reason)
-
-    def test_three_sessions_with_similar_frequency_are_aggregated(self) -> None:
-        ok, reason = ce.should_aggregate([4200.0, 4290.0, 4250.0])
-        self.assertTrue(ok, reason)
-
-    def test_cluster_sessions_groups_near_frequencies(self) -> None:
-        groups = ce.cluster_sessions(
-            [
-                ("slow", 2470.0),
-                ("a", 4291.8),
-                ("b", 4225.9),
-                ("c", 4292.0),
-            ]
-        )
-        sizes = sorted(len(group) for group in groups)
-        self.assertEqual(sizes, [1, 3])
-        slow = next(group for group in groups if any(sid == "slow" for sid, _ in group))
-        self.assertEqual([sid for sid, _ in slow], ["slow"])
-
     def test_read_exclusions_accepts_pipe_and_comments(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "excluded_sessions.txt"

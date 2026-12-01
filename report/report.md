@@ -35,8 +35,9 @@ entre arranques (184, 138, 161 y 138 ciclos): es un parámetro por sesión y por
 máquina. La meseta de L1d se mantuvo en 2,13–3,56 ciclos por carga y la de L2 en
 6,43–10,21. La meseta de L3 fue de 29,3–30,3 ciclos en las tres sesiones a
 ~4,2–4,3 GHz, pero de 298,3 en la sesión de 2,47 GHz. Esa diferencia se explica
-en parte por la frecuencia y se documenta como una limitación del montaje: las
-sesiones con frecuencias que difieren más de un 10 % no se agregan. El coste del
+en parte por la frecuencia y se documenta como una limitación del montaje: la
+sesión lenta queda fuera por la meseta de L1d, y no se agregan sesiones con
+latencias de L1d que difieran más del 3 %. El coste del
 temporizador vacío coincidió con la mediana de `hit` (69 y 46 ciclos), lo que
 muestra que una medida de un solo acceso está dominada por el propio montaje.
 
@@ -319,8 +320,12 @@ sobre una CPU, y un `0/N` en una CPU no es una prueba de imposibilidad.
 El equipo es nativo y las cuatro sesiones se hicieron en arranques distintos. La
 ficha completa está en `data/ryzen5pro5675u/env_ryzen5pro5675u.txt` y en
 [`docs/machines.md`](../docs/machines.md). La primera sesión se ejecutó a
-2.470,3 MHz; las otras tres, a 4.291,8, 4.292,0 y 4.225,9 MHz. Por esa diferencia
-de frecuencia no se agregan sus latencias en ciclos.
+2.470,3 MHz; las otras tres, a 4.291,8, 4.292,0 y 4.225,9 MHz. Las lecturas de
+frecuencia en reposo se conservan como información, pero el criterio de
+agregación es la meseta de L1d: la primera sesión queda fuera por su L1d
+(3,605 frente a ~2,14 ciclos TSC) y las otras tres se agregan. Los ciclos TSC
+tampoco se comparan directamente entre máquinas; para eso hace falta la
+estimación de `tsc_freq`.
 
 ### 4.3 Protocolo de E1
 
@@ -810,7 +815,8 @@ si fuera una segunda microarquitectura: es la misma CPU con otra metodología.
    clasificaciones entre sesiones sin volver a medir.
 6. **L3 dependiente de frecuencia y estado.** La sesión a 2,47 GHz dio una meseta
    de L3 de 298,29 ciclos; las tres a 4,2–4,3 GHz, 29–30. No se presenta un valor
-   único como estable ni se agregan sesiones con frecuencias distintas.
+   único como estable ni se agregan sesiones con mesetas de L1d incompatibles;
+   la primera queda fuera por L1d y por la exclusión manual.
 7. **Modelo simplificado.** El modelo de 2 bits explica la lógica, no reproduce
    un predictor comercial ni mide tiempos. Sus 40/40 y 0/40 son resultados del
    modelo.
