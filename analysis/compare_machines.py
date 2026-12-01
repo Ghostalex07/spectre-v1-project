@@ -83,6 +83,38 @@ def suggest_threshold(hit: list[float], miss: list[float]) -> int:
     return 0
 
 
+L1D_ASSUMED_CORE_CYCLES = 4.0
+
+
+def load_tsc_mhz(session_dir: Path, machine_id: str) -> float:
+    """Mediana de las estimaciones de frecuencia TSC, si existen."""
+    path = session_dir / f"tsc_freq_{machine_id}.csv"
+    if not path.is_file():
+        return float("nan")
+    values = [to_float(row.get("tsc_mhz")) for row in read_rows(path)]
+    values = [value for value in values if not math.isnan(value)]
+    return median(values) if values else float("nan")
+
+
+def load_l1d_plateau(session_dir: Path, machine_id: str) -> float:
+    """Meseta de L1d (4–16 KiB) en ciclos TSC por carga.
+
+    Se usa solo para estimar la frecuencia de núcleo de forma aproximada:
+    la latencia de L1d es fija en ciclos de núcleo y, por tanto, su valor
+    en ciclos TSC escala con la relación ``f_nucleo / f_TSC``.
+    """
+    path = session_dir / f"e1_hierarchy_{machine_id}.csv"
+    if not path.is_file():
+        return float("nan")
+    values = []
+    for row in read_rows(path):
+        size = to_float(row.get("working_set_bytes"))
+        cycles = to_float(row.get("cycles_per_load"))
+        if 4096 <= size <= 16384 and not math.isnan(cycles):
+            values.append(cycles)
+    return median(values) if values else float("nan")
+
+
 def load_e1(directory: Path, machine_id: str, path: Path | None = None) -> dict:
     if path is None:
         path = directory / f"e1_{machine_id}.csv"
@@ -97,6 +129,18 @@ def load_e1(directory: Path, machine_id: str, path: Path | None = None) -> dict:
     first = rows[0] if rows else {}
     hit_low, hit_high = median_ci(hit)
     miss_low, miss_high = median_ci(miss)
+    hit_median = median(hit)
+    miss_median = median(miss)
+    session_dir = Path(path).parent
+    tsc_mhz = load_tsc_mhz(session_dir, machine_id)
+    l1d_plateau = load_l1d_plateau(session_dir, machine_id)
+    hit_ns = hit_median / tsc_mhz * 1000.0 if tsc_mhz > 0 else float("nan")
+    miss_ns = miss_median / tsc_mhz * 1000.0 if tsc_mhz > 0 else float("nan")
+    core_ratio = (
+        l1d_plateau / L1D_ASSUMED_CORE_CYCLES if l1d_plateau > 0 else float("nan")
+    )
+    hit_core = hit_median / core_ratio if core_ratio > 0 else float("nan")
+    miss_core = miss_median / core_ratio if core_ratio > 0 else float("nan")
     return {
         "path": str(path),
         "cpu": first.get("cpu", machine_id),
@@ -120,6 +164,12 @@ def load_e1(directory: Path, machine_id: str, path: Path | None = None) -> dict:
         "miss_p5": p5(miss),
         "miss_p95": p95(miss),
         "suggested_threshold": suggest_threshold(hit, miss),
+        "tsc_mhz": tsc_mhz,
+        "hit_ns": hit_ns,
+        "miss_ns": miss_ns,
+        "l1d_plateau_cycles": l1d_plateau,
+        "hit_core_cycles": hit_core,
+        "miss_core_cycles": miss_core,
     }
 
 
@@ -280,10 +330,15 @@ def _num(value: float, digits: int = 6) -> str:
     return "" if math.isnan(value) else f"{value:.{digits}f}"
 
 
-def comparison_row(summary: dict) -> dict[str, str]:
+def comparison_row(summary: dict, with_e2: bool = False) -> dict[str, str]:
+    """Fila de E1; E2 solo se añade cuando se pide como anexo.
+
+    E3 no entra aquí: el barrido se compara condición a condición en
+    ``analysis/e3_conditions.py``. Mezclar E3 legacy con un agregado del
+    barrido no es una comparación válida.
+    """
     e1 = summary["e1"]
     e2 = summary["e2"]
-    e3 = summary["e3"]
 
     def e2_rate(variant: str) -> str:
         item = e2.get(variant)
@@ -293,20 +348,7 @@ def comparison_row(summary: dict) -> dict[str, str]:
         item = e2.get(variant)
         return "" if not item else _num(item[key])
 
-    def e3_pct(variant: str) -> str:
-        item = e3.get(variant)
-        return "" if not item else _num(item["pct"])
-
-    def e3_median(variant: str) -> str:
-        item = e3.get(variant)
-        return "" if not item else _num(item["median"])
-
-    def e3_median_ci(variant: str, bound: str) -> str:
-        item = e3.get(variant)
-        key = f"median_{bound}"
-        return "" if not item else _num(item[key])
-
-    return {
+    row = {
         "machine_id": summary["machine_id"],
         "cpu": e1["cpu"],
         "family": e1["family"],
@@ -326,39 +368,43 @@ def comparison_row(summary: dict) -> dict[str, str]:
         "miss_median_high": _num(e1["miss_median_high"]),
         "miss_p5": _num(e1["miss_p5"]),
         "miss_p95": _num(e1["miss_p95"]),
-        "e2_baseline_rate": e2_rate("baseline"),
-        "e2_baseline_rate_low": e2_field("baseline", "low"),
-        "e2_baseline_rate_high": e2_field("baseline", "high"),
-        "e2_baseline_unclear_rate": e2_field("baseline", "unclear_rate"),
-        "e2_baseline_median_margin": e2_field("baseline", "median_margin"),
-        "e2_lfence_rate": e2_rate("lfence"),
-        "e2_lfence_rate_low": e2_field("lfence", "low"),
-        "e2_lfence_rate_high": e2_field("lfence", "high"),
-        "e2_lfence_unclear_rate": e2_field("lfence", "unclear_rate"),
-        "e2_lfence_median_margin": e2_field("lfence", "median_margin"),
-        "e2_mask_rate": e2_rate("mask"),
-        "e2_mask_rate_low": e2_field("mask", "low"),
-        "e2_mask_rate_high": e2_field("mask", "high"),
-        "e2_mask_unclear_rate": e2_field("mask", "unclear_rate"),
-        "e2_mask_median_margin": e2_field("mask", "median_margin"),
-        "e3_baseline_cycles": e3_median("baseline"),
-        "e3_baseline_median_low": e3_median_ci("baseline", "low"),
-        "e3_baseline_median_high": e3_median_ci("baseline", "high"),
-        "e3_lfence_cycles": e3_median("lfence"),
-        "e3_lfence_median_low": e3_median_ci("lfence", "low"),
-        "e3_lfence_median_high": e3_median_ci("lfence", "high"),
-        "e3_mask_cycles": e3_median("mask"),
-        "e3_mask_median_low": e3_median_ci("mask", "low"),
-        "e3_mask_median_high": e3_median_ci("mask", "high"),
-        "e3_lfence_pct": e3_pct("lfence"),
-        "e3_mask_pct": e3_pct("mask"),
+        "tsc_status": "medida"
+        if e1["tsc_mhz"] > 0
+        else "PENDIENTE: medir frecuencia TSC",
+        "tsc_mhz": _num(e1["tsc_mhz"]),
+        "hit_ns": _num(e1["hit_ns"]),
+        "miss_ns": _num(e1["miss_ns"]),
+        "l1d_plateau_cycles": _num(e1["l1d_plateau_cycles"]),
+        "hit_core_cycles": _num(e1["hit_core_cycles"]),
+        "miss_core_cycles": _num(e1["miss_core_cycles"]),
     }
+    if with_e2:
+        row.update(
+            {
+                "e2_baseline_rate": e2_rate("baseline"),
+                "e2_baseline_rate_low": e2_field("baseline", "low"),
+                "e2_baseline_rate_high": e2_field("baseline", "high"),
+                "e2_baseline_unclear_rate": e2_field("baseline", "unclear_rate"),
+                "e2_baseline_median_margin": e2_field("baseline", "median_margin"),
+                "e2_lfence_rate": e2_rate("lfence"),
+                "e2_lfence_rate_low": e2_field("lfence", "low"),
+                "e2_lfence_rate_high": e2_field("lfence", "high"),
+                "e2_lfence_unclear_rate": e2_field("lfence", "unclear_rate"),
+                "e2_lfence_median_margin": e2_field("lfence", "median_margin"),
+                "e2_mask_rate": e2_rate("mask"),
+                "e2_mask_rate_low": e2_field("mask", "low"),
+                "e2_mask_rate_high": e2_field("mask", "high"),
+                "e2_mask_unclear_rate": e2_field("mask", "unclear_rate"),
+                "e2_mask_median_margin": e2_field("mask", "median_margin"),
+            }
+        )
+    return row
 
 
-def write_table(summaries: list[dict], path: Path) -> None:
+def write_table(summaries: list[dict], path: Path, with_e2: bool = False) -> None:
     if not summaries:
         return
-    rows = [comparison_row(summary) for summary in summaries]
+    rows = [comparison_row(summary, with_e2=with_e2) for summary in summaries]
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
@@ -367,42 +413,35 @@ def write_table(summaries: list[dict], path: Path) -> None:
 
 
 def print_table(summaries: list[dict], with_e2: bool = False) -> None:
+    """Tabla principal de E1; E3 se consulta en `e3_cross_machine.csv`."""
+    header = (
+        f"{'machine_id':24} {'CPU':32} {'E1_T':>5} "
+        f"{'hit_ns':>9} {'miss_ns':>9} {'hit_core':>9} {'miss_core':>9}"
+    )
     if with_e2:
-        header = (
-            f"{'machine_id':24} {'CPU':32} {'E1_T':>5} "
-            f"{'base':>8} {'lfence':>8} {'mask':>8} "
-            f"{'E3 base':>9} {'lfence%':>9} {'mask%':>9}"
-        )
-    else:
-        header = (
-            f"{'machine_id':24} {'CPU':32} {'E1_T':>5} "
-            f"{'E3 base':>9} {'lfence%':>9} {'mask%':>9}"
-        )
+        header += f" {'base':>8} {'lfence':>8} {'mask':>8}"
     print(header)
     for summary in summaries:
         e1 = summary["e1"]
         e2 = summary["e2"]
-        e3 = summary["e3"]
 
         def rate(variant: str) -> str:
             item = e2.get(variant)
             return "n/a" if not item else fmt_pct(item["rate"], 0)
 
-        def pct(variant: str) -> str:
-            item = e3.get(variant)
-            return "n/a" if not item else f"{item['pct']:+.1f}%"
+        def latency(value: float, digits: int = 1) -> str:
+            return "PENDIENTE" if math.isnan(value) else f"{value:.{digits}f}"
 
-        prefix = (
+        line = (
             f"{summary['machine_id']:24} {e1['cpu'][:32]:32} "
             f"{e1['suggested_threshold']:5d} "
+            f"{latency(e1['hit_ns']):>9} {latency(e1['miss_ns']):>9} "
+            f"{latency(e1['hit_core_cycles'], 2):>9} "
+            f"{latency(e1['miss_core_cycles'], 2):>9}"
         )
         if with_e2:
-            prefix += f"{rate('baseline'):>8} {rate('lfence'):>8} {rate('mask'):>8} "
-        print(
-            prefix
-            + f"{fmt_num(e3.get('baseline', {}).get('median', float('nan')), 2):>9} "
-            f"{pct('lfence'):>9} {pct('mask'):>9}"
-        )
+            line += f" {rate('baseline'):>8} {rate('lfence'):>8} {rate('mask'):>8}"
+        print(line)
 
 
 def plot_success(summaries: list[dict], out: Path) -> None:
@@ -615,15 +654,13 @@ def main() -> None:
     print_table(summaries, args.with_e2)
 
     table_path = Path(args.table)
-    write_table(summaries, table_path)
+    write_table(summaries, table_path, with_e2=args.with_e2)
     print(f"tabla: {table_path}")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    plot_overhead(summaries, out_dir / "compare_overhead.png")
     if args.with_e2:
         plot_success(summaries, out_dir / "compare_success.png")
-        plot_scatter(summaries, out_dir / "compare_scatter.png")
 
     # Comparativa extendida: mesetas de E1 jerárquico y barrido de E3. Se
     # mantiene en un módulo aparte para no mezclar las tablas históricas con

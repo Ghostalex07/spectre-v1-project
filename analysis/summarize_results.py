@@ -171,51 +171,34 @@ def render_summary(
     lines += [
         "## E3 — sobrecoste",
         "",
-        "| máquina | baseline (ciclos/iter) | LFENCE (ciclos/iter) | LFENCE coste | máscara (ciclos/iter) | máscara coste |",
-        "|---|---:|---:|---:|---:|---:|",
-    ]
-    for row in rows:
-        lines.append(
-            f"| `{_machine_label(row)}` | "
-            f"{_ci(row, 'e3_baseline_cycles', 'e3_baseline_median_low', 'e3_baseline_median_high')} | "
-            f"{_ci(row, 'e3_lfence_cycles', 'e3_lfence_median_low', 'e3_lfence_median_high')} | "
-            f"{_pct_points(_num(row, 'e3_lfence_pct'))} | "
-            f"{_ci(row, 'e3_mask_cycles', 'e3_mask_median_low', 'e3_mask_median_high')} | "
-            f"{_pct_points(_num(row, 'e3_mask_pct'))} |"
-        )
-
-    lines += [
-        "",
-        "El coste es la diferencia porcentual de la mediana frente a `baseline` de",
-        "la misma máquina y los mismos flags. El IC95 se calcula por bootstrap.",
+        "La comparación de E3 se hace condición a condición en",
+        "[`report/e3_cross_machine.md`](../report/e3_cross_machine.md): mismo `W`,",
+        "predictibilidad, fracción fuera de rango y tamaño de array. No se incluye",
+        "aquí un agregado de todas las combinaciones ni se mezcla con el E3 legacy.",
         "",
         "## Lectura rápida",
         "",
     ]
-    for row in rows:
-        lfence_pct = _num(row, "e3_lfence_pct")
-        mask_pct = _num(row, "e3_mask_pct")
-        if include_e2_hardware:
+    if include_e2_hardware:
+        for row in rows:
             base = _num(row, "e2_baseline_rate")
             lfence = _num(row, "e2_lfence_rate")
             mask = _num(row, "e2_mask_rate")
             lines.append(
                 f"- `{_machine_label(row)}`: baseline {_pct(base)}, LFENCE {_pct(lfence)}, "
-                f"máscara {_pct(mask)}; sobrecoste LFENCE {_pct_points(lfence_pct)}, "
-                f"máscara {_pct_points(mask_pct)}."
+                f"máscara {_pct(mask)} (E2, anexo opcional)."
             )
-        else:
-            lines.append(
-                f"- `{_machine_label(row)}`: sobrecoste LFENCE "
-                f"{_pct_points(lfence_pct)}, máscara {_pct_points(mask_pct)}."
-            )
+    else:
+        lines.append(
+            "- E1 y E3 se consultan por separado; E3 no se reduce a un único"
+            " porcentaje por máquina."
+        )
     lines += [
         "",
-        "Estas frases son descriptivas. La eficacia de seguridad se argumenta con",
-        "el ensamblador, el modelo y la literatura, no con una tasa de recuperación.",
-        "La discusión de significancia, causas microarquitectónicas y resultados",
-        "negativos va en el informe, con los intervalos y el tamaño de muestra",
-        "delante.",
+        "La eficacia de seguridad se argumenta con el ensamblador, el modelo y la",
+        "literatura, no con una tasa de recuperación. La discusión de significancia,",
+        "causas microarquitectónicas y resultados negativos va en el informe, con",
+        "los intervalos y el tamaño de muestra delante.",
         "",
         "## Reproducir",
         "",
@@ -269,7 +252,9 @@ def main() -> None:
     if not rows:
         raise SystemExit(f"{compare_path} no tiene filas")
 
-    text = render_summary(rows, args.title, include_e2_hardware=args.include_e2_hardware)
+    text = render_summary(
+        rows, args.title, include_e2_hardware=args.include_e2_hardware
+    )
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")

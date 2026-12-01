@@ -340,6 +340,17 @@ class CompareMachinesTest(unittest.TestCase):
         self.assertAlmostEqual(summary["lfence"]["median"], 50.0)
         self.assertEqual(summary["lfence"]["n"], 2)
 
+    def test_main_comparison_has_no_e2_or_e3_columns_by_default(self):
+        summary = cm.summarize_machine(self.data, "machine_a")
+        row = cm.comparison_row(summary)
+        self.assertNotIn("e3_lfence_pct", row)
+        self.assertNotIn("e3_mask_pct", row)
+        self.assertNotIn("e2_lfence_rate", row)
+        self.assertIn("PENDIENTE", row["tsc_status"])
+        row_e2 = cm.comparison_row(summary, with_e2=True)
+        self.assertIn("e2_lfence_rate", row_e2)
+        self.assertNotIn("e3_lfence_pct", row_e2)
+
 
 if __name__ == "__main__":
     unittest.main()

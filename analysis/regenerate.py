@@ -75,6 +75,7 @@ def main() -> None:
 
     run(python, str(ANALYSIS / "compare_machines.py"))
     run(python, str(ANALYSIS / "compare_extended.py"))
+    run(python, str(ANALYSIS / "e3_conditions.py"))
     run(python, str(ANALYSIS / "summarize_results.py"))
     run(python, str(ANALYSIS / "validate_data.py"))
 

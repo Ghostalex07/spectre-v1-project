@@ -62,8 +62,9 @@ class SummarizeResultsTest(unittest.TestCase):
         self.assertIn("`cpu_a`", text)
         self.assertIn("138", text)
         self.assertIn("1.000 [0.995, 1.000]", text)
-        self.assertIn("+300.0%", text)
-        self.assertIn("+1.3%", text)
+        self.assertIn("e3_cross_machine.md", text)
+        self.assertNotIn("+300.0%", text)
+        self.assertNotIn("+1.3%", text)
 
     def test_e2_is_omitted_by_default(self) -> None:
         text = summarize_results.render_summary([sample_row()], "Resumen")
@@ -79,9 +80,10 @@ class SummarizeResultsTest(unittest.TestCase):
             e2_lfence_rate="",
             e2_lfence_rate_low="",
             e2_lfence_rate_high="",
-            e3_mask_pct="",
         )
-        text = summarize_results.render_summary([row], "Resumen")
+        text = summarize_results.render_summary(
+            [row], "Resumen", include_e2_hardware=True
+        )
         self.assertIn("n/a", text)
 
     def test_two_machines_do_not_emit_single_machine_warning(self) -> None:
