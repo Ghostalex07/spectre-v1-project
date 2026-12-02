@@ -220,8 +220,10 @@ condición**, no un agregado de todas las combinaciones; está en
 cambios de código. El gobernador fue `powersave`; la validez se decide por la
 meseta de L1d, no por las lecturas de frecuencia en reposo.
 
-Los ciclos TSC **no se comparan directamente entre máquinas**. La comparativa
-de E1 muestra `PENDIENTE: medir frecuencia TSC` hasta que cada sesión tenga su
+Los ciclos TSC **no se comparan directamente entre máquinas**. Las dos
+frecuencias TSC ya están medidas: **2295,68 MHz** en el 5675U y **3693,04 MHz**
+en el 4650G. La comparativa de E1 usa `hit_ns`/`miss_ns` y marca
+`PENDIENTE: medir frecuencia TSC` solo para una máquina futura sin
 `tsc_freq_<machine_id>.csv`; E3 se compara condición a condición en
 `data/derived/e3_cross_machine.csv`, no por un agregado de todo el barrido.
 
