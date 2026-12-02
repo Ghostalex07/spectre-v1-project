@@ -33,6 +33,31 @@ def discover_machines() -> list[str]:
     return machines
 
 
+def hierarchy_machines(
+    machines: list[str], data_dir: str | Path = DATA_DIR
+) -> list[str]:
+    """Máquinas con E1 jerárquico, para analizarlas en una sola pasada."""
+    return [
+        machine
+        for machine in machines
+        if e1_hierarchy_paths(machine, data_dir=data_dir)
+    ]
+
+
+def hierarchy_command(machines: list[str]) -> list[str] | None:
+    """Comando único de `plot_e1_hierarchy.py` con todas las máquinas.
+
+    Llamarlo una vez evita que la tabla global ``e1_hierarchy_plateaus`` se
+    sobrescriba máquina a máquina.
+    """
+    if not machines:
+        return None
+    command = [sys.executable, str(ANALYSIS / "plot_e1_hierarchy.py")]
+    for machine in machines:
+        command.extend(["--machine-id", machine])
+    return command
+
+
 def sweep_machines(machines: list[str], data_dir: str | Path = DATA_DIR) -> list[str]:
     """Máquinas con barrido E3, para analizarlas en una sola pasada."""
     return [
@@ -63,10 +88,13 @@ def main() -> None:
     for machine in machines:
         if e1_path(machine).is_file():
             run(python, str(ANALYSIS / "plot_e1.py"), "--machine-id", machine)
-        if e1_hierarchy_paths(machine):
-            run(python, str(ANALYSIS / "plot_e1_hierarchy.py"), "--machine-id", machine)
         if list((DATA_DIR / machine).glob("e3_*.csv")):
             run(python, str(ANALYSIS / "plot_e3.py"), "--machine-id", machine)
+
+    hierarchy = hierarchy_machines(machines)
+    command = hierarchy_command(hierarchy)
+    if command:
+        run(*command)
 
     sweep = sweep_machines(machines)
     command = e3_sweep_command(sweep)
