@@ -77,13 +77,19 @@ mediana. La figura usa eje X logarítmico y bandas p5–p95 e IQR.
 ### Criterio de mesetas
 
 Las capacidades se toman de la ficha `env_<machine_id>.txt`. `lscpu` da el total
-de instancias de L1d y L2; para un hilo se usa la capacidad **por instancia**.
-L3 se usa como capacidad total (habitualmente compartida).
+de instancias de L1d, L2 y L3; para un hilo se usa la capacidad **por
+instancia**. En AMD con varios CCX, la L3 útil es la de un CCX, no la suma.
 
 ```text
-meseta L1d/L2/L3 = tamaños en [0,25·C, 0,75·C]
+meseta L1d/L2    = tamaños en [0,25·C, 0,75·C]
+meseta L3        = tamaños en [0,25·C, min(0,75·C, 6 MiB)]
 meseta memoria   = tamaños >= 2·L3  (o el mayor medido si no hay L3)
 ```
+
+El límite de 6 MiB en L3 evita que la ventana del 5675U (16 MiB) llegue a
+12 MiB y arrastre fallos de TLB con páginas de 4 KiB. En el 4650G la L3 por CCX
+es de 4 MiB y la ventana sigue siendo 1–3 MiB. El tamaño exacto del TLB no se
+afirma sin fuente: `PENDIENTE: referencia`.
 
 El rango 25 %–75 % evita los extremos: por debajo del 25 % caben efectos de
 línea y del propio temporizador; por encima del 75 % empiezan las colisiones de
@@ -146,18 +152,21 @@ núcleo. `src/tsc_freq.c` estima la frecuencia TSC sin privilegios con `rdtsc` y
 La comparativa de E1 añade:
 
 - `tsc_status`: `medida` si hay `tsc_freq_<machine_id>.csv`, o
-  `PENDIENTE: medir frecuencia TSC`;
+  `PENDIENTE: medir frecuencia TSC` para una máquina futura;
 - `tsc_mhz`: mediana de las estimaciones de esa sesión o de la raíz de la
   máquina;
-- `hit_ns` y `miss_ns`: `ciclos TSC / tsc_mhz * 1000`;
-- `hit_core_cycles` y `miss_core_cycles`: estimación aproximada usando la meseta
-  de L1d como referencia de 4 ciclos de núcleo.
+- `hit_ns` y `miss_ns`: `ciclos TSC / tsc_mhz * 1000`, con la resolución
+  efectiva del TSC (~10 ns en estas máquinas).
 
-Si no hay `tsc_freq_<machine_id>.csv`, la tabla muestra
+Las dos máquinas actuales ya tienen TSC medido (2295,68 y 3693,04 MHz). **No**
+se publican `hit_core_cycles`/`miss_core_cycles` en la comparativa principal:
+con un paso de ~10 ns, la mediana de un acierto queda cuantizada y no permite
+afirmar latencias de uno o dos ciclos. La latencia por nivel se mide con pointer
+chasing, que promedia millones de cargas; E1 calibración solo sirve para separar
+acierto y fallo.
+
+Si falta `tsc_freq_<machine_id>.csv` en una máquina futura, la tabla muestra
 **PENDIENTE: medir frecuencia TSC**; no se rellena con la frecuencia nominal.
-La conversión a ciclos de núcleo es aproximada: la latencia de L1d asumida
-(4 ciclos) y la frecuencia efectiva tienen incertidumbre. Se usa para comparar
-órdenes de magnitud, no para afirmar diferencias de uno o dos ciclos.
 
 ## Coste del temporizador
 

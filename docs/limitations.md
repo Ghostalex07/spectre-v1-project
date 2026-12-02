@@ -113,6 +113,10 @@ sobreinterpretar los resultados.
 - Un working set que cabe en caché pero no en TLB puede mostrar una latencia
   mayor que la de un nivel superior; por eso el criterio de mesetas usa una
   ventana central y no un único punto.
+- La L3 se limita a `min(0,75·C, 6 MiB)`. En el 5675U la ventana antigua
+  llegaba a 12 MiB y daba 30,26 ciclos; la nueva, 4–6 MiB, da 28,15. La
+  diferencia es compatible con fallos de TLB en la cola de la ventana antigua,
+  pero el tamaño exacto del TLB es una estimación: `PENDIENTE: referencia`.
 
 ## 5. Código y compilador
 
@@ -168,9 +172,12 @@ sobreinterpretar los resultados.
   “ciclos” dependen de la frecuencia efectiva. Por eso las comparaciones
   relativas dentro de un mismo bloque intercalado son más robustas que los
   valores absolutos. `src/tsc_freq.c` estima la frecuencia TSC para convertir a
-  nanosegundos; si falta esa medida, la comparativa muestra
-  **PENDIENTE: medir frecuencia TSC**. La conversión a ciclos de núcleo usa la
-  meseta de L1d como referencia y es solo aproximada.
+  nanosegundos. Las dos máquinas actuales ya están medidas (2295,68 y 3693,04
+  MHz); si falta en una máquina futura, la comparativa muestra
+  **PENDIENTE: medir frecuencia TSC**. La resolución efectiva de E1 calibración
+  es de ~10 ns (pasos TSC de 23 y 37 ciclos), suficiente para separar acierto y
+  fallo pero no para medir la latencia de un acierto; esa latencia se obtiene
+  con pointer chasing, que promedia millones de cargas.
 - **Coste del temporizador.** Las latencias de E1 incluyen el coste de `rdtscp`
   y de las barreras. Se publica aparte y no se resta silenciosamente; cualquier
   valor “corregido” debe presentarse junto al bruto y explicar la corrección.
