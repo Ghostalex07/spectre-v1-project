@@ -27,9 +27,10 @@
 \authorrunning{A. Blanco et al.}
 
 \institute{
-  \pendiente{afiliación y correos de los autores}
+  Asignatura: \pendiente{nombre de la asignatura}\\
+  Facultad de Informática, Universidad \pendiente{nombre de la universidad}\\
+  Curso 2026--2027
 }
-% Marcador pendiente visible en el PDF: afiliación y correos.
 
 \maketitle
 
@@ -119,7 +120,7 @@ $\downarrow$\\
 $\downarrow$\\
 \fbox{\parbox{0.74\linewidth}{\centering Llamada con $x$ fuera de rango}}\\
 $\downarrow$\\
-\fbox{\fbox{\begin{tabular}{p{6.0cm}p{2.5cm}}
+\fbox{\fbox{\begin{tabular}{p{6.0cm}>{\raggedright\arraybackslash}p{2.5cm}}
 \textbf{Transitorio}: lectura de \texttt{array1[x]} y carga de \texttt{array2[secreto}$\cdot$\texttt{512]} en caché &
 \footnotesize \textbf{LFENCE:} la carga no se ejecuta hasta resolver el salto. \\
  & \footnotesize \textbf{máscara:} el índice queda acotado aunque se especule.
@@ -129,7 +130,7 @@ $\downarrow$\\
 $\downarrow$\\
 \fbox{\parbox{0.74\linewidth}{\centering Flush+Reload: la línea más rápida revela el secreto}}
 \end{tabular}
-\caption{Flujo de Spectre V1 y canal lateral. \lfence{} actúa antes del acceso transitorio; la máscara transforma el índice. La línea de \emph{squash} separa lo arquitectónico de lo transitorio.}
+\caption{Flujo de Spectre V1 y canal lateral. El doble marco indica el paso transitorio; \lfence{} impide la carga hasta resolver el salto y la máscara acota el índice aunque se especule.}
 \label{fig:mecanismo}
 \end{figure}
 

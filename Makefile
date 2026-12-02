@@ -26,7 +26,7 @@ ASM_DIR := docs/asm
 E2_O0_CFLAGS := -O0 -std=c11 -Wall -Wextra -Wno-unused-parameter -fno-if-conversion -fno-if-conversion2
 E2_O0_FLAGS_DEF := -DCOMPILE_FLAGS='"$(E2_O0_CFLAGS)"'
 
-.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate print-cflags
+.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria entrega print-cflags
 
 all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer $(BIN)/tsc_freq \
 	$(E2_TARGETS) $(E2_O0_TARGETS) $(E3_TARGETS) $(E3_SWEEP_TARGET)
@@ -127,3 +127,6 @@ memoria:
 	cd report/latex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
 	cd report/latex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
 	@echo "PDF: report/latex/memoria.pdf"
+
+entrega:
+	python3 analysis/build_entrega.py
