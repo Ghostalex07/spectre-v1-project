@@ -11,11 +11,9 @@ Una fila por máquina. Los comandos para obtener los datos están en
 | `ryzen5pro5675u` | AMD | Family 25 (0x19) / Zen 3 | Cezanne | Ryzen 5 PRO 5675U | 0 | `0xa500014` | 192 KiB / 3 MiB / 16 MiB | 6.8.0-149 | GCC 11.4 | `spectre_v1`: usercopy/swapgs barriers + `__user` pointer sanitization | `20261124-200944`, `20261125-084943`, `20261125-141147` (A), `20261125-143804` (B); datos antiguos en la raíz | — | native | Cuatro sesiones en arranques distintos; A y B son el resultado principal de E3 (15 bloques, máscara nueva); L3 depende de la frecuencia |
 | `ryzen5pro5675u_final` | AMD | Family 25 (0x19) / Zen 3 | Cezanne | Ryzen 5 PRO 5675U | 0 | `0xa500014` | 192 KiB / 3 MiB / 16 MiB | 6.8.0-149 | GCC 11.4 | `spectre_v1`: usercopy/swapgs barriers + `__user` pointer sanitization | Datos antiguos en la raíz, sin `session_id` (**legacy**) | — | native | **Legacy**: campaña con metodología antigua (E2 hardware, E3 de un solo bucle). Se conserva como referencia histórica; no cuenta como CPU distinta ni se usa en la comparación principal |
 | `ryzen5pro4650g` | AMD | Family 23 (0x17) / Zen 2 | Renoir | Ryzen 5 PRO 4650G | 1 | `0x8600106` | 192 KiB / 3 MiB / 8 MiB (2 instancias; 4 MiB por CCX) | 7.2.15 | GCC 11.4 | `spectre_v1`: usercopy/swapgs barriers + `__user` pointer sanitization | `20261201-180834` (S1), `20261201-183440` (S2, canónica) | — | native | Segunda microarquitectura (Zen 2). Gobernador `powersave`; S2 tiene `git_dirty: si` solo por derivados/figuras generados, no por cambios de código. L3 útil: 4 MiB por CCX, no los 8 MiB totales. |
-| `pendiente-2` | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
-
-No borres la fila de ejemplo: sustituye `pendiente-1` y `pendiente-2` por los
-equipos reales. Si un equipo se descarta, déjalo en la tabla con `descartado` en
-`notes` y explica por qué.
+Las filas de ejemplo se han sustituido por los equipos reales. Si añades una
+máquina nueva, copia una fila existente y rellena sus datos; si un equipo se
+descarta, déjalo en la tabla con `descartado` en `notes` y explica por qué.
 
 ## Cómo completar una fila
 

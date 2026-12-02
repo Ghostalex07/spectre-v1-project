@@ -12,7 +12,7 @@
 
 ## Resumen
 
-Este trabajo estudia cómo la predicción de saltos y la ejecución especulativa pueden producir una filtración de información observable a través de la caché, y evalúa el coste de dos mitigaciones de Spectre V1 —`LFENCE` y enmascarado de índices— en dos microarquitecturas AMD. La experimentación se centra en la caracterización de la caché (E1) y en el sobrecoste de las mitigaciones (E3); el mecanismo de explotación se aborda de forma documental y mediante un modelo conceptual (E2), no como un ataque real. Se han utilizado un Ryzen 5 PRO 5675U (Zen 3, Cezanne) y un Ryzen 5 PRO 4650G (Zen 2, Renoir), con dos sesiones por máquina en el segundo caso y cuatro en el primero. E1 mide latencias con `clflush` y `rdtscp`, con resolución efectiva de unos 10 ns; el *pointer chasing* proporciona latencias por nivel en ciclos TSC, nanosegundos y ciclos de núcleo aproximados. E3 barre 128 combinaciones de trabajo, predictibilidad y tamaño de array. Los resultados muestran que `LFENCE` tiene un sobrecoste mediano muy superior al enmascarado en las condiciones estudiadas, con una fuerte dependencia de la carga y de la microarquitectura; el enmascarado queda cerca del ruido en muchas condiciones. El trabajo no demuestra la eficacia real de las mitigaciones frente a un atacante: esa parte se argumenta con el ensamblador, el modelo y la literatura, y se declara como limitación.
+Este trabajo estudia cómo la predicción de saltos y la ejecución especulativa pueden producir una filtración de información observable a través de la caché, y evalúa el coste de dos mitigaciones de Spectre V1 —`LFENCE` y enmascarado de índices— en dos microarquitecturas AMD. La experimentación se centra en la caracterización de la caché (E1) y en el sobrecoste de las mitigaciones (E3); el mecanismo de explotación se aborda de forma documental y mediante un modelo conceptual (E2), no como un ataque real. Se han utilizado un Ryzen 5 PRO 5675U (Zen 3, Cezanne) y un Ryzen 5 PRO 4650G (Zen 2, Renoir), con dos sesiones en el 4650G y cuatro en el 5675U, de las cuales tres son válidas y una queda excluida. E1 mide latencias con `clflush` y `rdtscp`, con resolución efectiva de unos 10 ns; el *pointer chasing* proporciona latencias por nivel en ciclos TSC, nanosegundos y ciclos de núcleo aproximados. E3 barre 8 niveles de trabajo × 4 predictibilidades × 2 tamaños de array = 64 condiciones, con dos variantes (`LFENCE` y máscara) por condición. Los resultados muestran que `LFENCE` tiene un sobrecoste mediano muy superior al enmascarado en las condiciones estudiadas, con una fuerte dependencia de la carga y de la microarquitectura. El enmascarado no queda siempre cerca del ruido: en el 5675U tiene un coste apreciable y dependiente de W. El trabajo no demuestra la eficacia real de las mitigaciones frente a un atacante: esa parte se argumenta con el ensamblador, el modelo y la literatura, y se declara como limitación.
 
 **Palabras clave:** Spectre V1, ejecución especulativa, predicción de saltos, caché, `LFENCE`, `array_index_nospec`, TSC.
 
@@ -39,7 +39,7 @@ La propuesta inicial se mantuvo en su marco general, pero la experimentación se
 | Pregunta de investigación | Se mantiene, con matiz: la eficacia se argumenta; el coste se mide | La tasa de recuperación en hardware no es un resultado principal |
 | Objetivo general | Se mantiene | Explicar el mecanismo y medir el coste |
 | Objetivo específico 1 (fundamentos) | Se mantiene y se amplía con TSC y validez de sesiones | La comparación entre máquinas necesita normalización |
-| Objetivo específico 2 (reproducción) | Se sustituye por análisis documental + modelo conceptual; la PoC hardware queda como anexo ilustrativo | Indicación del profesor y dificultad de reproducir el ataque en todas las máquinas |
+| Objetivo específico 2 (reproducción) | Se sustituye por análisis documental + modelo conceptual; la PoC hardware queda como anexo ilustrativo | Indicación del profesor de centrar la experimentación en caché y coste |
 | Objetivo específico 3 (eficacia y coste) | Se mantiene el coste; la eficacia se argumenta con asm, modelo y literatura | No se dispone de una medida de eficacia comparable entre máquinas |
 | E1 (latencia de caché) | Se amplía con calibración, `pointer chasing`, temporizador y frecuencia TSC | Es la parte experimental principal |
 | E2 (prueba de concepto) | Pasa a modelo conceptual y documentación; hardware opcional en anexo | Se prioriza lo que se puede medir y comparar |
@@ -61,7 +61,7 @@ Un procesador superescalar divide la ejecución en etapas y puede tener varias i
 
 ### 3.2. Jerarquía de caché
 
-La caché se organiza en niveles con latencias y capacidades crecientes. L1d es pequeña y rápida; L2 es mayor y más lenta; L3 se comparte entre núcleos o complejos. En AMD Zen 2, la L3 se organiza por CCX; en Zen 3, el diseño cambia y la L3 visible puede ser unificada. Esta diferencia es relevante para interpretar las mesetas: no se puede comparar la “L3” de dos máquinas sin mirar su topología.
+La caché se organiza en niveles con latencias y capacidades crecientes. L1d es pequeña y rápida; L2 es mayor y más lenta; L3 se comparte entre núcleos o complejos. En el Ryzen 5 PRO 4650G (Zen 2, Renoir), la L3 se reparte en dos CCX de cuatro núcleos, con 4 MiB por CCX; en el Ryzen 5 PRO 5675U (Zen 3, Cezanne), el CCX reúne ocho núcleos y la L3 de 16 MiB es unificada para ese CCX [7][8]. Esta diferencia es relevante para interpretar las mesetas: no se puede comparar la “L3” de dos máquinas sin mirar su topología.
 
 ### 3.3. Estado arquitectónico y microarquitectónico
 
@@ -89,9 +89,11 @@ El atacante entrena el predictor con valores válidos de `x`, de forma que el sa
 
 ### 4.2. Ensamblador y mitigaciones
 
-La variante base conserva un salto condicional real (`cmp` + `jbe`) y no un `cmov`; si el compilador convierte la comprobación en una selección sin salto, el ejemplo deja de ser representativo. La variante `LFENCE` introduce una barrera de serialización después de la comprobación y antes del acceso; la variante `mask` transforma el índice con una máscara dependiente de la condición. El ensamblador generado se revisa con `objdump -d` y se conserva en `docs/asm/`. En el proceso se detectó que el compilador podía eliminar la máscara; se ajustó la compilación y se verificó el resultado. La comparación de secuencias (`cmp`, `sbb`, `and`, `jbe`) se documenta como parte del análisis, no como una receta universal.
+La variante base conserva un salto condicional real (`cmp` + `jb`) y no un `cmov`; si el compilador convierte la comprobación en una selección sin salto, el ejemplo deja de ser representativo. Para evitarlo se compila con `-fno-if-conversion -fno-if-conversion2`, que actúan sobre el `baseline` y no sobre la máscara. La variante `LFENCE` introduce una barrera de serialización después de la comprobación y antes del acceso.
 
-`LFENCE` no es una barrera de especulación en todos los procesadores de la misma forma; en AMD su comportamiento depende de la configuración del sistema y de la microarquitectura [5]. `array_index_nospec` es la alternativa del kernel de Linux para enmascarar índices [4]. El trabajo no mide la eficacia real de estas mitigaciones; solo su coste y su presencia en el ensamblador.
+El episodio de la máscara fue distinto. Con la máscara escrita en C dentro del `if`, el compilador razonaba que dentro de la rama `x < limit` siempre se cumple y eliminaba el `and`; el binario dejaba de contener la mitigación. La solución fue implementarla con ensamblador en línea (`cmp` + `sbb` + `and`), como hace el kernel de Linux con `array_index_nospec` en x86 [4]. En el ensamblador final, `load_mask` conserva el `cmp` + `jb` de la guarda y, dentro, un `cmp` + `sbb` + `and`; no contiene `LFENCE`. El mnemónico real del salto es `jb`, no `jbe`. La comparación de secuencias (`cmp`, `jb`, `sbb`, `and`) se documenta como parte del análisis, no como una receta universal.
+
+`LFENCE` no es una barrera de especulación en todos los procesadores de la misma forma. En AMD, Linux activa el bit de serialización de LFENCE mediante un MSR cuando el procesador lo soporta [13]; en Intel es serializante por diseño [6]. La guía de AMD describe las mitigaciones V1-1 y V1-3 [5]. `array_index_nospec` es la alternativa del kernel de Linux para enmascarar índices [4]. El trabajo no mide la eficacia real de estas mitigaciones; solo su coste y su presencia en el ensamblador.
 
 ---
 
@@ -141,7 +143,7 @@ Se usan medianas, p5, p95 e IC95 bootstrap. Para E3 se remuestrean bloques empar
 | 5675U | 138 | 46 | 276 |
 | 4650G | 222 | 74 | 481 |
 
-El umbral separa los dos modos en cada máquina. La diferencia entre máquinas ya anticipa que los ciclos TSC no son directamente comparables: el mismo acierto cuesta 46 tics en una y 74 en la otra.
+El umbral separa los dos modos en cada máquina. La diferencia entre máquinas ya anticipa que los ciclos TSC no son directamente comparables: 46 tics en el 5675U y 74 en el 4650G son, en ambos casos, dos pasos de la resolución del TSC. Con pasos de 23 y 37 tics respectivamente, ambos equivalen a unos 20 ns: es el mismo tiempo medido con la misma resolución, no una diferencia de latencia de acierto. La latencia por nivel se mide con *pointer chasing* (sección 7.2).
 
 ### 7.2. Mesetas y conversión
 
@@ -159,6 +161,8 @@ La tabla principal está en [`report/e1_zen2_vs_zen3.md`](../report/e1_zen2_vs_z
 | 5675U | Memoria | 274,75 | 119,68 | 516,47 | — |
 
 La L3 del 5675U baja de 30,264 ciclos en la ventana antigua (4–12 MiB) a 28,148 en la ventana limitada (4–6 MiB). La diferencia es coherente con que la ventana antigua incluye fallos de TLB además de fallos de caché. El 4650G mantiene la ventana 1–3 MiB porque su L3 por CCX es de 4 MiB. El límite de 6 MiB es una precaución metodológica; el tamaño exacto del TLB no se afirma sin fuente.
+
+Las curvas completas por tamaño están en [`data/derived/e1_l3_curve.csv`](../data/derived/e1_l3_curve.csv), calculadas con las sesiones canónicas. En el 4650G la latencia se mantiene en 31,7–47,0 ciclos hasta 3 MiB y salta a 91,5 ciclos en 4 MiB y 315,1 en 6 MiB: el núcleo solo ve rápida la L3 de su CCX (4 MiB), no los 8 MiB totales. En el 5675U se mantiene en 23,3–32,8 ciclos hasta 8 MiB y el salto fuerte aparece entre 8 y 12 MiB (93,3 ciclos); a 16 MiB ya está en 158,3 ciclos, cerca del comportamiento de memoria. El escalón no es un corte exacto en 16 MiB, pero sí muestra una L3 útil mucho mayor que la del 4650G. Las figuras son [`figures/e1_hierarchy_ryzen5pro4650g.png`](../figures/e1_hierarchy_ryzen5pro4650g.png) y [`figures/e1_hierarchy_ryzen5pro5675u.png`](../figures/e1_hierarchy_ryzen5pro5675u.png). Los histogramas de calibración son [`figures/e1_ryzen5pro4650g.png`](../figures/e1_ryzen5pro4650g.png) y [`figures/e1_ryzen5pro5675u.png`](../figures/e1_ryzen5pro5675u.png); el coste del temporizador, [`figures/e1_ryzen5pro4650g_timer.png`](../figures/e1_ryzen5pro4650g_timer.png) y [`figures/e1_ryzen5pro5675u_timer.png`](../figures/e1_ryzen5pro5675u_timer.png).
 
 ### 7.3. Resolución del TSC
 
@@ -190,7 +194,11 @@ La tabla completa está en [`report/e3_cross_machine.md`](../report/e3_cross_mac
 | 64 | 64 MiB | 5675U | +13,80 % [11,74; 16,38] | +0,97 % [−1,22; 2,91] |
 | 64 | 64 MiB | 4650G | +22,34 % [22,10; 22,73] | +0,96 % [0,81; 1,20] |
 
-La tendencia es consistente: `LFENCE` cuesta más cuanto menos trabajo útil hay por iteración y cuanto mayor es el array; la máscara queda mucho más cerca del baseline, y en varias condiciones su IC cruza cero. No se observa una superioridad universal de una máquina: el orden depende de W, del array y de la variante. El barrido completo permite ver la dilución del coste cuando el bucle hace más trabajo.
+Con W = 0, el array grande eleva el sobrecoste de `LFENCE`: +424,56 % frente a +208,78 % en el 5675U y +553,09 % frente a +177,29 % en el 4650G. La interpretación coherente con el funcionamiento documentado de `LFENCE` es que la barrera impide solapar los fallos de caché y se pierde paralelismo de memoria; no es una medida directa de esa causa. Con W = 8 y W = 64 ocurre lo contrario en términos relativos: la latencia de memoria domina el baseline y el sobrecoste porcentual de `LFENCE` baja (por ejemplo, +145,70 % y +13,80 % en el 5675U con 64 MiB). La previsibilidad también importa: con W = 0, 4 KiB y `random_p50`, `LFENCE` baja a +24,31 % en el 5675U y a +28,80 % en el 4650G, frente a +208,78 % y +177,29 % con `inrange`; el baseline ya paga más latencia de memoria.
+
+La máscara **no** queda siempre cerca del ruido: en el 5675U cuesta +7,39 % en W = 0 con 4 KiB y +22,43 % en W = 8 con 4 KiB, frente a +0,07 % y +10,03 % en el 4650G; con 64 MiB, W = 0, los valores son +3,09 % y +1,55 %. Su IC cruza cero en algunas condiciones, pero no en todas. No se observa una superioridad universal de una máquina: el orden depende de W, del array y de la variante. El barrido completo permite ver la dilución del coste cuando el bucle hace más trabajo.
+
+La figura `figures/compare_e3_conditions.png` resume el sobrecoste frente a W por máquina, variante y tamaño de array; `figures/e3_sweep_ryzen5pro4650g_overhead_vs_work.png` y `figures/e3_sweep_ryzen5pro5675u_overhead_vs_work.png` muestran el detalle por máquina.
 
 ---
 
@@ -198,19 +206,25 @@ La tendencia es consistente: `LFENCE` cuesta más cuanto menos trabajo útil hay
 
 ### 9.1. L3 por CCX frente a L3 unificada
 
-La diferencia entre 4650G y 5675U no se explica solo por “tener más o menos L3”. En Zen 2 la L3 se organiza por CCX; en Zen 3 cambia la topología. La ventana de 6 MiB y la meseta de 4–6 MiB del 5675U son una forma de evitar mezclar caché con TLB, no una afirmación sobre el tamaño exacto de la L3 útil.
+La diferencia entre 4650G y 5675U no se explica solo por “tener más o menos L3”. En Zen 2, el 4650G tiene dos CCX de cuatro núcleos con 4 MiB de L3 por CCX; cada núcleo solo ve rápida la L3 de su CCX, no los 8 MiB totales. La curva lo muestra: la latencia se mantiene en la meseta hasta 3–4 MiB y salta entre 4 y 6 MiB. En Zen 3, el 5675U tiene un CCX de ocho núcleos con 16 MiB unificadas [7][8]; su curva se mantiene baja hasta 8 MiB y el escalón fuerte aparece entre 8 y 12 MiB, con 16 MiB ya en memoria.
+
+Es un compromiso de diseño: el 5675U ofrece cuatro veces más L3 por CCX (16 MiB frente a 4 MiB), lo que supone el doble por núcleo si se reparte linealmente (2 frente a 1 MiB), a cambio de una latencia de L3 de 12,26 ns frente a 9,64 ns en la ventana comparable, un 27 % más. Las cifras están en [`report/e1_zen2_vs_zen3.md`](../report/e1_zen2_vs_zen3.md). La ventana de 6 MiB y la meseta de 4–6 MiB del 5675U evitan mezclar caché con TLB; no afirman el tamaño exacto del TLB.
 
 ### 9.2. `LFENCE` frente a máscara
 
-La hipótesis de que `LFENCE` costaría más que el enmascarado se sostiene en las condiciones medidas. La barrera serializa instrucciones posteriores; la máscara solo transforma el índice y añade una dependencia de datos. El coste de `LFENCE` se diluye cuando el bucle hace más trabajo, pero sigue siendo mayor. La máscara puede quedar dentro del ruido; eso no significa que sea gratuita, sino que el efecto es pequeño frente a la variabilidad en estas condiciones.
+La hipótesis principal se confirma: `LFENCE` es mucho más caro que el enmascarado en todas las condiciones medidas. Pero aparecen matices no previstos. El enmascarado tiene un coste apreciable y dependiente de la microarquitectura y de W: +7,39 % y +22,43 % en el 5675U frente a +0,07 % y +10,03 % en el 4650G para W = 0 y W = 8 con 4 KiB. No se puede decir que quede “cerca del ruido” en Zen 3. La diferencia entre Zen 2 y Zen 3 para la máscara queda sin explicar con los datos disponibles; no se atribuye a una causa microarquitectónica concreta.
+
+El sobrecoste de `LFENCE` tampoco es monótono con el tamaño del array: con W = 0 el array grande lo aumenta (pérdida de paralelismo de memoria), mientras que con W = 8 y W = 64 lo reduce en términos relativos porque la latencia de memoria domina el baseline. Esta lectura es coherente con la documentación de `LFENCE`, no una medida directa de su causa.
 
 ### 9.3. El compilador y la máscara
 
-El episodio de la máscara eliminada por el compilador es relevante: una mitigación en el código fuente no garantiza una mitigación en el binario. La revisión del ensamblador es parte del método, no un detalle. La variante final se compila con las opciones que conservan el salto condicional y se verifica con `objdump`.
+El episodio de la máscara eliminada por el compilador es relevante: una mitigación en el código fuente no garantiza una mitigación en el binario. Con la máscara escrita en C dentro del `if`, el compilador razonaba que dentro de la rama `x < limit` siempre es cierta y eliminaba el `and`; la solución fue implementarla con ensamblador en línea `cmp` + `sbb` + `and`, como hace el kernel con `array_index_nospec` en x86 [4]. En `docs/asm/e3_sweep.asm`, `load_mask` conserva la guarda `cmp` + `jb` y dentro ejecuta `cmp` + `sbb` + `and`, sin `LFENCE`; el salto real es `jb`, no `jbe`.
+
+Esto es distinto de `-fno-if-conversion` y `-fno-if-conversion2`, que se aplican al `baseline` para que conserve el salto condicional en lugar de convertirlo en `cmov`. La revisión del ensamblador es parte del método, no un detalle; la variante final se verifica con `objdump`.
 
 ### 9.4. Qué se puede y qué no se puede concluir
 
-Se puede concluir que, en estas dos máquinas y con este microbenchmark, `LFENCE` tiene un sobrecoste mayor que la máscara y que el coste depende de la carga. No se puede concluir que una mitigación sea eficaz frente a un atacante real, que una máquina sea “segura” o “insegura”, ni que los resultados se generalicen a Intel, a otras generaciones o a cargas reales. Tampoco se puede afirmar que la máscara no tenga coste: solo que, en estas condiciones, su efecto es pequeño y a veces indistinguible de cero.
+Se puede concluir que, en estas dos máquinas y con este microbenchmark, `LFENCE` tiene un sobrecoste mayor que la máscara y que el coste depende de la carga. No se puede concluir que una mitigación sea eficaz frente a un atacante real, que una máquina sea “segura” o “insegura”, ni que los resultados se generalicen a Intel, a otras generaciones o a cargas reales. Tampoco se puede afirmar que la máscara no tenga coste: en el 5675U tiene un coste apreciable y dependiente de W, y la diferencia con el 4650G queda sin explicar.
 
 ---
 
@@ -221,7 +235,7 @@ Se puede concluir que, en estas dos máquinas y con este microbenchmark, `LFENCE
 - **Tratamiento estadístico, reproducibilidad y límites.** Se usan medianas, IC bootstrap, bloques emparejados, sesiones y tablas de validez; los scripts y datos están en el repositorio.
 - **Ausencia de comportamiento observable.** Se explicita que `0/N`, un IC que cruza cero o una sesión excluida no demuestran imposibilidad.
 - **Experimentación en caché y coste; mecanismo documental y simulación.** E1 y E3 son la parte experimental; E2 es modelo y documentación.
-- **Escenario con hipótesis no confirmadas.** La hipótesis de eficacia no se contrasta con una tasa de recuperación; la de coste se contrasta y se discute con sus límites.
+- **Escenario con hipótesis no confirmadas.** La hipótesis de eficacia no se contrasta con una tasa de recuperación; la de coste se confirma en lo principal (`LFENCE` mucho más caro), pero con matices no previstos: el enmascarado tiene coste apreciable y dependiente de la microarquitectura, y el sobrecoste de `LFENCE` no es monótono con el tamaño del array.
 
 ---
 
@@ -236,13 +250,17 @@ Se puede concluir que, en estas dos máquinas y con este microbenchmark, `LFENCE
 7. **Eficacia de seguridad.** No se mide una tasa de recuperación comparable; la eficacia se argumenta, no se demuestra experimentalmente.
 8. **Modelo E2.** El modelo explica la lógica, no la magnitud ni la eficacia real.
 9. **Sesiones y exclusiones.** La sesión `20261124-200944` queda excluida por L1d; los logs de frecuencia en reposo no son criterio.
-10. **Alcance.** Spectre V1 en un proceso; nada de Meltdown, V2, cross-process o kernel.
+10. **Supuesto de L1d = 4 ciclos.** La conversión a ciclos de núcleo depende de ese supuesto; L1d no es un resultado independiente y la frecuencia de núcleo implícita hereda su incertidumbre.
+11. **Portátil frente a sobremesa.** El 5675U es un portátil y el 4650G una torre; memoria, plataforma, BIOS y frecuencias difieren. No todas las diferencias se deben a la microarquitectura.
+12. **Dos sesiones en el 4650G.** Muestran consistencia, pero no permiten estimar la variabilidad entre arranques con la misma potencia que las tres sesiones válidas del 5675U.
+13. **Diferencia de la máscara entre microarquitecturas.** El mayor coste de la máscara en el 5675U que en el 4650G queda sin explicar con los datos disponibles; no se atribuye a una causa concreta.
+14. **Alcance.** Spectre V1 en un proceso; nada de Meltdown, V2, cross-process o kernel.
 
 ---
 
 ## 12. Conclusiones
 
-La ejecución especulativa permite que una comprobación de límites mal predicha deje un rastro en caché aunque el estado arquitectónico se restaure. En las dos máquinas estudiadas, `LFENCE` tiene un sobrecoste claramente mayor que el enmascarado de índices en las condiciones del barrido; el coste de ambas depende de la carga y de la microarquitectura. La comparación entre Zen 2 y Zen 3 muestra diferencias de latencia y de topología de L3 que refuerzan la necesidad de normalizar por TSC y de no comparar ciclos absolutos.
+La ejecución especulativa permite que una comprobación de límites mal predicha deje un rastro en caché aunque el estado arquitectónico se restaure. En las dos máquinas estudiadas, `LFENCE` tiene un sobrecoste claramente mayor que el enmascarado de índices en todas las condiciones del barrido. La hipótesis principal se confirma, pero con matices: el enmascarado no es gratuito —+7,39 % y +22,43 % en el 5675U para W = 0 y W = 8 con 4 KiB— y su coste depende de la microarquitectura y de W; la diferencia entre Zen 2 y Zen 3 queda sin explicar. El sobrecoste de `LFENCE` no es monótono con el tamaño del array: con W = 0 el array grande lo aumenta y con W = 8/64 lo reduce en términos relativos porque la memoria domina el baseline. La comparación entre Zen 2 y Zen 3 muestra diferencias de latencia y de topología de L3 que refuerzan la necesidad de normalizar por TSC y de no comparar ciclos absolutos.
 
 El trabajo no demuestra que una mitigación sea eficaz frente a un atacante real ni que una máquina sea segura. Esa ausencia de demostración no implica que el riesgo no exista: implica que el alcance y los datos disponibles no permiten afirmarlo.
 
