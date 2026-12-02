@@ -15,10 +15,10 @@ Copia local: `references/spectre.pdf`. **VERIFICADA**. Secciones: §2.2
 mecanismo de Spectre V1 y el ejemplo de bounds check bypass.
 
 [2] Y. Yarom y K. Falkner, “FLUSH+RELOAD: A High Resolution, Low Noise, L3
-Cache Side-Channel Attack”, *23rd USENIX Security Symposium*, 2014.
-URL: <https://www.usenix.org/conference/usenixsecurity14/technical-sessions/presentation/yarom>.
-**NO VERIFICADA: comprobar manualmente**. No se abrió la fuente en esta sesión;
-no se cita ninguna sección concreta.
+Cache Side-Channel Attack”, *23rd USENIX Security Symposium*, San Diego,
+agosto de 2014, pp. 719–732. ISBN 978-1-931971-15-7.
+URL: <https://www.usenix.org/node/184416>. **VERIFICADA**. Respalda la técnica
+de medida basada en `clflush` y recarga.
 
 [3] Linux Kernel Documentation, “Spectre Side Channels”.
 URL: <https://docs.kernel.org/admin-guide/hw-vuln/spectre.html>.
@@ -53,10 +53,14 @@ caché queda **NO VERIFICADO: comprobar manualmente**; no se usa como valor
 numérico definitivo.
 
 [8] Advanced Micro Devices, “Software Optimization Guide for AMD EPYC 7003
-Processors”, publicación 56665, revisión 3.00, 2020. El catálogo de AMD también
-lo lista como «Family 19h». **VERIFICADA** (existencia). El contenido sobre
-latencias y organización de caché queda **NO VERIFICADO: comprobar
-manualmente**; no se usa como valor numérico definitivo.
+Processors”, publicación 56665, revisión 3.00, noviembre de 2020. El catálogo
+de AMD también lo lista como «Family 19h». URL consultada:
+<https://kib.kiev.ua/x86docs/AMD/Optimization/56665_3.00_Software%20Optimization%20Guide%20for%20AMD%20EPYC%E2%84%A2%207003%20Processors.pdf>.
+**VERIFICADA** (contenido). §2.6.2: L1d de 4 ciclos para enteros con
+direccionamiento simple y 5 para direccionamiento complejo. §2.6.3: L2 no menos
+de 12 ciclos. §2.6.4: L3 con una media de 46 ciclos, compartida por los ocho
+núcleos de un CCX. §2.7.2: L2 DTLB de 2048 entradas para páginas de 4 KiB y
+2 MiB.
 
 [9] Advanced Micro Devices, “AMD64 Architecture Programmer’s Manual, Volume 2:
 System Programming”, publicación 24593, revisión 3.46, 2026.
@@ -94,10 +98,10 @@ de `arch/x86/kernel/cpu/amd.c`. En el parche original el bit se llamaba
 
 ## Afirmaciones sin fuente primaria
 
-- **Tamaño exacto del TLB de cada CPU.** No se afirma. El límite de 6 MiB para
-  la ventana de L3 es una precaución metodológica basada en que 12 MiB excede
-  el alcance razonable del TLB con páginas de 4 KiB; el valor exacto queda
-  `PENDIENTE: referencia`.
+- **Tamaño exacto del TLB de cada CPU.** En Zen 3, la guía de EPYC 7003 indica
+  un L2 DTLB de 2048 entradas para páginas de 4 KiB y 2 MiB [8] §2.7.2; con
+  páginas de 4 KiB cubre 8 MiB, lo que respalda el límite de 6 MiB para la
+  ventana de L3. Para Zen 2 sigue pendiente de la guía [7].
 - **Resolución efectiva de ~10 ns del TSC en estas dos máquinas.** Es una
   observación experimental de este trabajo: el paso mínimo de `cycles` en E1
   calibración es 37 tics en el 4650G y 23 en el 5675U, que equivalen a 10,02 ns

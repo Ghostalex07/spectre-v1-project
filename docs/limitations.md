@@ -115,8 +115,9 @@ sobreinterpretar los resultados.
   ventana central y no un único punto.
 - La L3 se limita a `min(0,75·C, 6 MiB)`. En el 5675U la ventana antigua
   llegaba a 12 MiB y daba 30,26 ciclos; la nueva, 4–6 MiB, da 28,15. La
-  diferencia es compatible con fallos de TLB en la cola de la ventana antigua,
-  pero el tamaño exacto del TLB es una estimación: `PENDIENTE: referencia`
+  diferencia es compatible con fallos de TLB en la cola de la ventana antigua.
+  En Zen 3, la guía de EPYC 7003 da 2048 entradas de L2 DTLB para páginas de
+  4 KiB [8] §2.7.2, es decir, 8 MiB; para Zen 2 sigue pendiente de la guía [7]
   (ver `docs/bibliografia.md`, «Afirmaciones sin fuente primaria»).
 
 ## 5. Código y compilador
