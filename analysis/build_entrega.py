@@ -28,6 +28,8 @@ def run(command: list[str], cwd: Path) -> str:
         command,
         cwd=cwd,
         text=True,
+        encoding="latin-1",
+        errors="replace",
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
     )

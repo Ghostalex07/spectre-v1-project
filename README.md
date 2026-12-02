@@ -157,9 +157,10 @@ spectre-v1-project/
 - [x] E3 con barrido de sensibilidad y verificación del ensamblador.
 - [x] Esqueleto del informe con resultados actuales.
 - [x] Campaña multi-máquina con dos microarquitecturas: Zen 3 (5675U) y Zen 2 (4650G).
-- [ ] Tercera microarquitectura (opcional; el mínimo 2–3 ya está cubierto).
+- [ ] Tercera microarquitectura (opcional, por ejemplo Intel).
 - [x] Anexo E2 confirmado como ilustrativo, subordinado al modelo y a la literatura.
-- [ ] Informe y defensa final.
+- [x] Informe (memoria en `report/entrega/`).
+- [ ] Defensa final.
 
 La campaña de referencia del Ryzen está en `data/ryzen5pro5675u/`, con cuatro
 sesiones en arranques distintos (`20261124-200944`, `20261125-084943`,
@@ -196,10 +197,13 @@ La primera sesión se midió a ~2,47 GHz y las otras tres a ~4,2–4,3 GHz. Por 
 no se agregan: la L3 de la primera es anómala y las otras tres coinciden en
 ~29–30 ciclos. No se presenta un valor único de L3.
 
-E3 con el barrido de sensibilidad de A y B (128 combinaciones, 15 bloques):
+E3 con el barrido de sensibilidad de A y B (64 condiciones con dos variantes, 128 comparaciones; 15 bloques por sesión):
 `LFENCE` va de +5,6 % a +488,7 %, con mediana +138,2 % (2,4× más lento) y ningún
 IC que cruce cero. La máscara queda entre −2,2 % y +22,6 %, con mediana +3,5 % y
-19 de 64 IC que cruzan cero: coste pequeño, no una ganancia. Los E3 de un solo
+19 de 64 IC que cruzan cero: coste pequeño, no una ganancia. Las medianas
+agregadas de E3 son resúmenes dentro de cada máquina; la comparación entre
+máquinas se hace condición a condición en
+[`report/e3_cross_machine.md`](report/e3_cross_machine.md). Los E3 de un solo
 bucle y las sesiones con la máscara antigua se conservan como comprobación
 histórica, no como resultado principal.
 
@@ -207,7 +211,7 @@ histórica, no como resultado principal.
 
 Sesión canónica `20261201-183440` (S2), 10.000 muestras por modo y buffer de
 64 MiB. E1: hit **74** ciclos (p5 37, p95 74), miss **481** (p5 370, p95 518),
-umbral **222**. E1 jerárquico: L1d **3,49**, L2 **9,99**, L3 por CCX **35,60** y
+umbral **222**. E1 jerárquico: L1d **3,49**, L2 **10,27**, L3 por CCX **35,60** y
 memoria **463,0** ciclos/carga; la L3 útil es la de 4 MiB por CCX, no los 8 MiB
 totales.
 
