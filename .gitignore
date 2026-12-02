@@ -7,6 +7,15 @@
 !references/*.pdf
 !references/*.zip
 
+# Memoria LaTeX: PDF versionado, auxiliares ignorados
+!report/latex/memoria.pdf
+report/latex/*.aux
+report/latex/*.bbl
+report/latex/*.blg
+report/latex/*.log
+report/latex/*.out
+report/latex/*.toc
+
 # Compilación
 *.o
 *.obj

@@ -120,3 +120,10 @@ figures:
 
 validate:
 	python3 analysis/validate_data.py
+
+memoria:
+	cd report/latex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
+	cd report/latex && bibtex memoria
+	cd report/latex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
+	cd report/latex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
+	@echo "PDF: report/latex/memoria.pdf"
