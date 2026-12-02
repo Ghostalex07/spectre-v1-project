@@ -61,7 +61,7 @@ Un procesador superescalar divide la ejecución en etapas y puede tener varias i
 
 ### 3.2. Jerarquía de caché
 
-La caché se organiza en niveles con latencias y capacidades crecientes. L1d es pequeña y rápida; L2 es mayor y más lenta; L3 se comparte entre núcleos o complejos. En el Ryzen 5 PRO 4650G (Zen 2, Renoir), la L3 se reparte en dos CCX de cuatro núcleos, con 4 MiB por CCX; en el Ryzen 5 PRO 5675U (Zen 3, Cezanne), el CCX reúne ocho núcleos y la L3 de 16 MiB es unificada para ese CCX [7][8]. Esta diferencia es relevante para interpretar las mesetas: no se puede comparar la “L3” de dos máquinas sin mirar su topología.
+La caché se organiza en niveles con latencias y capacidades crecientes. L1d es pequeña y rápida; L2 es mayor y más lenta; L3 se comparte entre núcleos o complejos. En el Ryzen 5 PRO 4650G (Zen 2, Renoir), la L3 se reparte en dos CCX de cuatro núcleos, con 4 MiB por CCX; en el Ryzen 5 PRO 5675U (Zen 3, Cezanne), el CCX reúne ocho núcleos y la L3 de 16 MiB es unificada para ese CCX [7][8] [REVISAR: comprobar en la guía]. Esta diferencia es relevante para interpretar las mesetas: no se puede comparar la “L3” de dos máquinas sin mirar su topología.
 
 ### 3.3. Estado arquitectónico y microarquitectónico
 
@@ -69,7 +69,7 @@ El estado arquitectónico es el que define el programa: registros, memoria, flag
 
 ### 3.4. TSC y medida del tiempo
 
-`rdtscp` lee el *Time Stamp Counter*. En x86-64 el TSC avanza a una frecuencia de referencia que no tiene por qué coincidir con la frecuencia instantánea del núcleo. Por eso los ciclos TSC no son comparables entre máquinas sin normalizar. La frecuencia TSC se estima con `rdtsc` y `CLOCK_MONOTONIC_RAW`; en este trabajo se midió 2295,682318 MHz en el 5675U y 3693,043198 MHz en el 4650G. La conversión a nanosegundos es `ciclos_TSC / (MHz/1000)`. La conversión a ciclos de núcleo es aproximada y depende de un supuesto: L1d = 4 ciclos.
+`rdtscp` lee el *Time Stamp Counter*. En x86-64 el TSC avanza a una frecuencia de referencia que no tiene por qué coincidir con la frecuencia instantánea del núcleo. Por eso los ciclos TSC no son comparables entre máquinas sin normalizar. La frecuencia TSC se estima con `rdtsc` y `CLOCK_MONOTONIC_RAW`; en este trabajo se midió 2295,682318 MHz en el 5675U y 3693,043198 MHz en el 4650G. La conversión a nanosegundos es `ciclos_TSC / (MHz/1000)`. La conversión a ciclos de núcleo es aproximada y depende de un supuesto: L1d = 4 ciclos [REVISAR: comprobar en la guía].
 
 ---
 
@@ -93,7 +93,7 @@ La variante base conserva un salto condicional real (`cmp` + `jb`) y no un `cmov
 
 El episodio de la máscara fue distinto. Con la máscara escrita en C dentro del `if`, el compilador razonaba que dentro de la rama `x < limit` siempre se cumple y eliminaba el `and`; el binario dejaba de contener la mitigación. La solución fue implementarla con ensamblador en línea (`cmp` + `sbb` + `and`), como hace el kernel de Linux con `array_index_nospec` en x86 [4]. En el ensamblador final, `load_mask` conserva el `cmp` + `jb` de la guarda y, dentro, un `cmp` + `sbb` + `and`; no contiene `LFENCE`. El mnemónico real del salto es `jb`, no `jbe`. La comparación de secuencias (`cmp`, `jb`, `sbb`, `and`) se documenta como parte del análisis, no como una receta universal.
 
-`LFENCE` no es una barrera de especulación en todos los procesadores de la misma forma. En AMD, Linux activa el bit de serialización de LFENCE mediante un MSR cuando el procesador lo soporta [13]; en Intel es serializante por diseño [6]. La guía de AMD describe las mitigaciones V1-1 y V1-3 [5]. `array_index_nospec` es la alternativa del kernel de Linux para enmascarar índices [4]. El trabajo no mide la eficacia real de estas mitigaciones; solo su coste y su presencia en el ensamblador.
+`LFENCE` no es una barrera de especulación en todos los procesadores de la misma forma. En AMD, Linux activa el bit de serialización de LFENCE mediante un MSR cuando el procesador lo soporta [13]; en Intel es serializante por diseño [6]. La guía de AMD describe la mitigación G-2 (bit 1 del MSR `C001_1029`) y V1-3 [5]. `array_index_nospec` es la alternativa del kernel de Linux para enmascarar índices [4]. El trabajo no mide la eficacia real de estas mitigaciones; solo su coste y su presencia en el ensamblador.
 
 ---
 
@@ -147,7 +147,7 @@ El umbral separa los dos modos en cada máquina. La diferencia entre máquinas y
 
 ### 7.2. Mesetas y conversión
 
-La tabla principal está en [`report/e1_zen2_vs_zen3.md`](../report/e1_zen2_vs_zen3.md). Los valores de L1d fijan la escala; L2, L3 y memoria son las conversiones que se interpretan. **L1d = 4 ciclos es una referencia supuesta** de la documentación de Zen 2/Zen 3, no un resultado de este trabajo.
+La tabla principal está en [`report/e1_zen2_vs_zen3.md`](../report/e1_zen2_vs_zen3.md). Los valores de L1d fijan la escala; L2, L3 y memoria son las conversiones que se interpretan. **L1d = 4 ciclos es una referencia supuesta** de la documentación de Zen 2/Zen 3 [REVISAR: comprobar en la guía], no un resultado de este trabajo.
 
 | Máquina | Nivel | Ciclos TSC | ns | Ciclos núcleo aprox. | Frec. núcleo implícita |
 |---|---|---:|---:|---:|---:|
@@ -206,7 +206,7 @@ La figura `figures/compare_e3_conditions.png` resume el sobrecoste frente a W po
 
 ### 9.1. L3 por CCX frente a L3 unificada
 
-La diferencia entre 4650G y 5675U no se explica solo por “tener más o menos L3”. En Zen 2, el 4650G tiene dos CCX de cuatro núcleos con 4 MiB de L3 por CCX; cada núcleo solo ve rápida la L3 de su CCX, no los 8 MiB totales. La curva lo muestra: la latencia se mantiene en la meseta hasta 3–4 MiB y salta entre 4 y 6 MiB. En Zen 3, el 5675U tiene un CCX de ocho núcleos con 16 MiB unificadas [7][8]; su curva se mantiene baja hasta 8 MiB y el escalón fuerte aparece entre 8 y 12 MiB, con 16 MiB ya en memoria.
+La diferencia entre 4650G y 5675U no se explica solo por “tener más o menos L3”. En Zen 2, el 4650G tiene dos CCX de cuatro núcleos con 4 MiB de L3 por CCX; cada núcleo solo ve rápida la L3 de su CCX, no los 8 MiB totales. La curva lo muestra: la latencia se mantiene en la meseta hasta 3–4 MiB y salta entre 4 y 6 MiB. En Zen 3, el 5675U tiene un CCX de ocho núcleos con 16 MiB unificadas [7][8] [REVISAR: comprobar en la guía]; su curva se mantiene baja hasta 8 MiB y el escalón fuerte aparece entre 8 y 12 MiB, con 16 MiB ya en memoria.
 
 Es un compromiso de diseño: el 5675U ofrece cuatro veces más L3 por CCX (16 MiB frente a 4 MiB), lo que supone el doble por núcleo si se reparte linealmente (2 frente a 1 MiB), a cambio de una latencia de L3 de 12,26 ns frente a 9,64 ns en la ventana comparable, un 27 % más. Las cifras están en [`report/e1_zen2_vs_zen3.md`](../report/e1_zen2_vs_zen3.md). La ventana de 6 MiB y la meseta de 4–6 MiB del 5675U evitan mezclar caché con TLB; no afirman el tamaño exacto del TLB.
 
@@ -250,7 +250,7 @@ Se puede concluir que, en estas dos máquinas y con este microbenchmark, `LFENCE
 7. **Eficacia de seguridad.** No se mide una tasa de recuperación comparable; la eficacia se argumenta, no se demuestra experimentalmente.
 8. **Modelo E2.** El modelo explica la lógica, no la magnitud ni la eficacia real.
 9. **Sesiones y exclusiones.** La sesión `20261124-200944` queda excluida por L1d; los logs de frecuencia en reposo no son criterio.
-10. **Supuesto de L1d = 4 ciclos.** La conversión a ciclos de núcleo depende de ese supuesto; L1d no es un resultado independiente y la frecuencia de núcleo implícita hereda su incertidumbre.
+10. **Supuesto de L1d = 4 ciclos.** La conversión a ciclos de núcleo depende de ese supuesto [REVISAR: comprobar en la guía]; L1d no es un resultado independiente y la frecuencia de núcleo implícita hereda su incertidumbre.
 11. **Portátil frente a sobremesa.** El 5675U es un portátil y el 4650G una torre; memoria, plataforma, BIOS y frecuencias difieren. No todas las diferencias se deben a la microarquitectura.
 12. **Dos sesiones en el 4650G.** Muestran consistencia, pero no permiten estimar la variabilidad entre arranques con la misma potencia que las tres sesiones válidas del 5675U.
 13. **Diferencia de la máscara entre microarquitecturas.** El mayor coste de la máscara en el 5675U que en el 4650G queda sin explicar con los datos disponibles; no se atribuye a una causa concreta.
@@ -287,15 +287,15 @@ La lista completa, con URL/DOI, estado de verificación y afirmaciones que respa
 
 [3] Linux, `Documentation/admin-guide/hw-vuln/spectre.rst`.
 
-[4] Linux, `Documentation/staging/speculation.rst` (`array_index_nospec`).
+[4] Linux, `Documentation/staging/speculation.rst` (`array_index_nospec`), verificado.
 
-[5] AMD, “Software Techniques for Managing Speculation on AMD Processors”, rev. 3.8.22, 2022.
+[5] AMD, “Software Techniques for Managing Speculation on AMD Processors”, rev. 1.24.18, febrero 2018, PID 90343-A; G-2 y V1-3, verificado.
 
-[6] Intel, “Analysis of Speculative Execution Side Channels”.
+[6] Intel, “Bounds Check Bypass / CVE-2017-5753 / INTEL-SA-00088”, verificado.
 
-[7] AMD, *Software Optimization Guide for AMD Family 17h Models 30h and Greater*, pub. 56305, rev. 3.02, 2020.
+[7] AMD, *Software Optimization Guide for AMD Family 17h Models 30h and Greater*, pub. 56305; existencia verificada, contenido `[REVISAR: comprobar en la guía]`.
 
-[8] AMD, *Software Optimization Guide for AMD Family 19h*, pub. 56665, rev. 3.00, 2020.
+[8] AMD, *Software Optimization Guide for AMD EPYC 7003 Processors*, pub. 56665, rev. 3.00, 2020; existencia verificada, contenido `[REVISAR: comprobar en la guía]`.
 
 [9] AMD, *AMD64 Architecture Programmer’s Manual, Volume 2*, pub. 24593, rev. 3.46, 2026.
 
@@ -305,7 +305,7 @@ La lista completa, con URL/DOI, estado de verificación y afirmaciones que respa
 
 [12] Y. Zhu et al., “Place Protections at the Right Place: Targeted Hardening for Cryptographic Code against Spectre v1”, USENIX Security, 2025.
 
-[13] Linux, `arch/x86/kernel/cpu/amd.c` (`MSR_AMD64_DE_CFG_LFENCE_SERIALIZE_BIT`).
+[13] Linux, “x86/cpu/AMD: Make LFENCE a serializing instruction”, T. Lendacky, 2018, commit `e4d0e84e490790798691aaa0f2e598637f1867ec`; bit 1 del MSR `0xC0011029` (DE_CFG).
 
 ---
 

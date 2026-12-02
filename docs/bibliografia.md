@@ -10,92 +10,87 @@ afirmaciones que no tienen fuente primaria se recogen al final.
 T. Prescher, M. Schwarz y Y. Yarom, “Spectre Attacks: Exploiting Speculative
 Execution”, *IEEE Symposium on Security and Privacy (S&P)*, 2019.
 DOI: `10.1109/SP.2019.00002`. URL: <https://spectreattack.com/spectre.pdf>.
-Copia local: `references/spectre.pdf`. **VERIFICADA**. Secciones consultadas:
-§2.2 *Speculative Execution*, §3 *Bounds Check Bypass* y listados 1–2 del
-ejemplo. Respalda el mecanismo de Spectre V1, el ejemplo de bounds check bypass
-y Flush+Reload.
+Copia local: `references/spectre.pdf`. **VERIFICADA**. Secciones: §2.2
+*Speculative Execution*, §3 *Bounds Check Bypass* y listados 1–2. Respalda el
+mecanismo de Spectre V1 y el ejemplo de bounds check bypass.
 
 [2] Y. Yarom y K. Falkner, “FLUSH+RELOAD: A High Resolution, Low Noise, L3
 Cache Side-Channel Attack”, *23rd USENIX Security Symposium*, 2014.
 URL: <https://www.usenix.org/conference/usenixsecurity14/technical-sessions/presentation/yarom>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió la página en esta sesión;
-se cita por la técnica de medida basada en `clflush` y recarga, pero falta
-confirmar la sección concreta.
+**NO VERIFICADA: comprobar manualmente**. No se abrió la fuente en esta sesión;
+no se cita ninguna sección concreta.
 
 [3] Linux Kernel Documentation, “Spectre Side Channels”.
 URL: <https://docs.kernel.org/admin-guide/hw-vuln/spectre.html>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió la página en esta sesión;
-falta confirmar la sección sobre el estado
-`/sys/devices/system/cpu/vulnerabilities/spectre_v1`.
+**NO VERIFICADA: comprobar manualmente**. No se abrió la fuente en esta sesión.
 
 [4] Linux Kernel Documentation, “Speculation”.
 URL: <https://docs.kernel.org/staging/speculation.html>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió la página en esta sesión;
-falta confirmar la sección exacta de `array_index_nospec()` y el enmascarado de
-índices.
+**VERIFICADA**. Respalda `array_index_nospec()` y el ejemplo de comprobación de
+límites: el índice se acota a `[0, size)` durante la especulación.
 
 [5] Advanced Micro Devices, “Software Techniques for Managing Speculation on
-AMD Processors”, revisión 3.8.22, 2022.
-URL: <https://www.amd.com/content/dam/amd/en/documents/resources/software-techniques-for-managing-speculation.pdf>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió el PDF en esta sesión;
-falta confirmar las secciones V1-1 (LFENCE serializante) y V1-3 (enmascarado del
-índice) y el bit de serialización por MSR.
+AMD Processors”, revisión **1.24.18**, febrero de 2018, PID **90343-A**.
+**VERIFICADA**. Mitigación **G-2**: el bit 1 del MSR `C001_1029` hace que
+`LFENCE` sea serializante de dispatch. Mitigación **V1-3**: enmascarado del
+índice con dependencia de datos. El portal actual de AMD lista este documento
+como **70586**.
 
-[6] Intel, “Analysis of Speculative Execution Side Channels”, white paper.
+[6] Intel, “Bounds Check Bypass / CVE-2017-5753 / INTEL-SA-00088”.
+URL: <https://intel.com/content/www/us/en/develop/articles/software-security-guidance/advisory-guidance/bounds-check-bypass.html>.
+**VERIFICADA**. Respalda `LFENCE` como barrera entre la comprobación y el acceso
+y el recorte del índice con AND/SBB.
+
+[6b] Intel, “Analysis of Speculative Execution Side Channels”, white paper.
 URL: <https://www.intel.com/content/dam/www/public/us/en/documents/white-papers/analysis-of-speculative-execution-side-channels-white-paper.pdf>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió el PDF en esta sesión;
-falta confirmar la sección sobre LFENCE serializante en Intel y las
-recomendaciones de mitigación.
+**NO VERIFICADA: comprobar manualmente**. Se conserva como contexto, no como
+fuente de una afirmación concreta.
 
 [7] Advanced Micro Devices, “Software Optimization Guide for AMD Family 17h
-Models 30h and Greater Processors”, publicación 56305, revisión 3.02, 2020.
-URL: <https://docs.amd.com/v/u/en-US/56305_3.02_PUB>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió el documento en esta
-sesión; falta confirmar la sección de jerarquía de caché de Zen 2, L3 compartida
-por CCX y latencia de L3.
+Models 30h and Greater Processors”, publicación 56305.
+**VERIFICADA** (existencia). El contenido sobre latencias y organización de
+caché queda **NO VERIFICADO: comprobar manualmente**; no se usa como valor
+numérico definitivo.
 
-[8] Advanced Micro Devices, “Software Optimization Guide for AMD Family 19h
-Processors”, publicación 56665, revisión 3.00, 2020.
-URL: <https://docs.amd.com/v/u/en-US/56665_3.00_PUB>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió el documento en esta
-sesión; falta confirmar la sección de jerarquía de caché de Zen 3, L3 por CCX y
-la referencia de L1d de 4–5 ciclos para enteros.
+[8] Advanced Micro Devices, “Software Optimization Guide for AMD EPYC 7003
+Processors”, publicación 56665, revisión 3.00, 2020. El catálogo de AMD también
+lo lista como «Family 19h». **VERIFICADA** (existencia). El contenido sobre
+latencias y organización de caché queda **NO VERIFICADO: comprobar
+manualmente**; no se usa como valor numérico definitivo.
 
 [9] Advanced Micro Devices, “AMD64 Architecture Programmer’s Manual, Volume 2:
 System Programming”, publicación 24593, revisión 3.46, 2026.
 URL: <https://docs.amd.com/v/u/en-US/24593_3.46_APM_Vol2>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió el documento en esta
-sesión; falta confirmar la sección sobre el TSC como contador de referencia.
+**NO VERIFICADA: comprobar manualmente**. No se abrió la fuente en esta sesión.
 
 [10] P. Kocher, “Spectre Mitigations in Microsoft’s C/C++ Compiler”, 2018.
 URL: <https://www.paulkocher.com/doc/MicrosoftCompilerSpectreMitigation.html>.
-Copia local: `references/spectre.txt`. **VERIFICADA**. Secciones consultadas:
-párrafos sobre LFENCE (líneas 13–17) y sobre el coste del 59,4 % en SHA-256 y la
-fragilidad de la instrumentación selectiva (líneas 19–28). Respalda el coste y
-las limitaciones de LFENCE y la fragilidad de la instrumentación selectiva.
+Copia local: `references/spectre.txt`. **VERIFICADA**. Líneas 13–17: uso de
+`LFENCE`; líneas 19–28: coste del 59,4 % en SHA-256 y fragilidad de la
+instrumentación selectiva.
 
 [11] P0928R1, “Mitigating Spectre v1 Attacks in C++”, 2020.
 URL: <https://wg21.link/p0928r1>. Copia local: `references/p0928r1.pdf`.
-**VERIFICADA**. Secciones consultadas: *Mitigation via an attribute* y
-*Alternative solution: fine-grained SLH*. Respalda las alternativas de
-mitigación en C++, incluido el enmascarado/SLH.
+**VERIFICADA**. Secciones *Mitigation via an attribute* y *Alternative
+solution: fine-grained SLH*. Respalda las alternativas de mitigación en C++,
+incluido el enmascarado/SLH.
 
 [12] Y. Zhu, W. Huang y Y. Xiong, “Place Protections at the Right Place:
 Targeted Hardening for Cryptographic Code against Spectre v1”, *USENIX
 Security*, 2025.
 URL: <https://www.usenix.org/conference/usenixsecurity25/presentation/zhu-yiming>.
 Copia local: `references/usenixsecurity25-zhu-yiming.pdf`. **VERIFICADA**.
-Secciones consultadas: §1 *Introduction*, §4.1 *Threat Model and Notations*,
-§6 *LightSLH* y §7 *Evaluation*. Respalda la idea de que la protección debe
+Secciones §1, §4.1, §6 y §7. Respalda la idea de que la protección debe
 colocarse donde el dato no confiable influye en el índice.
 
-[13] Linux kernel, `arch/x86/kernel/cpu/amd.c`, función de inicialización de
-AMD que activa `MSR_AMD64_DE_CFG_LFENCE_SERIALIZE_BIT` y
-`X86_FEATURE_LFENCE_RDTSC` cuando el procesador lo soporta.
-URL: <https://github.com/torvalds/linux/blob/master/arch/x86/kernel/cpu/amd.c>.
-**NO VERIFICADA: comprobar manualmente.** No se abrió el archivo en esta sesión;
-falta confirmar la función y las líneas exactas. No se afirma un número de MSR
-distinto del símbolo del código.
+[13] Linux kernel, “x86/cpu/AMD: Make LFENCE a serializing instruction”,
+parche de Tom Lendacky, enero de 2018, commit
+`e4d0e84e490790798691aaa0f2e598637f1867ec`.
+URL: <https://lkml.iu.edu/hypermail/linux/kernel/1801.1/01016.html>.
+**VERIFICADA**. Activa el bit 1 del MSR `0xC0011029` (DE_CFG) en `init_amd()`
+de `arch/x86/kernel/cpu/amd.c`. En el parche original el bit se llamaba
+`MSR_F10H_DECFG_LFENCE_SERIALIZE_BIT`; en versiones posteriores,
+`MSR_AMD64_DE_CFG_LFENCE_SERIALIZE_BIT`.
 
 ## Afirmaciones sin fuente primaria
 
