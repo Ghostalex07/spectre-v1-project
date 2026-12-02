@@ -4,7 +4,9 @@
 
 **Integrantes:** Alejandro Blanco, Alejandro Gonzalo y Daniel del Molino
 
-**Asignatura:** Arquitectura Avanzada
+**Asignatura:** Arquitecturas de Computadores Avanzadas
+
+**Universidad:** UNIE Universidad
 
 **Curso:** 2026–2027
 

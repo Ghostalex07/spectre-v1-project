@@ -1,4 +1,4 @@
-# Spectre V1 — Proyecto de Arquitectura Avanzada
+# Spectre V1 — Proyecto de Arquitecturas de Computadores Avanzadas
 
 Repositorio de trabajo para el proyecto **Spectre V1: ejecución especulativa,
 predicción de saltos y canales laterales en caché**.

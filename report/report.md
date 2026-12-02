@@ -1,6 +1,6 @@
 # Spectre V1: ejecución especulativa, predicción de saltos y canales laterales en caché
 
-**Trabajo de Arquitectura Avanzada**  
+**Trabajo de Arquitecturas de Computadores Avanzadas**  
 **Informe final** · 25 de noviembre de 2026
 
 | | |
