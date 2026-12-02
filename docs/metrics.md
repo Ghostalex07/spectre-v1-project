@@ -341,6 +341,12 @@ IC95               = percentiles 2,5 y 97,5 del mismo cociente en B remuestreos
 
 El remuestreo por bloques evita tratar como independientes las repeticiones de
 un mismo bloque, que comparten temperatura, frecuencia y estado del predictor.
+La comparativa E3 entre máquinas (`analysis/e3_conditions.py::condition_table`)
+usa **`n_boot = 2.000`** con semilla **12345**, no los 10.000 del resto de
+análisis. Con 2.000 remuestreos los percentiles 2,5 y 97,5 son estables a la
+precisión que se reporta (décimas de punto porcentual); 10.000 no cambia las
+conclusiones y multiplica por cinco el coste sobre 64 condiciones. La semilla
+fija garantiza que la tabla sea reproducible.
 
 ### Compatibilidad de CSV
 
@@ -372,8 +378,9 @@ datos: se documenta el fallo y se corrige el código o los flags.
 `work_per_iter`, `predictability_mode`, `out_of_range_fraction` y
 `array_bytes`. Solo usa sesiones válidas (exclusión manual y criterio L1d) y
 calcula el sobrecoste relativo frente al baseline de esa misma condición con
-IC95 por bloques emparejados. No promedia combinaciones distintas ni compara
-`cycles_per_iter` absolutos entre máquinas.
+IC95 por bloques emparejados. `condition_table` fija `n_boot=2000` y
+`seed=12345`; el resto de análisis usa 10.000. No promedia combinaciones
+distintas ni compara `cycles_per_iter` absolutos entre máquinas.
 
 Salidas:
 

@@ -305,6 +305,8 @@ La lectura es **coherente con** la documentación de LFENCE, pero la memoria adv
 
 La implementación exacta está en `analysis/common.py` (`block_statistics` y `paired_block_bootstrap`), `analysis/plot_e3_sweep.py` (`_summarize_combo`, que prefija `sesión:block_id`) y `analysis/e3_conditions.py` (`condition_table`, que pasa `n_boot=2000`). No se promedia por sesión: se toman las medianas de los bloques y luego la mediana de esos valores; el IC remuestrea bloques completos emparejados. Por qué así: las repeticiones de un mismo bloque comparten temperatura, frecuencia y estado del predictor; tratarlas como independientes estrecharía el IC artificialmente. Y el emparejamiento es posible porque las tres variantes usan **los mismos índices** y se intercalan por bloques en orden aleatorio. [§6.3, §8]
 
+**Por qué `B = 2000` y no 10.000:** `analysis/e3_conditions.py::condition_table` usa `n_boot=2000` con semilla `12345`; el resto de análisis usa 10.000. Con 2.000 remuestreos los percentiles 2,5 y 97,5 son estables a la precisión reportada (décimas de punto porcentual), y 10.000 no cambiaría las conclusiones: multiplicaría por cinco el coste sobre 64 condiciones. La semilla fija hace la tabla reproducible.
+
 ### 3.10 Validez por meseta de L1d, no por frecuencia registrada
 
 ```text
