@@ -257,7 +257,7 @@ Un acceso aislado con `rdtscp` solo puede devolver múltiplos de ~10 ns; la late
 ```
 
 - **Zen 2:** el núcleo solo ve rápida la L3 de **su** CCX. Los 8 MiB totales no son 8 MiB útiles para un hilo. [M]
-- **Zen 3:** la L3 es unificada de 16 MiB, pero el escalón aparece **entre 8 y 12 MiB**, antes de 16. La explicación coherente es el TLB: 2048 entradas de L2 DTLB × 4 KiB = 8 MiB; a partir de ahí se suman *page walks*. [L] + [M]
+- **Zen 3:** la L3 es unificada de 16 MiB, pero el escalón aparece **entre 8 y 12 MiB**, antes de 16. Es **compatible** con el alcance del L2 DTLB (2048 entradas × 4 KiB = 8 MiB) [L], pero el salto de ~33 a ~93 ciclos es grande: probablemente se suman otros efectos cerca de la capacidad de la L3 (reemplazo, ocupación por otros datos). Sin *huge pages* no se pueden separar. [M] + [L]
 - No se puede separar TLB de caché sin *huge pages*; por eso el límite de la ventana de L3 es 6 MiB y la diferencia 30,26 → 28,15 ciclos se interpreta como TLB residual, no como certeza. [§7.2, §11]
 
 ### 3.8 LFENCE con array grande en W = 0 y con W grande
@@ -282,21 +282,28 @@ La lectura es **coherente con** la documentación de LFENCE, pero la memoria adv
 ### 3.9 Sobrecoste e IC bootstrap por bloques
 
 ```text
-1. Por bloque b y variante v:
+1. block_statistics(_with_session_block(rows)):
+      clave[b] = "sesion:block_id"
       x[b,v] = mediana(cycles_per_iter de las 3 repeticiones del bloque b)
 
-2. Sobrecoste:
-      overhead_pct = 100 * (mediana_b(x[b,v]) - mediana_b(x[b,base]))
-                          / mediana_b(x[b,base])
+2. common = interseccion(claves de baseline, claves de la variante v)
+   overhead_pct = 100 * (mediana_{b in common}(x[b,v])
+                         - mediana_{b in common}(x[b,base]))
+                        / mediana_{b in common}(x[b,base])
 
-3. IC95 emparejado por bloques:
+3. paired_block_bootstrap:
+      B = 2000 remuestreos (e3_conditions.condition_table)
       para r = 1..B:
-          remuestrear IDs de bloque con reemplazo
-          recalcular el cociente usando SOLO bloques presentes en v y base
-      IC = percentiles 2,5 y 97,5 de los B cocientes
+          sample = B IDs de common, con reemplazo
+          base_r = mediana_{b in sample}(x[b,base])
+          var_r  = mediana_{b in sample}(x[b,v])
+          pct_r  = 100 * (var_r - base_r) / base_r
+      IC95 = percentiles 2,5 y 97,5 de los pct_r
+             (indices int(0.025*B) e int(0.975*B)-1)
+      si common esta vacio: NaN
 ```
 
-Por qué así: las repeticiones de un mismo bloque comparten temperatura, frecuencia y estado del predictor; tratarlas como independientes estrecharía el IC artificialmente. Y el emparejamiento es posible porque las tres variantes usan **los mismos índices** y se intercalan por bloques en orden aleatorio. [§6.3, §8]
+La implementación exacta está en `analysis/common.py` (`block_statistics` y `paired_block_bootstrap`), `analysis/plot_e3_sweep.py` (`_summarize_combo`, que prefija `sesión:block_id`) y `analysis/e3_conditions.py` (`condition_table`, que pasa `n_boot=2000`). No se promedia por sesión: se toman las medianas de los bloques y luego la mediana de esos valores; el IC remuestrea bloques completos emparejados. Por qué así: las repeticiones de un mismo bloque comparten temperatura, frecuencia y estado del predictor; tratarlas como independientes estrecharía el IC artificialmente. Y el emparejamiento es posible porque las tres variantes usan **los mismos índices** y se intercalan por bloques en orden aleatorio. [§6.3, §8]
 
 ### 3.10 Validez por meseta de L1d, no por frecuencia registrada
 
@@ -355,7 +362,7 @@ Lectura: en **ns** las dos memorias son casi iguales (~120–125 ns) y la L2 tam
 | 64 | 64 MiB | 5675U | +13,80 [11,74; 16,38] | +0,97 [−1,22; 2,91] |
 | 64 | 64 MiB | 4650G | +22,34 [22,10; 22,73] | +0,96 [0,81; 1,20] |
 
-Tres ideas que resumen la tabla: LFENCE es entre uno y dos órdenes de magnitud más caro; la máscara **no** es gratis en Zen 3 (+22,43 % en W = 8 con 4 KiB); y el orden entre máquinas cambia con W, array y variante.
+Tres ideas que resumen la tabla: LFENCE es mucho más caro —en la selección va de +13,80 % a +553,09 %, mientras que la máscara va de +0,07 % a +22,43 %; en W = 0 la diferencia es de decenas a cientos de veces el sobrecoste de la máscara, según la condición—; la máscara **no** es gratis en Zen 3 (+22,43 % en W = 8 con 4 KiB); y el orden entre máquinas cambia con W, array y variante.
 
 ### 4.4 Frecuencias, TSC y resolución
 
@@ -364,7 +371,7 @@ Tres ideas que resumen la tabla: LFENCE es entre uno y dos órdenes de magnitud 
 | Frecuencia TSC [M] | 3693,04 MHz | 2295,68 MHz | Frecuencia de referencia, no de núcleo |
 | Paso mínimo del TSC [M] | 37 tics | 23 tics | Ambos = 10,02 ns |
 | Mediana de *hit* [M] | 74 tics (20,04 ns) | 46 tics (20,04 ns) | Dos pasos: cuantizada |
-| Mediana de *miss* [M] | 481 tics | 276 tics | Mezcla L3/memoria; no es latencia pura |
+| Mediana de *miss* [M] | 481 tics | 276 tics | Tras `clflush` la línea se lee de memoria; incluye coste del temporizador y cuantización del TSC; coherente con ~120–125 ns de E1 jerárquico |
 | Frecuencia de núcleo implícita [S] | 4,23 GHz | 4,32 GHz | Derivada de L1d = 4 ciclos |
 
 ### 4.5 Otras cifras de contexto
@@ -377,7 +384,7 @@ Tres ideas que resumen la tabla: LFENCE es entre uno y dos órdenes de magnitud 
 | Muestras del temporizador | 300.000; se publica aparte y **no se resta** | `data/derived/tsc_resolution.csv` |
 | Estimación TSC | 20 intervalos de 1 s con `CLOCK_MONOTONIC_RAW` | §6.2 |
 | DTLB L2 (4 KiB) | 2048 entradas → 8 MiB | [L] guías 17h y 19h |
-| Repeticiones: 3 vs 30 | `mask` +10,7 % con 3 reps frente a +1,3 % con 30 | `docs/metrics.md` |
+| Repeticiones: 3 vs 30 | E3 antiguo (mask sin comprobación de límites): +10,7 % con 3 reps frente a +1,3 % con 30; solo lección metodológica | `docs/metrics.md` |
 
 ---
 
@@ -450,7 +457,7 @@ Sattolo genera una permutación de ciclo único: se recorre todo el *working set
 Porque su L3 está partida en dos CCX de 4 MiB; un núcleo solo ve rápida la de su CCX. La curva salta de 47,0 ciclos en 3 MiB a 91,5 en 4 MiB y 315,1 en 6 MiB. §9.1.
 
 **P21. ¿Por qué el de Zen 3 aparece entre 8 y 12 MiB y no en 16?**
-Porque el TLB de datos cubre 8 MiB (2048 entradas × 4 KiB) y a partir de ahí se suman *page walks*. Con 12 MiB ya hay 93,3 ciclos y con 16, 158,3. No se puede separar TLB de caché sin *huge pages*. §7.2, §11.
+El escalón es compatible con el alcance del L2 DTLB (8 MiB = 2048 × 4 KiB) [L], pero el salto de ~33 a ~93 ciclos es grande y probablemente se suman otros efectos cerca de la capacidad de la L3 (reemplazo, ocupación por otros datos). Sin *huge pages* no se pueden separar. Con 12 MiB ya hay 93,3 ciclos y con 16, 158,3. §7.2, §9.1, §11.
 
 **P22. ¿Cuál es la L3 «real» del 4650G: 8 MiB o 4 MiB?**
 Físicamente 8 MiB (2 × 4), pero para un hilo la útil es 4 MiB. Por eso la comparación se hace por CCX y no por el total. §9.1.
@@ -473,7 +480,7 @@ Mediana por bloque, cociente frente al *baseline* de la misma condición y boots
 Porque las repeticiones de un bloque comparten temperatura, frecuencia y estado del predictor; remuestrear filas sueltas finge independencia y estrecha el IC. §6.3.
 
 **P28. ¿No son pocas 3 repeticiones?**
-Para una condición aislada sí. El diseño lo compensa con 15 bloques por condición, intercalado y 64 condiciones. La comparación 3 vs 30 repeticiones lo demuestra: la máscara pasaba de +10,7 % a +1,3 %. Por eso se exigen bloques y sesiones. `docs/metrics.md`.
+Para una condición aislada sí. El diseño lo compensa con 15 bloques por condición, intercalado y 64 condiciones. La comparación 3 vs 30 repeticiones procede del E3 antiguo (variante `mask` sin comprobación de límites): +10,7 % con 3 y +1,3 % con 30; se usa solo como lección metodológica sobre el número de repeticiones. `docs/metrics.md`.
 
 **P29. ¿Diferencia entre dispersión y precisión?**
 p5–p95 describe cuánto varían las muestras; el IC95 de la mediana, cuánto puede variar la mediana estimada. Una distribución muy dispersa puede dar una mediana muy precisa si hay muchas muestras. §6.4.
@@ -481,7 +488,7 @@ p5–p95 describe cuánto varían las muestras; el IC95 de la mediana, cuánto p
 ### E. Incómodas y de alcance
 
 **P30. ¿Por qué no hay Intel?**
-No había acceso a una tercera máquina Intel en el grupo. Se comparan dos generaciones de AMD, que era el mínimo exigible, y se declara como limitación: no se generaliza a Intel, a otras generaciones ni a cargas reales. §11 (limitación 1), §9.4.
+Se dispuso de dos microarquitecturas AMD de generaciones distintas. Una máquina Intel habría permitido comparar fabricantes, pero no se completó una campaña con el mismo protocolo `[COMPLETAR por el grupo: motivo real]`; se declara como limitación y no se generaliza a Intel, a otras generaciones ni a cargas reales. §11 (limitación 1), §9.4.
 
 **P31. Solo dos sesiones en la torre, ¿no es poco?**
 Sí, y se declara: muestran consistencia (desviación de L1d del 0,02 %), pero no permiten estimar la variabilidad entre arranques con la potencia de las tres sesiones del 5675U. Por eso no se calcula IC entre sesiones con menos de tres. §11 (limitación 13), `docs/limitations.md`.
@@ -525,7 +532,7 @@ Porque restarlo en silencio introduce un sesgo que el lector no puede auditar. S
 
 | Debilidad | Cómo defenderla (sin esconderla) | Qué haría falta para cerrarla |
 |---|---|---|
-| Solo dos microarquitecturas y un fabricante | Se comparan dos generaciones de AMD; el objetivo era el mínimo de dos, no un estudio exhaustivo. | Tercera máquina, preferiblemente Intel, con el mismo protocolo y TSC medido. |
+| Solo dos microarquitecturas y un fabricante | Se comparan dos generaciones de AMD. El profesor sugirió aprovechar distintas generaciones «si disponéis»; no exigió un mínimo. Una campaña Intel habría añadido comparación de fabricante, pero no se completó `[COMPLETAR por el grupo: motivo real]`. | Tercera máquina, preferiblemente Intel, con el mismo protocolo y TSC medido. |
 | Dos sesiones en el 4650G | Consistencia altísima (L1d al 0,02 %), pero sin IC entre arranques. | Más arranques y sesiones. |
 | L1d = 4 ciclos es supuesto | Se declara en la tabla y en las limitaciones; la fila L1d solo fija la escala. | PMU o contadores de hardware para validar latencias. |
 | L3 de Zen 3 un 15 % por encima | Zen 2 coincide; la desviación se acota a tres causas posibles y no se elige una. | PMU, *huge pages* y control de frecuencia no núcleo. |
@@ -535,8 +542,7 @@ Porque restarlo en silencio introduce un sesgo que el lector no puede auditar. S
 | Microbenchmark, no carga real | El sobrecoste es una cota para ese bucle; no se extrapola. | Medir una aplicación real instrumentada. |
 | No se mide eficacia | Se argumenta con ensamblador, modelo y literatura; se declara como limitación. | Campaña E2 con R ≥ 50 y comparación entre máquinas. |
 | El modelo no predice magnitudes | Es un modelo lógico, no de tiempos; se usa para explicar y comparar variantes. | Modelo temporal calibrado con PMU. |
-| Portada completada | Asignatura, universidad y curso ya están rellenos; no quedan marcadores. | Nada; revisar antes de entregar. |
-| L2 del 5675U: 6,72 (sesión canónica) frente a 6,47 (mediana de las tres sesiones) | Se usa la sesión canónica en toda la tabla; conviene decirlo si preguntan. | Fijar y documentar el criterio de agregación por nivel. |
+| L2 del 5675U: 6,72 (sesión canónica) frente a 6,47 (mediana de las tres sesiones) | La Tabla 4 usa una sesión canónica por máquina para que la comparación sea reproducible; no es el agregado de las tres sesiones válidas del 5675U. Si preguntan, el agregado 6,47 está en las tablas extendidas; la tabla principal prioriza una sesión comparable. | Fijar y documentar el criterio de agregación por nivel. |
 
 **Frase de cierre para la defensa:** «Medimos coste, no eficacia; en estas dos máquinas y este bucle, LFENCE es mucho más caro que la máscara, la máscara no es gratis y la diferencia entre Zen 2 y Zen 3 queda sin explicar».
 
@@ -557,7 +563,7 @@ Propuesta para tres personas; los tiempos son orientativos y se ajustan al lími
 **Guion de 30 segundos por bloque:**
 1. «Un salto mal predicho deja una línea en caché; el estado arquitectónico se restaura, la caché no».
 2. «Cada máquina tiene su TSC y su meseta; sin normalizar, los ciclos no se comparan».
-3. «LFENCE serializa y cuesta dos órdenes de magnitud más; la máscara no es gratis y depende de la carga».
+3. «LFENCE es mucho más caro: en la selección va de +13,80 % a +553,09 %, mientras que la máscara va de +0,07 % a +22,43 %; en W = 0 la diferencia es de decenas a cientos de veces el sobrecoste de la máscara, según la condición. La máscara no es gratis y depende de la carga».
 
 ---
 
