@@ -101,6 +101,8 @@ def main() -> None:
     if command:
         run(*command)
 
+    run(python, str(ANALYSIS / "e1_platforms.py"))
+    run(python, str(ANALYSIS / "tsc_resolution.py"))
     run(python, str(ANALYSIS / "compare_machines.py"))
     run(python, str(ANALYSIS / "compare_extended.py"))
     run(python, str(ANALYSIS / "e3_conditions.py"))

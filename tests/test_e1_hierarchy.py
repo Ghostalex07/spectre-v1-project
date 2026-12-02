@@ -213,6 +213,29 @@ class PlateauTest(unittest.TestCase):
         self.assertEqual(memory["status"], "ok")
         self.assertAlmostEqual(memory["cycles_per_load"], 100.0)
 
+    def test_l3_window_is_capped_at_six_mib(self) -> None:
+        windows = hierarchy.plateau_windows({"L3": 16 * 1024 * 1024}, 64 * 1024 * 1024)
+        self.assertEqual(windows["L3"], (4 * 1024 * 1024, 6 * 1024 * 1024))
+
+    def test_plateaus_convert_to_ns_and_core_cycles(self) -> None:
+        rows = [
+            hierarchy_row(4096, 0, 4.0),
+            hierarchy_row(8192, 0, 4.0),
+            hierarchy_row(65536, 0, 8.0),
+            hierarchy_row(131072, 0, 8.0),
+        ]
+        cache = {"L1d": 32768, "L2": 262144}
+        blocks = hierarchy.build_plateaus(
+            "cpu_a", rows, cache, n_boot=200, seed=1, tsc_mhz=2000.0
+        )
+        l1 = next(block for block in blocks if block["level"] == "L1d")
+        l2 = next(block for block in blocks if block["level"] == "L2")
+        self.assertAlmostEqual(l1["ns"], 2.0)
+        self.assertAlmostEqual(l1["core_cycles"], 4.0)
+        self.assertAlmostEqual(l2["ns"], 4.0)
+        self.assertAlmostEqual(l2["core_cycles"], 8.0)
+        self.assertAlmostEqual(l1["core_freq_ghz"], 2.0)
+
 
 if __name__ == "__main__":
     unittest.main()

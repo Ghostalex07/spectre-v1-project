@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import sys
 import tempfile
 import unittest
@@ -49,6 +50,26 @@ class AggregationTest(unittest.TestCase):
         excluded = ce.read_exclusions()
         self.assertIn("20261124-200944", excluded)
         self.assertIn("2,4 GHz", excluded["20261124-200944"])
+
+    def test_write_csv_accepts_rows_with_different_columns(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rows.csv"
+            ce._write_csv(
+                path,
+                [
+                    {"machine_id": "cpu", "level": "L1d"},
+                    {
+                        "machine_id": "cpu",
+                        "level": "L3",
+                        "old_cycles_per_load": "30.0",
+                        "old_ns": "12.261",
+                    },
+                ],
+            )
+            with open(path, newline="", encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+            self.assertIn("old_ns", rows[0])
+            self.assertEqual(rows[1]["old_ns"], "12.261")
 
 
 if __name__ == "__main__":

@@ -18,11 +18,11 @@
 | ryzen5pro5675u | 20261125-141147 | L2 | 1 | 4291.8 | 2.138563 | 0.4805736915337572 | ok | 6.4302364999999995 | 6.4160225 | 6.465576 | ok | incluida en el agregado por L1d |
 | ryzen5pro5675u | 20261125-143804 | L2 | 1 | 4225.9 | 2.1263385 | 1.0494487851867529 | ok | 6.7206805 | 6.697416 | 6.812450500000001 | ok | incluida en el agregado por L1d |
 | ryzen5pro5675u | (agregado) | L2 | 3 |  | 2.138563 |  | agregado | 6.4666455 | 6.4302364999999995 | 6.7206805 | agregado | sesiones con L1d válida: 20261125-084943,20261125-141147,20261125-143804 |
-| ryzen5pro5675u | 20261124-200944 | L3 | 1 | 2470.3 | 3.6046519999999997 | 67.74483570587606 | excluida | 298.291577 | 294.5706945 | 300.732061 | excluida | excluida de resultados principales: frecuencia ~2,4 GHz; ejemplo de condiciones distintas |
-| ryzen5pro5675u | 20261125-084943 | L3 | 1 | 4292.0 | 2.159217 | 0.4805736915337778 | ok | 29.3459875 | 28.962451 | 31.146761 | ok | incluida en el agregado por L1d |
-| ryzen5pro5675u | 20261125-141147 | L3 | 1 | 4291.8 | 2.138563 | 0.4805736915337572 | ok | 29.874297499999997 | 29.299861 | 31.4870345 | ok | incluida en el agregado por L1d |
-| ryzen5pro5675u | 20261125-143804 | L3 | 1 | 4225.9 | 2.1263385 | 1.0494487851867529 | ok | 30.264331499999997 | 29.061926 | 32.617162500000006 | ok | incluida en el agregado por L1d |
-| ryzen5pro5675u | (agregado) | L3 | 3 |  | 2.138563 |  | agregado | 29.874297499999997 | 29.3459875 | 30.264331499999997 | agregado | sesiones con L1d válida: 20261125-084943,20261125-141147,20261125-143804 |
+| ryzen5pro5675u | 20261124-200944 | L3 | 1 | 2470.3 | 3.6046519999999997 | 67.74483570587606 | excluida | 269.368686 | 190.348115 | 283.99391449999996 | excluida | excluida de resultados principales: frecuencia ~2,4 GHz; ejemplo de condiciones distintas |
+| ryzen5pro5675u | 20261125-084943 | L3 | 1 | 4292.0 | 2.159217 | 0.4805736915337778 | ok | 28.118282 | 27.5319315 | 28.477760500000002 | ok | incluida en el agregado por L1d |
+| ryzen5pro5675u | 20261125-141147 | L3 | 1 | 4291.8 | 2.138563 | 0.4805736915337572 | ok | 28.2077405 | 28.027915 | 28.398169 | ok | incluida en el agregado por L1d |
+| ryzen5pro5675u | 20261125-143804 | L3 | 1 | 4225.9 | 2.1263385 | 1.0494487851867529 | ok | 28.147699 | 27.836578 | 28.607676 | ok | incluida en el agregado por L1d |
+| ryzen5pro5675u | (agregado) | L3 | 3 |  | 2.138563 |  | agregado | 28.147699 | 28.118282 | 28.2077405 | agregado | sesiones con L1d válida: 20261125-084943,20261125-141147,20261125-143804 |
 | ryzen5pro5675u | 20261124-200944 | memoria | 1 | 2470.3 | 3.6046519999999997 | 67.74483570587606 | excluida | 361.486262 | 358.284064 | 364.791362 | excluida | excluida de resultados principales: frecuencia ~2,4 GHz; ejemplo de condiciones distintas |
 | ryzen5pro5675u | 20261125-084943 | memoria | 1 | 4292.0 | 2.159217 | 0.4805736915337778 | ok | 284.6675845 | 281.0297205 | 287.004741 | ok | incluida en el agregado por L1d |
 | ryzen5pro5675u | 20261125-141147 | memoria | 1 | 4291.8 | 2.138563 | 0.4805736915337572 | ok | 269.264703 | 267.612498 | 275.6272505 | ok | incluida en el agregado por L1d |

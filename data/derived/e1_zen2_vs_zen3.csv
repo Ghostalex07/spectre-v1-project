@@ -1,0 +1,9 @@
+machine_id,architectura,level,cycles_per_load,ci_low,ci_high,tsc_mhz,ns,ns_low,ns_high,core_cycles,core_low,core_high,core_freq_ghz,status
+ryzen5pro4650g,Zen 2 / Renoir,L1d,3.49,3.49,3.49,3693.04,0.95,0.95,0.95,4.00,4.00,4.00,4.23,ok
+ryzen5pro4650g,Zen 2 / Renoir,L2,10.27,10.24,10.44,3693.04,2.78,2.77,2.83,11.77,11.73,11.97,1.44,ok
+ryzen5pro4650g,Zen 2 / Renoir,L3,35.60,35.13,35.93,3693.04,9.64,9.51,9.73,40.79,40.24,41.17,0.41,ok
+ryzen5pro4650g,Zen 2 / Renoir,memoria,463.03,452.51,467.32,3693.04,125.38,122.53,126.54,530.49,518.44,535.41,0.03,ok
+ryzen5pro5675u,Zen 3 / Cezanne,L1d,2.13,2.13,2.13,2295.68,0.93,0.93,0.93,4.00,4.00,4.00,4.32,ok
+ryzen5pro5675u,Zen 3 / Cezanne,L2,6.72,6.70,6.82,2295.68,2.93,2.92,2.97,12.63,12.59,12.81,1.37,ok
+ryzen5pro5675u,Zen 3 / Cezanne,L3,28.15,27.84,28.61,2295.68,12.26,12.13,12.46,52.91,52.33,53.78,0.33,ok
+ryzen5pro5675u,Zen 3 / Cezanne,memoria,274.75,271.46,279.09,2295.68,119.68,118.25,121.57,516.47,510.28,524.63,0.03,ok

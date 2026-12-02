@@ -39,6 +39,8 @@ from common import (
 )
 
 LEVELS = ("L1d", "L2", "L3")
+L3_MAX_WINDOW_BYTES = 6 * 1024**2
+L1D_REFERENCE_CYCLES = 4.0
 _CACHE_RE = re.compile(
     r"^L(\d)([di]?)\s+cache:\s+([0-9]+(?:\.[0-9]+)?)\s*(KiB|MiB|GiB)"
     r"(?:\s*\((\d+)\s+instances?\))?",
@@ -94,6 +96,29 @@ def load_hierarchy(path: str | Path) -> list[dict[str, str]]:
     return read_rows(path)
 
 
+def load_tsc_mhz(
+    machine_id: str, data_dir: Path, session_id: str | None = None
+) -> float:
+    """Mediana de la frecuencia TSC de la máquina, si está medida."""
+    filename = f"tsc_freq_{machine_id}.csv"
+    path = find_data_file(
+        machine_id,
+        filename,
+        data_dir=data_dir,
+        session_id=session_id,
+    )
+    if path is None:
+        # `find_data_file` respeta la sesión canónica; la medida TSC puede
+        # estar en la raíz de la máquina y no dentro de esa sesión.
+        root_path = Path(data_dir) / machine_id / filename
+        path = root_path if root_path.is_file() else None
+    if path is None:
+        return float("nan")
+    values = [to_float(row.get("tsc_mhz")) for row in read_rows(path)]
+    values = [value for value in values if not math.isnan(value) and value > 0]
+    return median(values) if values else float("nan")
+
+
 def pick_hierarchy_path(
     machine_id: str, data_dir: Path, session_id: str | None
 ) -> Path | None:
@@ -132,13 +157,16 @@ def size_summary(values: list[float]) -> dict[str, float]:
 
 
 def plateau_windows(
-    cache: dict[str, int], max_size: int
+    cache: dict[str, int], max_size: int, cap_l3: bool = True
 ) -> dict[str, tuple[float, float]]:
     windows: dict[str, tuple[float, float]] = {}
     for level in LEVELS:
         capacity = cache.get(level)
         if capacity:
-            windows[level] = (0.25 * capacity, 0.75 * capacity)
+            low, high = 0.25 * capacity, 0.75 * capacity
+            if level == "L3" and cap_l3:
+                high = min(high, L3_MAX_WINDOW_BYTES)
+            windows[level] = (low, high)
     l3 = cache.get("L3")
     if l3:
         windows["memoria"] = (2.0 * l3, float("inf"))
@@ -200,6 +228,7 @@ def build_plateaus(
     cache: dict[str, int],
     n_boot: int,
     seed: int,
+    tsc_mhz: float = float("nan"),
 ) -> list[dict]:
     session_id = rows[0].get("session_id", "") if rows else ""
     max_size = max(group_by_size(rows), default=0)
@@ -232,6 +261,47 @@ def build_plateaus(
         if not cache and level != "memoria":
             summary["status"] = "sin-ficha"
         blocks.append(summary)
+
+    l1d = next(
+        (
+            block["cycles_per_load"]
+            for block in blocks
+            if block["level"] == "L1d"
+            and isinstance(block.get("cycles_per_load"), (int, float))
+        ),
+        float("nan"),
+    )
+    ns_l1d = l1d * 1000.0 / tsc_mhz if l1d == l1d and tsc_mhz > 0 else float("nan")
+    core_freq_ghz = (
+        L1D_REFERENCE_CYCLES / ns_l1d
+        if ns_l1d == ns_l1d and ns_l1d > 0
+        else float("nan")
+    )
+    for block in blocks:
+        block["tsc_mhz"] = tsc_mhz if tsc_mhz > 0 else ""
+        block["core_freq_ghz"] = core_freq_ghz if core_freq_ghz == core_freq_ghz else ""
+        value = block.get("cycles_per_load")
+        if isinstance(value, (int, float)) and value == value:
+            if tsc_mhz > 0:
+                block["ns"] = value * 1000.0 / tsc_mhz
+            if l1d == l1d and l1d > 0:
+                block["core_cycles"] = L1D_REFERENCE_CYCLES * value / l1d
+
+    # La ventana antigua de L3 llegaba hasta el 75 % de la capacidad (12 MiB
+    # en el 5675U) y podía incluir fallos de TLB. Se conserva el valor para
+    # poder explicar la diferencia en el informe.
+    l3_block = next((block for block in blocks if block["level"] == "L3"), None)
+    if l3_block and "L3" in cache:
+        old_low, old_high = plateau_windows(cache, max_size, cap_l3=False)["L3"]
+        old = summarize_plateau(
+            rows, "L3", cache["L3"], old_low, old_high, n_boot, seed
+        )
+        l3_block["old_range_low_bytes"] = old["range_low_bytes"]
+        l3_block["old_range_high_bytes"] = old["range_high_bytes"]
+        l3_block["old_n_points"] = old["n_points"]
+        l3_block["old_cycles_per_load"] = old["cycles_per_load"]
+        if isinstance(old.get("cycles_per_load"), (int, float)) and tsc_mhz > 0:
+            l3_block["old_ns"] = old["cycles_per_load"] * 1000.0 / tsc_mhz
     return blocks
 
 
@@ -249,6 +319,15 @@ def write_plateau_csv(blocks: list[dict], path: Path) -> None:
         "cycles_per_load",
         "ci_low",
         "ci_high",
+        "tsc_mhz",
+        "ns",
+        "core_cycles",
+        "core_freq_ghz",
+        "old_range_low_bytes",
+        "old_range_high_bytes",
+        "old_n_points",
+        "old_cycles_per_load",
+        "old_ns",
         "status",
     ]
     with open(path, "w", newline="", encoding="utf-8") as handle:
@@ -298,8 +377,8 @@ def write_plateau_markdown(blocks: list[dict], path: Path) -> None:
         "mayor medido si no hay ficha de L3). Las capacidades se toman de",
         "`env_<machine_id>.txt`; L1d/L2 se dividen por instancia.",
         "",
-        "| machine_id | nivel | capacidad | rango usado | puntos | muestras | ciclos/carga | IC95 | estado |",
-        "|---|---|---:|---|---:|---:|---:|---|---|",
+        "| machine_id | nivel | capacidad | rango usado | puntos | muestras | ciclos/carga | IC95 | ns/carga | ciclos núcleo aprox. | frec. núcleo GHz | estado |",
+        "|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|---|",
     ]
     for block in blocks:
         status = block.get("status", "")
@@ -315,7 +394,7 @@ def write_plateau_markdown(blocks: list[dict], path: Path) -> None:
         )
         lines.append(
             "| `{machine}` | {level} | {capacity} | {range} | {points} | "
-            "{samples} | {value} | {ci} | {status} |".format(
+            "{samples} | {value} | {ci} | {ns} | {core} | {freq} | {status} |".format(
                 machine=block.get("machine_id", ""),
                 level=block.get("level", ""),
                 capacity=_fmt_bytes(block.get("capacity_bytes", "")),
@@ -324,7 +403,47 @@ def write_plateau_markdown(blocks: list[dict], path: Path) -> None:
                 samples=block.get("n_samples", 0),
                 value=value,
                 ci=ci,
+                ns=_fmt_num(block.get("ns", "")),
+                core=_fmt_num(block.get("core_cycles", "")),
+                freq=_fmt_num(block.get("core_freq_ghz", "")),
                 status=status,
+            )
+        )
+    lines.extend(
+        [
+            "",
+            "L1d = 4 ciclos de núcleo es una **referencia supuesta** para Zen 2 y",
+            "Zen 3, no un resultado. Por eso la fila L1d solo sirve para fijar la",
+            "escala; L2, L3 y memoria son las conversiones que se interpretan.",
+            "La frecuencia de núcleo efectiva se estima como `4 / ns_L1d` y tiene",
+            "la incertidumbre del supuesto y de la frecuencia TSC.",
+            "",
+            "## L3: ventana antigua y ventana limitada por TLB",
+            "",
+            "La ventana antigua usaba hasta el 75 % de la L3 (12 MiB en el 5675U)",
+            "y podía incluir fallos de TLB. La nueva limita la L3 a",
+            "`min(0.75 · L3 visible, 6 MiB)`. La referencia de TLB es una",
+            "estimación: `PENDIENTE: referencia`.",
+            "",
+            "| machine_id | rango antiguo | ciclos antiguos | rango nuevo | ciclos nuevos |",
+            "|---|---|---:|---|---:|",
+        ]
+    )
+    for block in blocks:
+        if block.get("level") != "L3":
+            continue
+        lines.append(
+            "| `{machine}` | {old_range} | {old_cycles} | {new_range} | {new_cycles} |".format(
+                machine=block.get("machine_id", ""),
+                old_range=(
+                    f"{_fmt_bytes(block.get('old_range_low_bytes', ''))}–"
+                    f"{_fmt_bytes(block.get('old_range_high_bytes', ''))}"
+                    if block.get("old_range_low_bytes", "") != ""
+                    else "—"
+                ),
+                old_cycles=_fmt_num(block.get("old_cycles_per_load", "")),
+                new_range=_range_text(block),
+                new_cycles=_fmt_num(block.get("cycles_per_load", "")),
             )
         )
     lines.extend(
@@ -443,12 +562,18 @@ def main() -> None:
             print(
                 f"aviso: sin ficha de caché para {machine_id}; no habrá líneas L1/L2/L3"
             )
+        tsc_mhz = load_tsc_mhz(machine_id, data_dir, args.session_id or None)
+        if tsc_mhz != tsc_mhz:
+            print(
+                f"aviso: sin frecuencia TSC para {machine_id}; ns y frecuencia de núcleo quedan PENDIENTE"
+            )
         series.append(
             {
                 "machine_id": machine_id,
                 "path": path,
                 "rows": rows,
                 "cache": cache,
+                "tsc_mhz": tsc_mhz,
             }
         )
 
@@ -465,6 +590,7 @@ def main() -> None:
             item["cache"],
             args.n_boot,
             args.seed,
+            tsc_mhz=item["tsc_mhz"],
         )
         blocks.extend(machine_blocks)
         print(f"CSV: {item['path']}")

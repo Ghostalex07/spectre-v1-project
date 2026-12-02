@@ -20,7 +20,13 @@ from common import (
     median,
     read_rows,
 )
-from plot_e1_hierarchy import _env_for, build_plateaus, load_hierarchy, parse_cache_env
+from plot_e1_hierarchy import (
+    _env_for,
+    build_plateaus,
+    load_hierarchy,
+    load_tsc_mhz,
+    parse_cache_env,
+)
 from plot_e3_sweep import load_sweep, overhead_table
 from session_quality import validity_table
 
@@ -86,7 +92,11 @@ def machine_ids(data_dir: Path = DATA_DIR) -> list[str]:
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fields = list(rows[0]) if rows else []
+    fields: list[str] = []
+    for row in rows:
+        for key in row:
+            if key not in fields:
+                fields.append(key)
     with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
@@ -124,9 +134,10 @@ def collect_plateaus(
         env_path = _env_for(machine_id, data_dir, session_id)
         cache = parse_cache_env(env_path) if env_path else {}
         frequency = env_frequency_mhz(env_path)
+        tsc_mhz = load_tsc_mhz(machine_id, data_dir, session_id)
         rows = load_hierarchy(path)
         for plateau in build_plateaus(
-            machine_id, rows, cache, n_boot=2_000, seed=12345
+            machine_id, rows, cache, n_boot=2_000, seed=12345, tsc_mhz=tsc_mhz
         ):
             item = dict(plateau)
             item["machine_id"] = machine_id
