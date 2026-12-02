@@ -87,9 +87,17 @@ L1D_ASSUMED_CORE_CYCLES = 4.0
 
 
 def load_tsc_mhz(session_dir: Path, machine_id: str) -> float:
-    """Mediana de las estimaciones de frecuencia TSC, si existen."""
-    path = session_dir / f"tsc_freq_{machine_id}.csv"
-    if not path.is_file():
+    """Mediana de la frecuencia TSC, en la sesión o en la raíz de la máquina.
+
+    Las medidas de `run_tsc_freq.sh` sin `SESSION_ID` se guardan en
+    `data/<machine_id>/`; las de una campaña con sesión, en
+    `data/<machine_id>/<session_id>/`. Se aceptan ambas.
+    """
+    candidates = [session_dir / f"tsc_freq_{machine_id}.csv"]
+    if session_dir.name != machine_id:
+        candidates.append(session_dir.parent / f"tsc_freq_{machine_id}.csv")
+    path = next((candidate for candidate in candidates if candidate.is_file()), None)
+    if path is None:
         return float("nan")
     values = [to_float(row.get("tsc_mhz")) for row in read_rows(path)]
     values = [value for value in values if not math.isnan(value)]

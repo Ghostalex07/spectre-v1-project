@@ -140,13 +140,15 @@ Los ciclos de TSC no son directamente comparables entre máquinas: cada TSC
 avanza a su propia frecuencia fija, distinta de la frecuencia instantánea del
 núcleo. `src/tsc_freq.c` estima la frecuencia TSC sin privilegios con `rdtsc` y
 `CLOCK_MONOTONIC_RAW`; `scripts/run_tsc_freq.sh` la guarda en
-`data/<machine_id>/<session_id>/tsc_freq_<machine_id>.csv`.
+`data/<machine_id>/tsc_freq_<machine_id>.csv` o, si se ejecuta con
+`SESSION_ID`, en `data/<machine_id>/<session_id>/tsc_freq_<machine_id>.csv`.
 
 La comparativa de E1 añade:
 
 - `tsc_status`: `medida` si hay `tsc_freq_<machine_id>.csv`, o
   `PENDIENTE: medir frecuencia TSC`;
-- `tsc_mhz`: mediana de las estimaciones de esa sesión;
+- `tsc_mhz`: mediana de las estimaciones de esa sesión o de la raíz de la
+  máquina;
 - `hit_ns` y `miss_ns`: `ciclos TSC / tsc_mhz * 1000`;
 - `hit_core_cycles` y `miss_core_cycles`: estimación aproximada usando la meseta
   de L1d como referencia de 4 ciclos de núcleo.

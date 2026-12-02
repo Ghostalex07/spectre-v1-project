@@ -340,6 +340,28 @@ class CompareMachinesTest(unittest.TestCase):
         self.assertAlmostEqual(summary["lfence"]["median"], 50.0)
         self.assertEqual(summary["lfence"]["n"], 2)
 
+    def test_tsc_freq_from_machine_root_is_used_by_session(self):
+        machine = "machine_d"
+        session = self.data / machine / "session_a"
+        session.mkdir(parents=True)
+        write_csv(
+            session / f"e1_{machine}.csv",
+            E1_HEADER,
+            [
+                row(machine, mode="hit", sample=0, cycles=20),
+                row(machine, mode="miss", sample=0, cycles=100),
+            ],
+        )
+        write_csv(
+            self.data / machine / f"tsc_freq_{machine}.csv",
+            ["machine_id", "tsc_mhz"],
+            [{"machine_id": machine, "tsc_mhz": "2000"}],
+        )
+
+        summary = cm.summarize_machine(self.data, machine)
+        self.assertAlmostEqual(summary["e1"]["tsc_mhz"], 2000.0)
+        self.assertAlmostEqual(summary["e1"]["hit_ns"], 10.0)
+
     def test_main_comparison_has_no_e2_or_e3_columns_by_default(self):
         summary = cm.summarize_machine(self.data, "machine_a")
         row = cm.comparison_row(summary)

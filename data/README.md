@@ -158,7 +158,8 @@ machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,repetition,inter
 - `tsc_mhz`: `tsc_delta * 1000 / wall_ns`; es una estimación, no una medida
   privilegiada del MSR.
 - Se mide con `scripts/run_tsc_freq.sh` durante `collect_env`/`run_all` de las
-  sesiones nuevas.
+  sesiones nuevas. Sin `SESSION_ID` se guarda en `data/<machine_id>/`; con
+  `SESSION_ID`, en `data/<machine_id>/<session_id>/`.
 
 ### E2 — validación opcional de hardware
 
