@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from pathlib import Path
 
 from common import (
+    DATA_DIR,
     FIGURES_DIR,
     find_data_file,
     median,
@@ -23,6 +25,12 @@ MACHINES = ("ryzen5pro5675u", "ryzen5pro4650g")
 def load_machine(machine_id: str) -> tuple[dict[int, list[float]], float]:
     hierarchy = find_data_file(machine_id, f"e1_hierarchy_{machine_id}.csv")
     tsc_path = find_data_file(machine_id, f"tsc_freq_{machine_id}.csv")
+    if tsc_path is None:
+        # La sesión canónica puede no contener el TSC: run_tsc_freq lo guarda
+        # en la raíz de la máquina cuando se ejecuta sin SESSION_ID.
+        root_tsc = Path(DATA_DIR) / machine_id / f"tsc_freq_{machine_id}.csv"
+        if root_tsc.is_file():
+            tsc_path = root_tsc
     if hierarchy is None or tsc_path is None:
         return {}, float("nan")
     tsc_values = [to_float(row.get("tsc_mhz")) for row in read_rows(tsc_path)]

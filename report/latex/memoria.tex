@@ -6,6 +6,7 @@
 \usepackage[provide=*,spanish]{babel}
 \addto\captionsspanish{\renewcommand{\tablename}{Tabla}}
 \renewcommand{\tablename}{Tabla}
+\usepackage{array}
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{url}
@@ -17,6 +18,8 @@
 
 \begin{document}
 \setlength{\emergencystretch}{2em}
+\raggedbottom
+\addto\captionsspanish{\renewcommand{\abstractname}{Resumen.}}
 
 \title{Spectre V1: ejecución especulativa, predicción de saltos y canales laterales en caché}
 \titlerunning{Spectre V1: ejecución especulativa y caché}
@@ -55,12 +58,13 @@ Los objetivos son describir los mecanismos implicados; caracterizar la jerarquí
 
 La propuesta inicial se mantuvo en su marco general, pero la experimentación se reorientó para responder a la observación del profesor de centrarse en la caché y en el impacto de las mitigaciones sobre el rendimiento, dejando el mecanismo de explotación en el análisis documental y la simulación conceptual.
 
-\begin{center}
-\small
-\refstepcounter{table}
+\begin{table}[!ht]
+\centering
+\caption{Adaptación de la propuesta inicial.}
 \label{tab:adaptacion}
+\small
 \setlength{\tabcolsep}{2pt}
-\begin{tabular}{p{4.0cm}p{3.3cm}p{4.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{4.4cm}}
 \hline
 Elemento & Decisión & Motivo \\
 \hline
@@ -75,10 +79,7 @@ Plan alternativo & Si el coste cae en el ruido, se documenta & Ausencia de difer
 Entorno & Dos AMD nativas, Linux, sin VM & Mínimo de dos microarquitecturas \\
 \hline
 \end{tabular}
-
-\smallskip
-\textbf{Tabla \thetable.} Adaptación de la propuesta inicial.
-\end{center}
+\end{table}
 
 \section{Fundamentos}
 \label{sec:fundamentos}
@@ -118,7 +119,11 @@ $\downarrow$\\
 $\downarrow$\\
 \fbox{\parbox{0.74\linewidth}{\centering Llamada con $x$ fuera de rango}}\\
 $\downarrow$\\
-\fbox{\parbox{0.74\linewidth}{\centering \textbf{Transitorio}: lectura de \texttt{array1[x]} y carga de \texttt{array2[secreto}$\cdot$\texttt{512]} en caché}}\\
+\fbox{\fbox{\begin{tabular}{p{6.0cm}p{2.5cm}}
+\textbf{Transitorio}: lectura de \texttt{array1[x]} y carga de \texttt{array2[secreto}$\cdot$\texttt{512]} en caché &
+\footnotesize \textbf{LFENCE:} la carga no se ejecuta hasta resolver el salto. \\
+ & \footnotesize \textbf{máscara:} el índice queda acotado aunque se especule.
+\end{tabular}}}\\
 $\downarrow$\\
 \fbox{\parbox{0.74\linewidth}{\centering Resolución del salto y \emph{squash}: se restaura el estado arquitectónico}}\\
 $\downarrow$\\
@@ -252,8 +257,8 @@ La Tabla~\ref{tab:e3} reproduce una selección de E3 para $W=0,8,64$, predictibi
 \centering
 \caption{Sobrecoste de E3 para $W=0,8,64$ y \texttt{inrange}. IC95 entre corchetes.}
 \label{tab:e3}
-\scriptsize
-\setlength{\tabcolsep}{2.2pt}
+\small
+\setlength{\tabcolsep}{1.6pt}
 \begin{tabular}{rrlrr}
 \hline
 $W$ & Array & Máquina & \lfence{} & Máscara \\
