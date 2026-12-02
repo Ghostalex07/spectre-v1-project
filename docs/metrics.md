@@ -89,7 +89,7 @@ meseta memoria   = tamaños >= 2·L3  (o el mayor medido si no hay L3)
 El límite de 6 MiB en L3 evita que la ventana del 5675U (16 MiB) llegue a
 12 MiB y arrastre fallos de TLB con páginas de 4 KiB. En el 4650G la L3 por CCX
 es de 4 MiB y la ventana sigue siendo 1–3 MiB. El tamaño exacto del TLB no se
-afirma sin fuente: `PENDIENTE: referencia`.
+afirma sin fuente: `PENDIENTE: referencia` (ver `docs/bibliografia.md`, «Afirmaciones sin fuente primaria»).
 
 El rango 25 %–75 % evita los extremos: por debajo del 25 % caben efectos de
 línea y del propio temporizador; por encima del 75 % empiezan las colisiones de

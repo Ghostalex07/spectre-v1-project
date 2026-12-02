@@ -27,7 +27,7 @@ la incertidumbre del supuesto y de la frecuencia TSC.
 La ventana antigua usaba hasta el 75 % de la L3 (12 MiB en el 5675U)
 y podía incluir fallos de TLB. La nueva limita la L3 a
 `min(0.75 · L3 visible, 6 MiB)`. La referencia de TLB es una
-estimación: `PENDIENTE: referencia`.
+estimación: `PENDIENTE: referencia` (ver `docs/bibliografia.md`, «Afirmaciones sin fuente primaria»).
 
 | machine_id | rango antiguo | ciclos antiguos | rango nuevo | ciclos nuevos |
 |---|---|---:|---|---:|
