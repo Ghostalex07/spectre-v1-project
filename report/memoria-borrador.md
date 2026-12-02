@@ -2,7 +2,7 @@
 
 **Borrador de memoria final — `[REVISAR]`**
 
-**Integrantes:** `[COMPLETAR]`
+**Integrantes:** Alejandro Blanco, Alejandro Gonzalo y Daniel del Molino
 
 **Asignatura:** Arquitectura Avanzada
 
@@ -315,7 +315,7 @@ Todo el trabajo se realizó en equipos propios, en un entorno controlado, sin at
 
 ## Lista de comprobación
 
-- [ ] Completar integrantes y datos de portada.
+- [x] Completar integrantes y datos de portada.
 - [ ] Revisar cifras contra `data/derived/` y `report/`.
 - [ ] Revisar citas y numeración de bibliografía.
 - [ ] Revisar las marcas `[REVISAR]` y `[COMPLETAR]`.
