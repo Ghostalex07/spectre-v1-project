@@ -87,10 +87,10 @@ meseta memoria   = tamaños >= 2·L3  (o el mayor medido si no hay L3)
 ```
 
 El límite de 6 MiB en L3 evita que la ventana del 5675U (16 MiB) llegue a
-12 MiB y arrastre fallos de TLB con páginas de 4 KiB. En Zen 3, la guía de
-EPYC 7003 da 2048 entradas de L2 DTLB para 4 KiB [8] §2.7.2, es decir, 8 MiB;
-eso respalda el límite de 6 MiB. En el 4650G la L3 por CCX es de 4 MiB y la
-ventana sigue siendo 1–3 MiB; para Zen 2 el TLB sigue pendiente de la guía [7].
+12 MiB y arrastre fallos de TLB con páginas de 4 KiB. Las guías de AMD
+documentan 2048 entradas de L2 DTLB para 4 KiB en Zen 3 [8] §2.7.2 y en
+Zen 2 [7] §2.7.2, es decir, 8 MiB en ambas; eso respalda el límite de 6 MiB.
+En el 4650G la L3 por CCX es de 4 MiB y la ventana sigue siendo 1–3 MiB.
 
 El rango 25 %–75 % evita los extremos: por debajo del 25 % caben efectos de
 línea y del propio temporizador; por encima del 75 % empiezan las colisiones de

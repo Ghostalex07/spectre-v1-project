@@ -21,8 +21,14 @@ URL: <https://www.usenix.org/node/184416>. **VERIFICADA**. Respalda la técnica
 de medida basada en `clflush` y recarga.
 
 [3] Linux Kernel Documentation, “Spectre Side Channels”.
-URL: <https://docs.kernel.org/admin-guide/hw-vuln/spectre.html>.
-**NO VERIFICADA: comprobar manualmente**. No se abrió la fuente en esta sesión.
+URL: <https://docs.kernel.org/6.16/admin-guide/hw-vuln/spectre.html>.
+**VERIFICADA**. Respalda los valores posibles de
+`/sys/devices/system/cpu/vulnerabilities/spectre_v1`, incluido
+«Mitigation: usercopy/swapgs barriers and __user pointer sanitization», que es
+el de ambas máquinas. Para V1, el kernel aplica protecciones caso a caso:
+acotado de índices con macros `nospec` en código auditado y barreras `LFENCE`
+en `copy_from_user` y en la entrada por `swapgs`. El propio documento advierte
+que estas protecciones no garantizan cubrir todos los vectores de V1.
 
 [4] Linux Kernel Documentation, “Speculation”.
 URL: <https://docs.kernel.org/staging/speculation.html>.
@@ -41,16 +47,15 @@ URL: <https://intel.com/content/www/us/en/develop/articles/software-security-gui
 **VERIFICADA**. Respalda `LFENCE` como barrera entre la comprobación y el acceso
 y el recorte del índice con AND/SBB.
 
-[6b] Intel, “Analysis of Speculative Execution Side Channels”, white paper.
-URL: <https://www.intel.com/content/dam/www/public/us/en/documents/white-papers/analysis-of-speculative-execution-side-channels-white-paper.pdf>.
-**NO VERIFICADA: comprobar manualmente**. Se conserva como contexto, no como
-fuente de una afirmación concreta.
-
 [7] Advanced Micro Devices, “Software Optimization Guide for AMD Family 17h
-Models 30h and Greater Processors”, publicación 56305.
-**VERIFICADA** (existencia). El contenido sobre latencias y organización de
-caché queda **NO VERIFICADO: comprobar manualmente**; no se usa como valor
-numérico definitivo.
+Models 30h and Greater Processors”, publicación 56305, revisión 3.00, agosto
+de 2019.
+URL: <https://kib.kiev.ua/x86docs/AMD/Optimization/56305_3.00_Software%20Optimization%20Guide%20for%20AMD%20Family%2017h%20Models%2030h%20and%20Greater%20Processors.pdf>.
+**VERIFICADA**. §2.6.2 y §2.12: L1d de 4 ciclos para enteros con
+direccionamiento simple y 5 para direccionamiento complejo. §2.6.3: L2 no menos
+de 12 ciclos. §2.6.4: L3 con una media de 39 ciclos, compartida por 4 núcleos
+de un complejo de CPU, de 4 o 16 MiB según el SoC. §2.7.2: L2 DTLB de 2048
+entradas.
 
 [8] Advanced Micro Devices, “Software Optimization Guide for AMD EPYC 7003
 Processors”, publicación 56665, revisión 3.00, noviembre de 2020. El catálogo
@@ -62,24 +67,19 @@ de 12 ciclos. §2.6.4: L3 con una media de 46 ciclos, compartida por los ocho
 núcleos de un CCX. §2.7.2: L2 DTLB de 2048 entradas para páginas de 4 KiB y
 2 MiB.
 
-[9] Advanced Micro Devices, “AMD64 Architecture Programmer’s Manual, Volume 2:
-System Programming”, publicación 24593, revisión 3.46, 2026.
-URL: <https://docs.amd.com/v/u/en-US/24593_3.46_APM_Vol2>.
-**NO VERIFICADA: comprobar manualmente**. No se abrió la fuente en esta sesión.
-
-[10] P. Kocher, “Spectre Mitigations in Microsoft’s C/C++ Compiler”, 2018.
+[9] P. Kocher, “Spectre Mitigations in Microsoft’s C/C++ Compiler”, 2018.
 URL: <https://www.paulkocher.com/doc/MicrosoftCompilerSpectreMitigation.html>.
 Copia local: `references/spectre.txt`. **VERIFICADA**. Líneas 13–17: uso de
 `LFENCE`; líneas 19–28: coste del 59,4 % en SHA-256 y fragilidad de la
 instrumentación selectiva.
 
-[11] P0928R1, “Mitigating Spectre v1 Attacks in C++”, 2020.
+[10] P0928R1, “Mitigating Spectre v1 Attacks in C++”, 2020.
 URL: <https://wg21.link/p0928r1>. Copia local: `references/p0928r1.pdf`.
 **VERIFICADA**. Secciones *Mitigation via an attribute* y *Alternative
 solution: fine-grained SLH*. Respalda las alternativas de mitigación en C++,
 incluido el enmascarado/SLH.
 
-[12] Y. Zhu, W. Huang y Y. Xiong, “Place Protections at the Right Place:
+[11] Y. Zhu, W. Huang y Y. Xiong, “Place Protections at the Right Place:
 Targeted Hardening for Cryptographic Code against Spectre v1”, *USENIX
 Security*, 2025.
 URL: <https://www.usenix.org/conference/usenixsecurity25/presentation/zhu-yiming>.
@@ -87,7 +87,7 @@ Copia local: `references/usenixsecurity25-zhu-yiming.pdf`. **VERIFICADA**.
 Secciones §1, §4.1, §6 y §7. Respalda la idea de que la protección debe
 colocarse donde el dato no confiable influye en el índice.
 
-[13] Linux kernel, “x86/cpu/AMD: Make LFENCE a serializing instruction”,
+[12] Linux kernel, “x86/cpu/AMD: Make LFENCE a serializing instruction”,
 parche de Tom Lendacky, enero de 2018, commit
 `e4d0e84e490790798691aaa0f2e598637f1867ec`.
 URL: <https://lkml.iu.edu/hypermail/linux/kernel/1801.1/01016.html>.
@@ -101,7 +101,8 @@ de `arch/x86/kernel/cpu/amd.c`. En el parche original el bit se llamaba
 - **Tamaño exacto del TLB de cada CPU.** En Zen 3, la guía de EPYC 7003 indica
   un L2 DTLB de 2048 entradas para páginas de 4 KiB y 2 MiB [8] §2.7.2; con
   páginas de 4 KiB cubre 8 MiB, lo que respalda el límite de 6 MiB para la
-  ventana de L3. Para Zen 2 sigue pendiente de la guía [7].
+  ventana de L3. La guía de Family 17h también documenta 2048 entradas para
+  Zen 2 [7] §2.7.2; con páginas de 4 KiB cubre asimismo 8 MiB.
 - **Resolución efectiva de ~10 ns del TSC en estas dos máquinas.** Es una
   observación experimental de este trabajo: el paso mínimo de `cycles` en E1
   calibración es 37 tics en el 4650G y 23 en el 5675U, que equivalen a 10,02 ns
