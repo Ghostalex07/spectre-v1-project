@@ -62,12 +62,13 @@ data/
   `compare_machines.csv` es la tabla comparativa principal que genera
   `analysis/compare_machines.py`. Contiene solo E1: `hit_median_low/high`,
   `miss_median_low/high`, percentiles p5/p95, `tsc_status`, `tsc_mhz`,
-  `hit_ns`, `miss_ns`, `l1d_plateau_cycles` y la estimación de ciclos de núcleo.
-  Si falta `tsc_freq_<machine_id>.csv`, `tsc_status` dice
+  `hit_ns` y `miss_ns`. Si falta `tsc_freq_<machine_id>.csv`, `tsc_status` dice
   `PENDIENTE: medir frecuencia TSC` y los valores dependientes quedan vacíos.
   E2 solo se añade con `--with-e2` y es un anexo; E3 **no** se mezcla aquí.
   La comparación E3 válida es condición a condición en
   `data/derived/e3_cross_machine.csv` y `report/e3_cross_machine.md`.
+  `e1_zen2_vs_zen3.csv` es la tabla de mesetas en ns y ciclos de núcleo
+  aproximados; `tsc_resolution.csv` guarda el paso efectivo del TSC.
 
 ## Datos de referencia incluidos
 

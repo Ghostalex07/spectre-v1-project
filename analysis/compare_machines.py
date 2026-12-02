@@ -83,9 +83,6 @@ def suggest_threshold(hit: list[float], miss: list[float]) -> int:
     return 0
 
 
-L1D_ASSUMED_CORE_CYCLES = 4.0
-
-
 def load_tsc_mhz(session_dir: Path, machine_id: str) -> float:
     """Mediana de la frecuencia TSC, en la sesión o en la raíz de la máquina.
 
@@ -101,25 +98,6 @@ def load_tsc_mhz(session_dir: Path, machine_id: str) -> float:
         return float("nan")
     values = [to_float(row.get("tsc_mhz")) for row in read_rows(path)]
     values = [value for value in values if not math.isnan(value)]
-    return median(values) if values else float("nan")
-
-
-def load_l1d_plateau(session_dir: Path, machine_id: str) -> float:
-    """Meseta de L1d (4–16 KiB) en ciclos TSC por carga.
-
-    Se usa solo para estimar la frecuencia de núcleo de forma aproximada:
-    la latencia de L1d es fija en ciclos de núcleo y, por tanto, su valor
-    en ciclos TSC escala con la relación ``f_nucleo / f_TSC``.
-    """
-    path = session_dir / f"e1_hierarchy_{machine_id}.csv"
-    if not path.is_file():
-        return float("nan")
-    values = []
-    for row in read_rows(path):
-        size = to_float(row.get("working_set_bytes"))
-        cycles = to_float(row.get("cycles_per_load"))
-        if 4096 <= size <= 16384 and not math.isnan(cycles):
-            values.append(cycles)
     return median(values) if values else float("nan")
 
 
@@ -141,14 +119,8 @@ def load_e1(directory: Path, machine_id: str, path: Path | None = None) -> dict:
     miss_median = median(miss)
     session_dir = Path(path).parent
     tsc_mhz = load_tsc_mhz(session_dir, machine_id)
-    l1d_plateau = load_l1d_plateau(session_dir, machine_id)
     hit_ns = hit_median / tsc_mhz * 1000.0 if tsc_mhz > 0 else float("nan")
     miss_ns = miss_median / tsc_mhz * 1000.0 if tsc_mhz > 0 else float("nan")
-    core_ratio = (
-        l1d_plateau / L1D_ASSUMED_CORE_CYCLES if l1d_plateau > 0 else float("nan")
-    )
-    hit_core = hit_median / core_ratio if core_ratio > 0 else float("nan")
-    miss_core = miss_median / core_ratio if core_ratio > 0 else float("nan")
     return {
         "path": str(path),
         "cpu": first.get("cpu", machine_id),
@@ -175,9 +147,6 @@ def load_e1(directory: Path, machine_id: str, path: Path | None = None) -> dict:
         "tsc_mhz": tsc_mhz,
         "hit_ns": hit_ns,
         "miss_ns": miss_ns,
-        "l1d_plateau_cycles": l1d_plateau,
-        "hit_core_cycles": hit_core,
-        "miss_core_cycles": miss_core,
     }
 
 
@@ -382,9 +351,6 @@ def comparison_row(summary: dict, with_e2: bool = False) -> dict[str, str]:
         "tsc_mhz": _num(e1["tsc_mhz"]),
         "hit_ns": _num(e1["hit_ns"]),
         "miss_ns": _num(e1["miss_ns"]),
-        "l1d_plateau_cycles": _num(e1["l1d_plateau_cycles"]),
-        "hit_core_cycles": _num(e1["hit_core_cycles"]),
-        "miss_core_cycles": _num(e1["miss_core_cycles"]),
     }
     if with_e2:
         row.update(
@@ -422,10 +388,7 @@ def write_table(summaries: list[dict], path: Path, with_e2: bool = False) -> Non
 
 def print_table(summaries: list[dict], with_e2: bool = False) -> None:
     """Tabla principal de E1; E3 se consulta en `e3_cross_machine.csv`."""
-    header = (
-        f"{'machine_id':24} {'CPU':32} {'E1_T':>5} "
-        f"{'hit_ns':>9} {'miss_ns':>9} {'hit_core':>9} {'miss_core':>9}"
-    )
+    header = f"{'machine_id':24} {'CPU':32} {'E1_T':>5} {'hit_ns':>9} {'miss_ns':>9}"
     if with_e2:
         header += f" {'base':>8} {'lfence':>8} {'mask':>8}"
     print(header)
@@ -443,9 +406,7 @@ def print_table(summaries: list[dict], with_e2: bool = False) -> None:
         line = (
             f"{summary['machine_id']:24} {e1['cpu'][:32]:32} "
             f"{e1['suggested_threshold']:5d} "
-            f"{latency(e1['hit_ns']):>9} {latency(e1['miss_ns']):>9} "
-            f"{latency(e1['hit_core_cycles'], 2):>9} "
-            f"{latency(e1['miss_core_cycles'], 2):>9}"
+            f"{latency(e1['hit_ns']):>9} {latency(e1['miss_ns']):>9}"
         )
         if with_e2:
             line += f" {rate('baseline'):>8} {rate('lfence'):>8} {rate('mask'):>8}"
