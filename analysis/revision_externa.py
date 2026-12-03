@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""Derivados para la revisión externa de la memoria.
+
+Calcula, a partir de los CSV existentes y sin volver a medir:
+
+  * el coste absoluto por iteración de la variante base y el tiempo añadido
+    por cada mitigación (``e3_cost_absolute.csv``);
+  * la diferencia de sobrecoste entre sesiones válidas para las condiciones
+    de la Tabla 6 de la memoria (``e3_session_variability.csv``);
+  * un resumen de las cifras nuevas citadas en el texto
+    (``revision_summary.csv``): rango completo del barrido, comparación con
+    la latencia de memoria, meseta de L3 en 1--3 MiB y semianchura relativa
+    de los IC.
+
+Todo se genera desde ``data/derived/e3_cross_machine.csv``,
+``data/derived/e3_sweep_summary.csv``, ``data/derived/e1_l3_curve.csv``,
+``data/derived/e1_hierarchy_plateaus.csv`` y ``data/derived/tsc_resolution.csv``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+
+from common import DATA_DIR, median, read_rows, to_float, to_int
+from plot_e3_sweep import OBSOLETE_MASK_SESSIONS
+from session_quality import valid_sessions
+
+DERIVED_DIR = DATA_DIR / "derived"
+TABLE6_WORK = (0, 8, 64)
+TABLE6_PRED = "inrange"
+TABLE6_ARRAYS = (4096, 67108864)
+
+
+def write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({name: row.get(name, "") for name in fieldnames})
+
+
+def tsc_by_machine() -> dict[str, float]:
+    values: dict[str, float] = {}
+    for row in read_rows(DERIVED_DIR / "tsc_resolution.csv"):
+        machine = row["machine_id"]
+        if machine not in values and row.get("tsc_mhz"):
+            values[machine] = to_float(row["tsc_mhz"])
+    return values
+
+
+def cost_absolute(rows: list[dict[str, str]], tsc: dict[str, float]) -> list[dict]:
+    table: list[dict] = []
+    for row in rows:
+        mhz = tsc[row["machine_id"]]
+        ns_per_cycle = 1000.0 / mhz  # ns = ciclos / (MHz / 1000)
+        baseline = to_float(row["baseline_cycles"])
+        variant = to_float(row["variant_cycles"])
+        table.append(
+            {
+                "machine_id": row["machine_id"],
+                "work_per_iter": row["work_per_iter"],
+                "predictability_mode": row["predictability_mode"],
+                "array_bytes": row["array_bytes"],
+                "variant": row["variant"],
+                "baseline_cycles": f"{baseline:.6f}",
+                "variant_cycles": f"{variant:.6f}",
+                "baseline_ns_per_iter": f"{baseline * ns_per_cycle:.4f}",
+                "variant_ns_per_iter": f"{variant * ns_per_cycle:.4f}",
+                "added_ns_per_iter": f"{(variant - baseline) * ns_per_cycle:.4f}",
+                "overhead_pct": f"{to_float(row['overhead_pct']):.4f}",
+                "ci_halfwidth_pp": f"{(to_float(row['ci_high']) - to_float(row['ci_low'])) / 2:.4f}",
+                "tsc_mhz": f"{mhz:.4f}",
+            }
+        )
+    return table
+
+
+def session_variability() -> list[dict]:
+    allowed = {
+        machine: valid_sessions(machine, excluded={})
+        for machine in ("ryzen5pro4650g", "ryzen5pro5675u")
+    }
+    grouped: dict[tuple, list[dict]] = {}
+    for row in read_rows(DERIVED_DIR / "e3_sweep_summary.csv"):
+        if row.get("scope") != "session":
+            continue
+        machine = row["machine_id"]
+        session = row["session_id"]
+        if session not in allowed.get(machine, set()):
+            continue
+        if row["variant"] == "mask" and session in OBSOLETE_MASK_SESSIONS:
+            continue
+        key = (
+            machine,
+            row["variant"],
+            to_int(row["work_per_iter"]),
+            row["predictability_mode"],
+            to_int(row["array_bytes"]),
+        )
+        grouped.setdefault(key, []).append(row)
+
+    table: list[dict] = []
+    for key, rows in sorted(grouped.items()):
+        machine, variant, work, pred, array_bytes = key
+        if (
+            work not in TABLE6_WORK
+            or pred != TABLE6_PRED
+            or array_bytes not in TABLE6_ARRAYS
+        ):
+            continue
+        overheads = [to_float(row["overhead_pct"]) for row in rows]
+        table.append(
+            {
+                "machine_id": machine,
+                "variant": variant,
+                "work_per_iter": work,
+                "predictability_mode": pred,
+                "array_bytes": array_bytes,
+                "n_sessions": len(rows),
+                "sessions": ", ".join(sorted(row["session_id"] for row in rows)),
+                "overhead_min_pct": f"{min(overheads):.4f}",
+                "overhead_max_pct": f"{max(overheads):.4f}",
+                "overhead_diff_pp": f"{max(overheads) - min(overheads):.4f}",
+            }
+        )
+    return table
+
+
+def l3_plateau(machine: str) -> float:
+    values = [
+        to_float(row["ns"])
+        for row in read_rows(DERIVED_DIR / "e1_l3_curve.csv")
+        if row["machine_id"] == machine and 1 <= to_float(row["working_set_mib"]) <= 3
+    ]
+    return median(values)
+
+
+def memory_latency(machine: str) -> float:
+    for row in read_rows(DERIVED_DIR / "e1_hierarchy_plateaus.csv"):
+        if row["machine_id"] == machine and row["level"] == "memoria":
+            return to_float(row["ns"])
+    raise ValueError(f"sin latencia de memoria para {machine}")
+
+
+def summary(
+    rows: list[dict[str, str]], cost: list[dict], tsc: dict[str, float]
+) -> list[dict]:
+    out: list[dict] = []
+
+    def add(
+        section: str, metric: str, machine: str, value: float, unit: str, note: str = ""
+    ) -> None:
+        out.append(
+            {
+                "section": section,
+                "metric": metric,
+                "machine_id": machine,
+                "value": f"{value:.4f}",
+                "unit": unit,
+                "note": note,
+            }
+        )
+
+    def size_label(array_bytes: int) -> str:
+        if array_bytes >= 1024 * 1024:
+            return f"{array_bytes // (1024 * 1024)} MiB"
+        return f"{array_bytes // 1024} KiB"
+
+    for machine in sorted(tsc):
+        # Rango completo del barrido (64 condiciones) por variante.
+        for variant in ("lfence", "mask"):
+            subset = [
+                row
+                for row in rows
+                if row["machine_id"] == machine and row["variant"] == variant
+            ]
+            low = min(subset, key=lambda row: to_float(row["overhead_pct"]))
+            high = max(subset, key=lambda row: to_float(row["overhead_pct"]))
+            note_high = (
+                f"W={high['work_per_iter']}, {high['predictability_mode']}, "
+                f"{size_label(to_int(high['array_bytes']))}"
+            )
+            note_low = (
+                f"W={low['work_per_iter']}, {low['predictability_mode']}, "
+                f"{size_label(to_int(low['array_bytes']))}"
+            )
+            add(
+                "B11",
+                f"{variant}_overhead_min",
+                machine,
+                to_float(low["overhead_pct"]),
+                "%",
+                note_low,
+            )
+            add(
+                "B11",
+                f"{variant}_overhead_max",
+                machine,
+                to_float(high["overhead_pct"]),
+                "%",
+                note_high,
+            )
+
+        # Coste absoluto de casos citados en 9.3.
+        for work in (0, 8):
+            for row in cost:
+                if (
+                    row["machine_id"] == machine
+                    and to_int(row["work_per_iter"]) == work
+                    and row["predictability_mode"] == "inrange"
+                    and to_int(row["array_bytes"]) == 4096
+                ):
+                    if row["variant"] == "mask":
+                        add(
+                            "B9",
+                            f"baseline_W{work}_4KiB",
+                            machine,
+                            to_float(row["baseline_ns_per_iter"]),
+                            "ns/iter",
+                            "variante base",
+                        )
+                        add(
+                            "B9",
+                            f"mask_added_W{work}_4KiB",
+                            machine,
+                            to_float(row["added_ns_per_iter"]),
+                            "ns/iter",
+                            "máscara",
+                        )
+
+        # LFENCE con W=0, inrange y 64 MiB frente a la latencia de memoria.
+        for row in rows:
+            if (
+                row["machine_id"] == machine
+                and row["variant"] == "lfence"
+                and to_int(row["work_per_iter"]) == 0
+                and row["predictability_mode"] == "inrange"
+                and to_int(row["array_bytes"]) == 67108864
+            ):
+                ns = to_float(row["variant_cycles"]) * 1000.0 / tsc[machine]
+                add(
+                    "B10",
+                    "lfence_W0_64MiB",
+                    machine,
+                    ns,
+                    "ns/iter",
+                    "LFENCE, un fallo por iteración",
+                )
+        add(
+            "B10",
+            "e1_memory_latency",
+            machine,
+            memory_latency(machine),
+            "ns",
+            "E1 jerárquico",
+        )
+
+        # Meseta de L3 en el mismo rango 1--3 MiB.
+        add(
+            "B12",
+            "l3_plateau_1_3MiB",
+            machine,
+            l3_plateau(machine),
+            "ns",
+            "mediana de la curva de L3",
+        )
+
+        # Semianchura relativa del IC de la máscara con 64 MiB.
+        relative: list[float] = []
+        for row in rows:
+            if (
+                row["machine_id"] == machine
+                and row["variant"] == "mask"
+                and to_int(row["array_bytes"]) == 67108864
+            ):
+                baseline = to_float(row["baseline_cycles"])
+                variant = to_float(row["variant_cycles"])
+                halfwidth_pp = (
+                    to_float(row["ci_high"]) - to_float(row["ci_low"])
+                ) / 2.0
+                relative.append(halfwidth_pp / 100.0 * baseline / variant * 100.0)
+        add(
+            "C16",
+            "mask_ci_relative_min_64MiB",
+            machine,
+            min(relative),
+            "%",
+            "semianchura / tiempo de la máscara",
+        )
+        add(
+            "C16",
+            "mask_ci_relative_max_64MiB",
+            machine,
+            max(relative),
+            "%",
+            "semianchura / tiempo de la máscara",
+        )
+
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", default=str(DERIVED_DIR))
+    args = parser.parse_args()
+    derived = Path(args.data_dir)
+
+    tsc = tsc_by_machine()
+    rows = read_rows(derived / "e3_cross_machine.csv")
+    cost = cost_absolute(rows, tsc)
+    write_csv(
+        derived / "e3_cost_absolute.csv",
+        [
+            "machine_id",
+            "work_per_iter",
+            "predictability_mode",
+            "array_bytes",
+            "variant",
+            "baseline_cycles",
+            "variant_cycles",
+            "baseline_ns_per_iter",
+            "variant_ns_per_iter",
+            "added_ns_per_iter",
+            "overhead_pct",
+            "ci_halfwidth_pp",
+            "tsc_mhz",
+        ],
+        cost,
+    )
+    variability = session_variability()
+    write_csv(
+        derived / "e3_session_variability.csv",
+        [
+            "machine_id",
+            "variant",
+            "work_per_iter",
+            "predictability_mode",
+            "array_bytes",
+            "n_sessions",
+            "sessions",
+            "overhead_min_pct",
+            "overhead_max_pct",
+            "overhead_diff_pp",
+        ],
+        variability,
+    )
+    write_csv(
+        derived / "revision_summary.csv",
+        ["section", "metric", "machine_id", "value", "unit", "note"],
+        summary(rows, cost, tsc),
+    )
+    print(f"escrito {derived / 'e3_cost_absolute.csv'}")
+    print(f"escrito {derived / 'e3_session_variability.csv'}")
+    print(f"escrito {derived / 'revision_summary.csv'}")
+
+
+if __name__ == "__main__":
+    main()

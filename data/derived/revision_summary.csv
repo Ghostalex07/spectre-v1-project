@@ -1,0 +1,27 @@
+section,metric,machine_id,value,unit,note
+B11,lfence_overhead_min,ryzen5pro4650g,10.7771,%,"W=32, random_p50, 64 MiB"
+B11,lfence_overhead_max,ryzen5pro4650g,648.4460,%,"W=1, inrange, 64 MiB"
+B11,mask_overhead_min,ryzen5pro4650g,-3.7685,%,"W=4, random_p50, 4 KiB"
+B11,mask_overhead_max,ryzen5pro4650g,14.8341,%,"W=2, inrange, 64 MiB"
+B9,baseline_W0_4KiB,ryzen5pro4650g,1.8836,ns/iter,variante base
+B9,mask_added_W0_4KiB,ryzen5pro4650g,0.0014,ns/iter,máscara
+B9,baseline_W8_4KiB,ryzen5pro4650g,3.9028,ns/iter,variante base
+B9,mask_added_W8_4KiB,ryzen5pro4650g,0.3913,ns/iter,máscara
+B10,lfence_W0_64MiB,ryzen5pro4650g,128.5215,ns/iter,"LFENCE, un fallo por iteración"
+B10,e1_memory_latency,ryzen5pro4650g,125.3790,ns,E1 jerárquico
+B12,l3_plateau_1_3MiB,ryzen5pro4650g,9.6795,ns,mediana de la curva de L3
+C16,mask_ci_relative_min_64MiB,ryzen5pro4650g,0.1081,%,semianchura / tiempo de la máscara
+C16,mask_ci_relative_max_64MiB,ryzen5pro4650g,1.0196,%,semianchura / tiempo de la máscara
+B11,lfence_overhead_min,ryzen5pro5675u,8.3327,%,"W=64, random_p50, 64 MiB"
+B11,lfence_overhead_max,ryzen5pro5675u,485.7130,%,"W=1, inrange, 64 MiB"
+B11,mask_overhead_min,ryzen5pro5675u,-3.0440,%,"W=64, random_p50, 64 MiB"
+B11,mask_overhead_max,ryzen5pro5675u,22.4267,%,"W=8, inrange, 4 KiB"
+B9,baseline_W0_4KiB,ryzen5pro5675u,1.7377,ns/iter,variante base
+B9,mask_added_W0_4KiB,ryzen5pro5675u,0.1284,ns/iter,máscara
+B9,baseline_W8_4KiB,ryzen5pro5675u,4.0274,ns/iter,variante base
+B9,mask_added_W8_4KiB,ryzen5pro5675u,0.9032,ns/iter,máscara
+B10,lfence_W0_64MiB,ryzen5pro5675u,60.2544,ns/iter,"LFENCE, un fallo por iteración"
+B10,e1_memory_latency,ryzen5pro5675u,119.6799,ns,E1 jerárquico
+B12,l3_plateau_1_3MiB,ryzen5pro5675u,11.1769,ns,mediana de la curva de L3
+C16,mask_ci_relative_min_64MiB,ryzen5pro5675u,1.1919,%,semianchura / tiempo de la máscara
+C16,mask_ci_relative_max_64MiB,ryzen5pro5675u,10.7594,%,semianchura / tiempo de la máscara
