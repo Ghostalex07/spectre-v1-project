@@ -131,10 +131,12 @@ def plot_conditions(table: list[dict], out_dir: Path) -> None:
         "ryzen5pro5675u": "#4c78a8",
         "ryzen5pro4650g": "#f58518",
     }
+    # Tamaño cercano al de impresión (\linewidth en la memoria) para que las
+    # fuentes no se reduzcan al incluir la figura en el PDF.
     fig, axes = plt.subplots(
         len(arrays),
         len(variants),
-        figsize=(10.5, 3.2 * len(arrays)),
+        figsize=(5.0, 2.4 * len(arrays)),
         squeeze=False,
         sharex=True,
     )
@@ -169,15 +171,19 @@ def plot_conditions(table: list[dict], out_dir: Path) -> None:
                     label=machine_label(machine),
                     color=colors.get(machine),
                 )
-            ax.set_title(f"{variant_label(variant)} · {bytes_label(array)}")
-            ax.set_xlabel("W (trabajo dependiente)")
-            ax.set_ylabel("sobrecoste frente a la variante base (%)")
+            ax.set_title(f"{variant_label(variant)} · {bytes_label(array)}", fontsize=8)
+            ax.set_xlabel("W (trabajo dependiente)", fontsize=7.5)
+            ax.set_ylabel("sobrecoste frente a la variante base (%)", fontsize=7.5)
+            ax.tick_params(axis="both", labelsize=7)
             ax.grid(alpha=0.25)
-            ax.legend(fontsize=7)
-    fig.suptitle("E3 entre máquinas — W, mitigación y tamaño de array (inrange)")
+            ax.legend(fontsize=6.8)
+    fig.suptitle(
+        "E3 entre máquinas — W, mitigación y tamaño de array (inrange)",
+        fontsize=8.5,
+    )
     fig.tight_layout()
     out = out_dir / "compare_e3_conditions.png"
-    fig.savefig(out, dpi=160)
+    fig.savefig(out, dpi=300)
     plt.close(fig)
     print(f"figura: {out}")
 

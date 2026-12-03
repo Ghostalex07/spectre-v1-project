@@ -9,8 +9,9 @@ Calcula, a partir de los CSV existentes y sin volver a medir:
     de la Tabla 6 de la memoria (``e3_session_variability.csv``);
   * un resumen de las cifras nuevas citadas en el texto
     (``revision_summary.csv``): rango completo del barrido, comparación con
-    la latencia de memoria, meseta de L3 en 1--3 MiB y semianchura relativa
-    de los IC.
+    la latencia de memoria, meseta de L3 en 1--3 MiB (con su conversión a
+    ciclos de núcleo y la comparación entre máquinas), coste de la máscara
+    en ciclos de núcleo y semianchura relativa de los IC.
 
 Todo se genera desde ``data/derived/e3_cross_machine.csv``,
 ``data/derived/e3_sweep_summary.csv``, ``data/derived/e1_l3_curve.csv``,
@@ -138,6 +139,25 @@ def l3_plateau(machine: str) -> float:
     return median(values)
 
 
+def canonical_session(machine: str) -> str:
+    for row in read_rows(DERIVED_DIR / "e1_l3_curve.csv"):
+        if row["machine_id"] == machine:
+            return row["session_id"]
+    raise ValueError(f"sin sesión canónica para {machine}")
+
+
+def core_freq_ghz(machine: str) -> float:
+    session = canonical_session(machine)
+    for row in read_rows(DERIVED_DIR / "e1_plateaus.csv"):
+        if (
+            row["machine_id"] == machine
+            and row["session_id"] == session
+            and row["level"] == "L3"
+        ):
+            return to_float(row["core_freq_ghz"])
+    raise ValueError(f"sin frecuencia implícita para {machine}")
+
+
 def memory_latency(machine: str) -> float:
     for row in read_rows(DERIVED_DIR / "e1_hierarchy_plateaus.csv"):
         if row["machine_id"] == machine and row["level"] == "memoria":
@@ -169,7 +189,11 @@ def summary(
             return f"{array_bytes // (1024 * 1024)} MiB"
         return f"{array_bytes // 1024} KiB"
 
-    for machine in sorted(tsc):
+    machines = sorted(tsc)
+    plateaus = {machine: l3_plateau(machine) for machine in machines}
+    core_freq = {machine: core_freq_ghz(machine) for machine in machines}
+
+    for machine in machines:
         # Rango completo del barrido (64 condiciones) por variante.
         for variant in ("lfence", "mask"):
             subset = [
@@ -230,6 +254,14 @@ def summary(
                             "ns/iter",
                             "máscara",
                         )
+                        add(
+                            "B9",
+                            f"mask_added_cycles_W{work}_4KiB",
+                            machine,
+                            to_float(row["added_ns_per_iter"]) * core_freq[machine],
+                            "ciclos de núcleo",
+                            "frecuencia implícita de E1",
+                        )
 
         # LFENCE con W=0, inrange y 64 MiB frente a la latencia de memoria.
         for row in rows:
@@ -263,9 +295,17 @@ def summary(
             "B12",
             "l3_plateau_1_3MiB",
             machine,
-            l3_plateau(machine),
+            plateaus[machine],
             "ns",
             "mediana de la curva de L3",
+        )
+        add(
+            "B12",
+            "l3_cycles_1_3MiB",
+            machine,
+            plateaus[machine] * core_freq[machine],
+            "ciclos de núcleo",
+            "frecuencia implícita de E1",
         )
 
         # Semianchura relativa del IC de la máscara con 64 MiB.
@@ -297,6 +337,18 @@ def summary(
             max(relative),
             "%",
             "semianchura / tiempo de la máscara",
+        )
+
+    # Comparación principal: misma ventana de 1--3 MiB en ambas máquinas.
+    if "ryzen5pro5675u" in plateaus and "ryzen5pro4650g" in plateaus:
+        ratio = plateaus["ryzen5pro5675u"] / plateaus["ryzen5pro4650g"] - 1.0
+        add(
+            "B12",
+            "l3_ratio_5675u_vs_4650g_1_3MiB",
+            "ryzen5pro5675u",
+            ratio * 100.0,
+            "%",
+            "mismo rango 1--3 MiB",
         )
 
     return out

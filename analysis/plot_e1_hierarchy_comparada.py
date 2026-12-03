@@ -47,7 +47,8 @@ def load_machine(machine_id: str) -> tuple[dict[int, list[float]], float]:
 
 def main() -> None:
     plt = require_matplotlib()
-    fig, ax = plt.subplots(figsize=(7.4, 4.4))
+    # Tamaño cercano al de impresión (0.82\linewidth en la memoria).
+    fig, ax = plt.subplots(figsize=(3.95, 3.0))
     colors = {"ryzen5pro5675u": "#4c78a8", "ryzen5pro4650g": "#f58518"}
     labels = {"ryzen5pro5675u": "Zen 3 (5675U)", "ryzen5pro4650g": "Zen 2 (4650G)"}
     for machine_id in MACHINES:
@@ -77,7 +78,7 @@ def main() -> None:
         rotation=90,
         va="top",
         ha="right",
-        fontsize=7,
+        fontsize=6.5,
         transform=ax.get_xaxis_transform(),
     )
     ax.text(
@@ -87,19 +88,20 @@ def main() -> None:
         rotation=90,
         va="top",
         ha="right",
-        fontsize=7,
+        fontsize=6.5,
         transform=ax.get_xaxis_transform(),
     )
     ax.set_xscale("log", base=2)
     ax.set_yscale("log")
-    ax.set_xlabel("tamaño del working set (MiB)")
-    ax.set_ylabel("latencia por carga (ns)")
-    ax.set_title("E1 jerárquico: latencia en ns, mediana y banda p5--p95")
+    ax.set_xlabel("tamaño del working set (MiB)", fontsize=8)
+    ax.set_ylabel("latencia por carga (ns)", fontsize=8)
+    ax.set_title("E1 jerárquico: latencia en ns, mediana y banda p5--p95", fontsize=8.5)
+    ax.tick_params(axis="both", labelsize=7)
     ax.grid(alpha=0.22)
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=7)
     fig.tight_layout()
     out = FIGURES_DIR / "e1_hierarchy_ns_comparada.png"
-    fig.savefig(out, dpi=170)
+    fig.savefig(out, dpi=300)
     print(f"figura: {out}")
 
 

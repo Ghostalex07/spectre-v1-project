@@ -35,7 +35,9 @@ def load_machine(machine_id: str) -> tuple[list[float], list[float], int]:
 
 def main() -> None:
     plt = require_matplotlib()
-    fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.6), sharey=True)
+    # Tamaño cercano al de impresión (0.82\linewidth en la memoria) para que
+    # las fuentes no se reduzcan al incluir la figura en el PDF.
+    fig, axes = plt.subplots(1, 2, figsize=(3.95, 2.7), sharey=True)
     for ax, machine_id in zip(axes, MACHINES):
         hit, miss, threshold = load_machine(machine_id)
         xmax = percentile(miss, 99.5)
@@ -45,13 +47,14 @@ def main() -> None:
         ax.axvline(threshold, color="black", linestyle="--", linewidth=1)
         ax.set_yscale("log")
         ax.set_xlim(0, xmax)
-        ax.set_title(machine_label(machine_id))
-        ax.set_xlabel("ciclos TSC")
+        ax.set_title(machine_label(machine_id), fontsize=8, pad=3)
+        ax.set_xlabel("ciclos TSC", fontsize=8)
+        ax.tick_params(axis="both", labelsize=7)
         ax.grid(alpha=0.2)
-        ax.legend(fontsize=7)
+        ax.legend(fontsize=6.8, loc="upper right", framealpha=0.9)
         ax.text(
             0.98,
-            0.95,
+            0.72,
             f"umbral={threshold}\nhit={fmt_num(median(hit), 1)} "
             f"[{fmt_num(p5(hit), 1)}, {fmt_num(p95(hit), 1)}]\n"
             f"miss={fmt_num(median(miss), 1)} "
@@ -59,13 +62,16 @@ def main() -> None:
             transform=ax.transAxes,
             ha="right",
             va="top",
-            fontsize=6.5,
+            fontsize=6.2,
+            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8},
         )
-    axes[0].set_ylabel("muestras (escala log)")
-    fig.suptitle("E1 calibración: separación hit/miss en las dos máquinas")
+    axes[0].set_ylabel("muestras (escala log)", fontsize=8)
+    fig.suptitle(
+        "E1 calibración: separación hit/miss en las dos máquinas", fontsize=8.5
+    )
     fig.tight_layout()
     out = FIGURES_DIR / "e1_calibracion_comparada.png"
-    fig.savefig(out, dpi=170)
+    fig.savefig(out, dpi=300)
     print(f"figura: {out}")
 
 
