@@ -23,6 +23,7 @@ from common import (
 from plot_e1_hierarchy import (
     _env_for,
     build_plateaus,
+    load_core_freq_ghz,
     load_hierarchy,
     load_tsc_mhz,
     parse_cache_env,
@@ -135,9 +136,16 @@ def collect_plateaus(
         cache = parse_cache_env(env_path) if env_path else {}
         frequency = env_frequency_mhz(env_path)
         tsc_mhz = load_tsc_mhz(machine_id, data_dir, session_id)
+        core_freq_ghz = load_core_freq_ghz(machine_id, data_dir, session_id)
         rows = load_hierarchy(path)
         for plateau in build_plateaus(
-            machine_id, rows, cache, n_boot=2_000, seed=12345, tsc_mhz=tsc_mhz
+            machine_id,
+            rows,
+            cache,
+            n_boot=2_000,
+            seed=12345,
+            tsc_mhz=tsc_mhz,
+            core_freq_ghz=core_freq_ghz,
         ):
             item = dict(plateau)
             item["machine_id"] = machine_id

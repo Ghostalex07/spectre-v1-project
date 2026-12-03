@@ -214,6 +214,19 @@ PROFILE=smoke HOPS=20000 REPS=3 \
   ./scripts/run_e1_hierarchy.sh <machine_id>
 ```
 
+Antes y después del barrido, mide la frecuencia del núcleo con una cadena de
+sumas dependientes:
+
+```bash
+./scripts/run_core_freq.sh <machine_id> before
+./scripts/run_e1_hierarchy.sh <machine_id>
+./scripts/run_core_freq.sh <machine_id> after
+```
+
+Genera `core_freq_<machine_id>_before.csv` y `_after.csv`. La tabla de mesetas
+usa su mediana para añadir `core_cycles_measured` sin suponer L1d = 4, junto a
+la conversión antigua.
+
 Figura y tabla de mesetas:
 
 ```bash

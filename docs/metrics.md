@@ -169,6 +169,23 @@ acierto y fallo.
 Si falta `tsc_freq_<machine_id>.csv` en una máquina futura, la tabla muestra
 **PENDIENTE: medir frecuencia TSC**; no se rellena con la frecuencia nominal.
 
+### Frecuencia del núcleo y ciclos de núcleo medidos
+
+`src/core_freq.c` mide una cadena larga de sumas enteras dependientes en
+ensamblador en línea. La latencia documentada de `add` registro-registro es 1
+ciclo en Zen 2/Zen 3, así que `N` sumas son `N` ciclos de núcleo. La cadena se
+cronometra con `rdtscp`; el tiempo se obtiene con la frecuencia TSC y
+
+```text
+core_freq_ghz = N_sumas / tiempo_ns
+```
+
+`scripts/run_core_freq.sh <machine_id> before|after` lo ejecuta antes y después
+de E1 jerárquico y guarda `core_freq_<machine_id>_<fase>.csv`. La tabla de
+mesetas conserva la conversión antigua (`core_cycles`, con el supuesto
+L1d = 4) y añade `core_cycles_measured = ns * core_freq_ghz_medida`, sin
+suponer L1d. Si no hay medida de frecuencia, las columnas nuevas quedan vacías.
+
 ## Coste del temporizador
 
 `src/e1_timer.c` mide el **intervalo vacío** entre dos `rdtscp` con las mismas

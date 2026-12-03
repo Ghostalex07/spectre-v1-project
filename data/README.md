@@ -23,7 +23,10 @@ data/
     env_<machine_id>.txt
     e1_<machine_id>.csv
     e1_hierarchy_<machine_id>.csv
+    e1_hierarchy_hugepage_<machine_id>.csv   # E1 jerárquico con THP
     e1_timer_<machine_id>.csv
+    core_freq_<machine_id>_before.csv        # frecuencia de núcleo
+    core_freq_<machine_id>_after.csv
     e3_sweep_<machine_id>_<session_id>.csv   # barrido E3 nuevo
   simulation/
     spectre_model.csv
@@ -140,6 +143,19 @@ machine_id,session_id,timestamp,working_set_bytes,node_size_bytes,hops,repetitio
 - `cycles_per_load = total_cycles / hops`.
 - `seed`: semilla de Sattolo; `hugepage`: `none`, `madvise` o
   `madvise-failed`; `pinned_cpu`: CPU observada.
+
+### Frecuencia del núcleo
+
+```text
+machine_id,session_id,timestamp,phase,repetition,adds,tsc_delta,tsc_mhz,time_ns,core_freq_ghz,cpu_pinned
+```
+
+- `phase`: `before` o `after` respecto a E1 jerárquico.
+- `adds`: sumas dependientes de latencia 1 ciclo ejecutadas en la cadena.
+- `tsc_delta`: ciclos TSC medidos con `rdtscp` alrededor de la cadena.
+- `tsc_mhz`: frecuencia TSC usada (medida o pasada con `--tsc-mhz`).
+- `time_ns = tsc_delta * 1000 / tsc_mhz`.
+- `core_freq_ghz = adds / time_ns`; no se supone L1d = 4.
 
 ### E1 coste del temporizador
 

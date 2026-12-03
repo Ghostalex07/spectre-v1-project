@@ -34,6 +34,8 @@ COLUMNS = [
     "core_low",
     "core_high",
     "core_freq_ghz",
+    "core_cycles_measured",
+    "core_freq_measured_ghz",
     "status",
 ]
 
@@ -62,6 +64,10 @@ def convert_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
         core_low = 4.0 * ci_low / l1d if l1d > 0 else float("nan")
         core_high = 4.0 * ci_high / l1d if l1d > 0 else float("nan")
         core_freq = 4.0 / ns if ns > 0 else float("nan")
+        core_measured = to_float(row.get("core_cycles_measured"))
+        core_freq_measured = to_float(row.get("core_freq_measured_ghz"))
+        if math.isnan(core_measured) and not math.isnan(core_freq_measured):
+            core_measured = ns * core_freq_measured
         item = {
             "machine_id": machine,
             "architectura": ARCHITECTURES.get(machine, machine),
@@ -77,6 +83,8 @@ def convert_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
             "core_low": fmt_num(core_low),
             "core_high": fmt_num(core_high),
             "core_freq_ghz": fmt_num(core_freq),
+            "core_cycles_measured": fmt_num(core_measured),
+            "core_freq_measured_ghz": fmt_num(core_freq_measured),
             "status": row.get("status", ""),
         }
         converted.append(item)
@@ -97,14 +105,14 @@ def write_markdown(rows: list[dict[str, str]], path: Path) -> None:
         "# E1 jerárquico: Zen 2 frente a Zen 3",
         "",
         "Conversión de las mesetas de `e1_hierarchy_plateaus.csv` a ns y a",
-        "ciclos de núcleo aproximados. **L1d = 4 ciclos es una referencia",
-        "supuesta** de la documentación de Zen 2/Zen 3, no un resultado de este",
-        "trabajo; por eso la fila L1d solo fija la escala. L2, L3 y memoria son",
-        "las conversiones que se interpretan, con la incertidumbre del supuesto",
-        "y de la frecuencia TSC.",
+        "ciclos de núcleo. Las columnas `core_*` conservan la conversión antigua",
+        "con **L1d = 4 ciclos como referencia supuesta** de la documentación de",
+        "Zen 2/Zen 3. Las columnas `core_*_measured` usan la frecuencia de núcleo",
+        "medida con `src/core_freq.c` antes y después de E1 jerárquico; si no hay",
+        "medida, quedan vacías y no se rellenan con la frecuencia nominal.",
         "",
-        "| máquina | arquitectura | nivel | TSC MHz | ciclos | IC95 ciclos | ns | IC95 ns | ciclos núcleo aprox. | IC95 núcleo | frec. núcleo GHz |",
-        "|---|---|---|---:|---:|---|---:|---|---:|---|---:|",
+        "| máquina | arquitectura | nivel | TSC MHz | ciclos | IC95 ciclos | ns | IC95 ns | ciclos núcleo (L1d=4) | IC95 núcleo | frec. estimada GHz | ciclos núcleo medidos | frec. medida GHz |",
+        "|---|---|---|---:|---:|---|---:|---|---:|---|---:|---:|---:|",
     ]
     for row in rows:
         lines.append(
@@ -112,7 +120,9 @@ def write_markdown(rows: list[dict[str, str]], path: Path) -> None:
             f"{row['tsc_mhz']} | {row['cycles_per_load']} | "
             f"[{row['ci_low']}, {row['ci_high']}] | {row['ns']} | "
             f"[{row['ns_low']}, {row['ns_high']}] | {row['core_cycles']} | "
-            f"[{row['core_low']}, {row['core_high']}] | {row['core_freq_ghz']} |"
+            f"[{row['core_low']}, {row['core_high']}] | {row['core_freq_ghz']} | "
+            f"{row['core_cycles_measured']} | "
+            f"{row['core_freq_measured_ghz']} |"
         )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

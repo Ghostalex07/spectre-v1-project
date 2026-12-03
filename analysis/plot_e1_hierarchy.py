@@ -24,6 +24,7 @@ from common import (
     FIGURES_DIR,
     HIERARCHY_COLUMNS,
     bootstrap_ci,
+    candidate_data_dirs,
     csv_header,
     e1_hierarchy_paths,
     find_data_file,
@@ -116,6 +117,29 @@ def load_tsc_mhz(
         return float("nan")
     values = [to_float(row.get("tsc_mhz")) for row in read_rows(path)]
     values = [value for value in values if not math.isnan(value) and value > 0]
+    return median(values) if values else float("nan")
+
+
+def load_core_freq_ghz(
+    machine_id: str, data_dir: Path, session_id: str | None = None
+) -> float:
+    """Mediana de las medidas de frecuencia de núcleo before/after.
+
+    Cada campaña guarda `core_freq_<machine>_before.csv` y `_after.csv` en la
+    sesión. Se usa la mediana conjunta para convertir ns a ciclos de núcleo sin
+    suponer L1d = 4.
+    """
+    root = Path(data_dir) / machine_id
+    dirs = (
+        [root / session_id] if session_id else candidate_data_dirs(machine_id, data_dir)
+    )
+    values: list[float] = []
+    for directory in dirs:
+        for path in sorted(directory.glob(f"core_freq_{machine_id}_*.csv")):
+            for row in read_rows(path):
+                value = to_float(row.get("core_freq_ghz"))
+                if not math.isnan(value) and value > 0:
+                    values.append(value)
     return median(values) if values else float("nan")
 
 
@@ -229,6 +253,7 @@ def build_plateaus(
     n_boot: int,
     seed: int,
     tsc_mhz: float = float("nan"),
+    core_freq_ghz: float = float("nan"),
 ) -> list[dict]:
     session_id = rows[0].get("session_id", "") if rows else ""
     max_size = max(group_by_size(rows), default=0)
@@ -272,20 +297,31 @@ def build_plateaus(
         float("nan"),
     )
     ns_l1d = l1d * 1000.0 / tsc_mhz if l1d == l1d and tsc_mhz > 0 else float("nan")
-    core_freq_ghz = (
+    estimated_core_freq_ghz = (
         L1D_REFERENCE_CYCLES / ns_l1d
         if ns_l1d == ns_l1d and ns_l1d > 0
         else float("nan")
     )
     for block in blocks:
         block["tsc_mhz"] = tsc_mhz if tsc_mhz > 0 else ""
-        block["core_freq_ghz"] = core_freq_ghz if core_freq_ghz == core_freq_ghz else ""
+        # Conversión antigua: escala fijada con el supuesto L1d = 4 ciclos.
+        block["core_freq_ghz"] = (
+            estimated_core_freq_ghz
+            if estimated_core_freq_ghz == estimated_core_freq_ghz
+            else ""
+        )
+        # Conversión nueva: frecuencia de núcleo medida con core_freq.c.
+        block["core_freq_measured_ghz"] = (
+            core_freq_ghz if core_freq_ghz == core_freq_ghz else ""
+        )
         value = block.get("cycles_per_load")
         if isinstance(value, (int, float)) and value == value:
             if tsc_mhz > 0:
                 block["ns"] = value * 1000.0 / tsc_mhz
             if l1d == l1d and l1d > 0:
                 block["core_cycles"] = L1D_REFERENCE_CYCLES * value / l1d
+            if "ns" in block and core_freq_ghz == core_freq_ghz and core_freq_ghz > 0:
+                block["core_cycles_measured"] = block["ns"] * core_freq_ghz
 
     # La ventana antigua de L3 llegaba hasta el 75 % de la capacidad (12 MiB
     # en el 5675U) y podía incluir fallos de TLB. Se conserva el valor para
@@ -323,6 +359,8 @@ def write_plateau_csv(blocks: list[dict], path: Path) -> None:
         "ns",
         "core_cycles",
         "core_freq_ghz",
+        "core_cycles_measured",
+        "core_freq_measured_ghz",
         "old_range_low_bytes",
         "old_range_high_bytes",
         "old_n_points",
@@ -377,8 +415,8 @@ def write_plateau_markdown(blocks: list[dict], path: Path) -> None:
         "mayor medido si no hay ficha de L3). Las capacidades se toman de",
         "`env_<machine_id>.txt`; L1d/L2 se dividen por instancia.",
         "",
-        "| machine_id | nivel | capacidad | rango usado | puntos | muestras | ciclos/carga | IC95 | ns/carga | ciclos núcleo aprox. | frec. núcleo GHz | estado |",
-        "|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|---|",
+        "| machine_id | nivel | capacidad | rango usado | puntos | muestras | ciclos/carga | IC95 | ns/carga | ciclos núcleo (L1d=4) | frec. estimada GHz | ciclos núcleo medidos | frec. medida GHz | estado |",
+        "|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|",
     ]
     for block in blocks:
         status = block.get("status", "")
@@ -394,7 +432,8 @@ def write_plateau_markdown(blocks: list[dict], path: Path) -> None:
         )
         lines.append(
             "| `{machine}` | {level} | {capacity} | {range} | {points} | "
-            "{samples} | {value} | {ci} | {ns} | {core} | {freq} | {status} |".format(
+            "{samples} | {value} | {ci} | {ns} | {core} | {freq} | "
+            "{core_measured} | {freq_measured} | {status} |".format(
                 machine=block.get("machine_id", ""),
                 level=block.get("level", ""),
                 capacity=_fmt_bytes(block.get("capacity_bytes", "")),
@@ -406,17 +445,22 @@ def write_plateau_markdown(blocks: list[dict], path: Path) -> None:
                 ns=_fmt_num(block.get("ns", "")),
                 core=_fmt_num(block.get("core_cycles", "")),
                 freq=_fmt_num(block.get("core_freq_ghz", "")),
+                core_measured=_fmt_num(block.get("core_cycles_measured", "")),
+                freq_measured=_fmt_num(block.get("core_freq_measured_ghz", "")),
                 status=status,
             )
         )
     lines.extend(
         [
             "",
-            "L1d = 4 ciclos de núcleo es una **referencia supuesta** para Zen 2 y",
-            "Zen 3, no un resultado. Por eso la fila L1d solo sirve para fijar la",
-            "escala; L2, L3 y memoria son las conversiones que se interpretan.",
-            "La frecuencia de núcleo efectiva se estima como `4 / ns_L1d` y tiene",
-            "la incertidumbre del supuesto y de la frecuencia TSC.",
+            "Las columnas `ciclos núcleo (L1d=4)` y `frec. estimada` conservan",
+            "la conversión antigua: L1d = 4 ciclos de núcleo es una **referencia",
+            "supuesta** para Zen 2 y Zen 3, no un resultado, y la frecuencia se",
+            "estima como `4 / ns_L1d`. Las columnas `ciclos núcleo medidos` y",
+            "`frec. medida` usan `src/core_freq.c`: una cadena de sumas",
+            "dependientes de latencia 1 ciclo, medida con `rdtscp` antes y después",
+            "de E1 jerárquico. Si no hay `core_freq_<machine>_*.csv`, quedan",
+            "vacías; no se rellenan con la frecuencia nominal.",
             "",
             "## L3: ventana antigua y ventana limitada por TLB",
             "",
@@ -567,6 +611,14 @@ def main() -> None:
             print(
                 f"aviso: sin frecuencia TSC para {machine_id}; ns y frecuencia de núcleo quedan PENDIENTE"
             )
+        core_freq_ghz = load_core_freq_ghz(
+            machine_id, data_dir, args.session_id or None
+        )
+        if core_freq_ghz != core_freq_ghz:
+            print(
+                f"aviso: sin core_freq para {machine_id}; los ciclos de núcleo "
+                "medidos quedan PENDIENTE"
+            )
         series.append(
             {
                 "machine_id": machine_id,
@@ -574,6 +626,7 @@ def main() -> None:
                 "rows": rows,
                 "cache": cache,
                 "tsc_mhz": tsc_mhz,
+                "core_freq_ghz": core_freq_ghz,
             }
         )
 
@@ -591,6 +644,7 @@ def main() -> None:
             args.n_boot,
             args.seed,
             tsc_mhz=item["tsc_mhz"],
+            core_freq_ghz=item["core_freq_ghz"],
         )
         blocks.extend(machine_blocks)
         print(f"CSV: {item['path']}")

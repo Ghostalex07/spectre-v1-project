@@ -38,7 +38,9 @@ else
   "$ROOT/scripts/run_tsc_freq.sh" "$MACHINE_ID" 20 1000
 fi
 "$ROOT/scripts/run_e1.sh" "$MACHINE_ID"
+"$ROOT/scripts/run_core_freq.sh" "$MACHINE_ID" before
 PROFILE="$PROFILE" "$ROOT/scripts/run_e1_hierarchy.sh" "$MACHINE_ID"
+"$ROOT/scripts/run_core_freq.sh" "$MACHINE_ID" after
 PROFILE="$PROFILE" "$ROOT/scripts/run_e1_timer.sh" "$MACHINE_ID"
 
 RUN_E2="${RUN_E2:-0}"
