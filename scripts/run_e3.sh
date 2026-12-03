@@ -13,7 +13,7 @@
 #
 # Variables del barrido: E3_WORK, E3_PREDICTABILITY, E3_ARRAY_BYTES,
 # E3_ITERATIONS (o ITERATIONS), E3_BLOCKS, E3_REPS (o REPS), E3_WARMUP,
-# E3_EVICT_BYTES, E3_SEED, SESSION_ID, PIN_CPU. PROFILE=default|smoke.
+# E3_EVICT_BYTES, E3_SEED, SESSION_ID, PIN_CPU. PROFILE=default|session|smoke.
 set -euo pipefail
 
 source "$(dirname "$0")/common.sh"
@@ -50,8 +50,8 @@ case "$MODE" in
   sweep)
     PROFILE="${PROFILE:-default}"
     case "$PROFILE" in
-      default|smoke) ;;
-      *) die "PROFILE no válido: $PROFILE (usa default o smoke)" ;;
+      default|session|smoke) ;;
+      *) die "PROFILE no válido: $PROFILE (usa default, session o smoke)" ;;
     esac
 
     if [ "$PROFILE" = "smoke" ]; then
@@ -68,7 +68,12 @@ case "$MODE" in
       ARRAYS="${E3_ARRAY_BYTES:-4096,67108864}"
       ITER="${E3_ITERATIONS:-${ITERATIONS:-200000}}"
       BLOCKS="${E3_BLOCKS:-15}"
-      REPS="${E3_REPS:-${REPS:-3}}"
+      if [ "$PROFILE" = "session" ]; then
+        # Mismo barrido y 15 bloques, con dos repeticiones por bloque.
+        REPS="${E3_REPS:-${REPS:-2}}"
+      else
+        REPS="${E3_REPS:-${REPS:-3}}"
+      fi
       WARMUP="${E3_WARMUP:-256}"
     fi
     SEED="${E3_SEED:-20261124}"

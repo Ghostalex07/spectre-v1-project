@@ -314,12 +314,13 @@ Parámetros configurables (variables de entorno):
 | `E3_WARMUP` | 256 | Llamadas de calentamiento |
 | `E3_EVICT_BYTES` | `64M` | Buffer de expulsión antes de cada medida (`0` lo desactiva) |
 | `E3_SEED` | 20261124 | Semilla base de índices y orden |
-| `PROFILE` | `default` | `default` o `smoke` |
+| `PROFILE` | `default` | `default`, `session` (15 bloques, 2 reps) o `smoke` |
 
 El perfil `smoke` usa W 0/8, `inrange/random_p50`, arrays de 4 KiB y 32 MiB,
-2.000 iteraciones, 2 bloques y 1 repetición. `make smoke` valida la cabecera y
-el número de filas de E1/E3; la PoC de E2 hardware solo se ejecuta si
-`RUN_E2=1`.
+2.000 iteraciones, 2 bloques y 1 repetición. El perfil `session` mantiene el
+barrido completo y los 15 bloques, pero usa 2 repeticiones por bloque; es la
+opción de reserva para una máquina lenta. `make smoke` valida la cabecera y el
+número de filas de E1/E3; la PoC de E2 hardware solo se ejecuta si `RUN_E2=1`.
 
 Desde el diseño `v2-fresh-evict`, cada bloque genera sus propios índices con
 una semilla derivada de la base, la combinación y el bloque. Las tres variantes
@@ -388,24 +389,28 @@ SESSION_ID="$(date +%Y%m%d-%H%M%S)" THRESHOLD=<T> \
 
 Hace, en orden:
 
-1. `collect_env.sh`
+1. `collect_env.sh` (incluye CPUID LFENCE y btime/uptime)
 2. `run_e1.sh` (10.000 muestras, 64 MiB)
-3. `run_e1_hierarchy.sh` (barrido 4 KiB–256 MiB, 30 reps)
-4. `run_e1_timer.sh` (100.000 muestras × 3 reps)
-5. E3 barrido de sensibilidad (`PROFILE=default`), con variantes
+3. `run_core_freq.sh before`
+4. `run_e1_hierarchy.sh` (barrido 4 KiB–256 MiB, 30 reps)
+5. `run_e1_hierarchy.sh` con `HUGEPAGE=1` (salida separada)
+6. `run_core_freq.sh after`
+7. `run_e1_timer.sh` (100.000 muestras × 3 reps)
+8. E3 barrido de sensibilidad v2 (`PROFILE=default`), con variantes
    `baseline`, `lfence` y `mask` intercaladas por bloques
-6. E2 **no se ejecuta**: la PoC no forma parte de la campaña
+9. `run_tsc_freq.sh` al final
+10. E2 **no se ejecuta**: la PoC no forma parte de la campaña
 
-La ficha de entorno, E1 de calibración, E1 jerárquico, el temporizador y el CSV
-del barrido E3 se guardan en `data/<machine_id>/<session_id>/`. Si no defines
-`SESSION_ID`, `run_all.sh` crea una con la fecha UTC. Haz al menos dos sesiones
-en arranques distintos.
+La ficha de entorno, E1 de calibración, E1 jerárquico, el temporizador, las
+medidas de frecuencia y el CSV del barrido E3 se guardan en
+`data/<machine_id>/<session_id>/`. Si no defines `SESSION_ID`, `run_all.sh` crea
+una con la fecha UTC. Haz al menos dos sesiones en arranques distintos.
 
-Duración orientativa: el perfil `smoke` termina en segundos. El perfil `default`
-puede tardar **30–60 minutos por sesión** en un portátil moderno, según la CPU y
-el número de repeticiones; el barrido E3 con 15 bloques es el bloque más largo.
-No lances la campaña con el portátil desenchufado ni usando el equipo para otras
-tareas.
+Duración orientativa: el perfil `smoke` termina en segundos. En el perfil
+`default`, E3 v2 tarda **3–5 minutos** (la expulsión de 64 MiB añade ~36 s sobre
+la región cronometrada); el resto de la sesión depende de E1 jerárquico y de la
+máquina. No lances la campaña con el portátil desenchufado ni usando el equipo
+para otras tareas.
 
 Perfil rápido de prueba (no es campaña final):
 

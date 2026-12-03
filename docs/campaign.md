@@ -125,39 +125,64 @@ Guarda `e1_timer_<machine_id>.csv` con la distribución del intervalo vacío
 las latencias: sirve para juzgar si las diferencias de pocos ciclos son
 concluyentes.
 
-## 3. Lanza la campaña principal (E1 + E3)
+## 3. Lanza la campaña principal (E1 + E3 v2)
 
 Haz **al menos dos sesiones en arranques distintos** de la misma máquina. Así
 puedes separar la variabilidad entre sesiones de la variabilidad dentro de una
-sesión.
+sesión. Antes de medir, comprueba que el gobernador es `performance` y que el
+turbo está documentado. Los scripts fijan el proceso con `taskset`, pero no
+cambian la configuración del sistema.
+
+### 3.1 Procedimiento exacto de la nueva sesión
+
+El orden importa: `core_freq` debe medirse antes y después de E1 jerárquico, y
+la frecuencia TSC al final. Define una sesión y ejecuta, en este orden:
+
+```bash
+export SESSION_ID="$(date +%Y%m%d-%H%M%S)"
+
+# 1. Entorno (incluye el bit LFENCE de CPUID y btime/uptime)
+./scripts/collect_env.sh <machine_id>
+
+# 2. Lectura explícita del bit LFENCE always serializing
+./bin/cpuid_lfence
+
+# 0-bis. Solo si aún no tienes umbral: calibra E1 y apúntalo en thresholds.md
+./scripts/run_e1.sh <machine_id> 10000 64
+
+# 3. Frecuencia del núcleo antes de E1 jerárquico
+./scripts/run_core_freq.sh <machine_id> before
+
+# 4. E1 jerárquico normal (4 KiB)
+./scripts/run_e1_hierarchy.sh <machine_id>
+
+# 5. E1 jerárquico con huge pages (salida separada)
+HUGEPAGE=1 ./scripts/run_e1_hierarchy.sh <machine_id>
+
+# 6. Frecuencia del núcleo después de E1 jerárquico
+./scripts/run_core_freq.sh <machine_id> after
+
+# 7. Coste del temporizador
+./scripts/run_e1_timer.sh <machine_id>
+
+# 8. E3 v2 con el perfil default (15 bloques, 3 repeticiones)
+./scripts/run_e3.sh <machine_id> sweep
+
+# 9. Frecuencia TSC al final
+./scripts/run_tsc_freq.sh <machine_id>
+```
+
+`run_all.sh` ejecuta esta misma secuencia (salvo el `cpuid_lfence` explícito, que
+ya queda en `env_<machine_id>.txt`):
 
 ```bash
 SESSION_ID="$(date +%Y%m%d-%H%M%S)" THRESHOLD=<T> \
   ./scripts/run_all.sh <machine_id> <T>
 ```
 
-Repite el comando tras reiniciar, con otro `SESSION_ID`. Antes de medir,
-comprueba que el gobernador es `performance` y que el turbo está documentado. El
-script fija el proceso con `taskset`, pero no cambia la configuración del
-sistema.
-
-`run_all.sh` usa el protocolo final por defecto:
-
-- Entorno: `collect_env.sh` con la sesión (`SESSION_ID`) en
-  `data/<machine_id>/<session_id>/`.
-- E1 calibración: 10.000 muestras por modo, buffer de 64 MiB.
-- E1 jerárquico: barrido 4 KiB–256 MiB, 30 repeticiones.
-- E1 temporizador: 100.000 muestras × 3 repeticiones.
-- Frecuencia TSC: 20 estimaciones de ~1 s, en `tsc_freq_<machine_id>.csv`.
-- E2: **omitido** por defecto; la PoC no forma parte de la campaña.
-- E3: barrido de sensibilidad con perfil `default` (W, previsibilidad y tamaño
-  de array configurables), 15 bloques aleatorizados y variantes `baseline`,
-  `lfence` y `mask` intercaladas por bloques.
-- Warm-up: el binario de E3 ejecuta llamadas de calentamiento antes de medir; no
-  se incluyen en los ciclos.
-
-El barrido E3 con 15 bloques es la parte más larga: cuenta **30–60 minutos por
-sesión** en un portátil moderno, además de E1. Programa dos arranques completos.
+Repite el comando tras reiniciar, con otro `SESSION_ID`. El entorno registra
+`btime` y `uptime`, de modo que se pueda comprobar que las sesiones son de
+arranques distintos.
 
 Los CSV de E1 y E3 del barrido quedan en
 `data/<machine_id>/<session_id>/`. Si quieres un ensayo corto:
@@ -169,6 +194,33 @@ PROFILE=smoke SESSION_ID=smoke-$(date +%H%M%S) THRESHOLD=<T> \
 
 No presentes el perfil smoke como campaña final. El modo `E3_MODE=legacy`
 conserva el bucle antiguo para comparar con los datos históricos.
+
+### 3.2 Duración estimada de E3 v2
+
+La expulsión de caché añade un recorrido de 64 MiB fuera de la región
+cronometrada antes de cada medida. Con los datos existentes y una prueba corta
+de 15 bloques:
+
+- 5675U: la región cronometrada del barrido default era ~46 s; la expulsión
+  añade ~36 s. En total, **unos 2–4 minutos** de E3 v2 por sesión.
+- 4650G: la región cronometrada era ~85 s; con la expulsión, **unos 3–5
+  minutos** por sesión.
+
+Deja 10 minutos de margen por máquina. La cifra antigua de 30–60 minutos
+correspondía a una estimación conservadora, no a una medida de estos CSV. Con
+15 bloques el perfil `default` queda muy por debajo de 2 horas.
+
+Si una máquina futura fuese mucho más lenta, usa el perfil `session`, que
+mantiene los 15 bloques y baja a 2 repeticiones por bloque:
+
+```bash
+PROFILE=session ./scripts/run_e3.sh <machine_id> sweep
+# o, equivalentemente:
+E3_REPS=2 ./scripts/run_e3.sh <machine_id> sweep
+```
+
+No reduzcas `E3_BLOCKS` por debajo de 15: el IC por bloques necesita suficientes
+bloques para ser estable.
 
 ### E2 en hardware: fuera de la campaña
 
@@ -255,8 +307,10 @@ Incluye un resumen con:
 
 - Inventario y E1: 15–30 minutos.
 - E1 jerárquico: 5–15 minutos según CPU y barrido.
+- E1 jerárquico con huge pages: otros 5–15 minutos.
+- `core_freq` before/after: menos de 1 minuto.
 - E1 temporizador: 1–3 minutos.
-- E3: 5–10 minutos.
+- E3 v2 (`default`, 15 bloques × 3 repeticiones): 3–5 minutos.
 - Figuras y PR: 10 minutos.
 
 ## 9. Checklist final
@@ -272,9 +326,12 @@ La lista completa, con casillas para copiar en el PR, está en
 - [ ] Umbral añadido a `docs/thresholds.md`.
 - [ ] E1 tiene 10.000 muestras por modo.
 - [ ] E1 jerárquico tiene el barrido completo y 30 repeticiones.
+- [ ] E1 jerárquico con huge pages se midió y `anon_hugepages_kb` no es -1.
+- [ ] `core_freq` before/after se midió y la tabla usa `core_cycles_measured`.
 - [ ] E1 temporizador se midió y se comparó con la meseta L1d.
 - [ ] Tabla de mesetas generada y revisada.
-- [ ] E3 tiene el barrido completo (`PROFILE=default`) y bloques suficientes.
+- [ ] E3 tiene el barrido completo (`PROFILE=default`), 15 bloques y
+      `design_version=v2-fresh-evict` con `evict_bytes=67108864`.
 - [ ] `make asm` ejecutado y verificado en las tres variantes de E3.
 - [ ] Figuras de E1/E3 generadas con `make figures`.
 - [ ] Al menos dos sesiones en arranques distintos.

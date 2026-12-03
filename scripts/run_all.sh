@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Campaña completa en una máquina: entorno, E1 (calibración + jerarquía +
-# temporizador), E2 opcional y E3.
+# huge pages + temporizador), core_freq before/after, E3 y TSC al final.
 # Uso: THRESHOLD=80 RUN_E2=0 ./scripts/run_all.sh <machine_id> [threshold]
 # Variables: PROFILE=default|smoke, RUN_E2=0|1, ATTEMPTS, TRAIN, RUNS, BYTES,
 # ITERATIONS, REPS, RUN_O0=1, PIN_CPU, E3_MODE=sweep|legacy,
@@ -21,8 +21,8 @@ THRESHOLD="${THRESHOLD:-${2:-}}"
 
 PROFILE="${PROFILE:-default}"
 case "$PROFILE" in
-  default|smoke) ;;
-  *) die "PROFILE no válido: $PROFILE (usa default o smoke)" ;;
+  default|session|smoke) ;;
+  *) die "PROFILE no válido: $PROFILE (usa default, session o smoke)" ;;
 esac
 
 # Toda la campaña de E1 y la ficha de entorno comparten una sesión. Los datos
@@ -32,14 +32,10 @@ export SESSION_ID
 SESSION_DIR="$(prepare_out_dir "$MACHINE_ID")"
 
 "$ROOT/scripts/collect_env.sh" "$MACHINE_ID"
-if [ "$PROFILE" = "smoke" ]; then
-  "$ROOT/scripts/run_tsc_freq.sh" "$MACHINE_ID" 3 100
-else
-  "$ROOT/scripts/run_tsc_freq.sh" "$MACHINE_ID" 20 1000
-fi
 "$ROOT/scripts/run_e1.sh" "$MACHINE_ID"
 "$ROOT/scripts/run_core_freq.sh" "$MACHINE_ID" before
 PROFILE="$PROFILE" "$ROOT/scripts/run_e1_hierarchy.sh" "$MACHINE_ID"
+HUGEPAGE=1 PROFILE="$PROFILE" "$ROOT/scripts/run_e1_hierarchy.sh" "$MACHINE_ID"
 "$ROOT/scripts/run_core_freq.sh" "$MACHINE_ID" after
 PROFILE="$PROFILE" "$ROOT/scripts/run_e1_timer.sh" "$MACHINE_ID"
 
@@ -83,6 +79,14 @@ else
   # El barrido intercala las variantes por bloques y registra la semilla en el
   # propio CSV; no hace falta ordenar binarios por separado.
   PROFILE="$PROFILE" "$ROOT/scripts/run_e3.sh" "$MACHINE_ID" sweep
+fi
+
+# La frecuencia TSC se mide al final para no alargar el calentamiento inicial;
+# los análisis la necesitan después, no durante la captura.
+if [ "$PROFILE" = "smoke" ]; then
+  "$ROOT/scripts/run_tsc_freq.sh" "$MACHINE_ID" 3 100
+else
+  "$ROOT/scripts/run_tsc_freq.sh" "$MACHINE_ID" 20 1000
 fi
 
 echo
