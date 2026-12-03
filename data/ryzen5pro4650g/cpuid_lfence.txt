@@ -1,0 +1,6 @@
+# Ejecutado manualmente en la torre (Ryzen 5 PRO 4650G) el 2026-12-03 sin sudo; copiado por el grupo.
+
+cpuid_leaf_80000000_max: 0x80000020
+leaf_80000021_supported: no
+lfence_always_serializing: no-disponible
+LFENCE always serializing (EAX[2]): no disponible

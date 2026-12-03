@@ -12,11 +12,15 @@ Calcula, a partir de los CSV existentes y sin volver a medir:
     la latencia de memoria, meseta de L3 en 1--3 MiB (con su conversión a
     ciclos de núcleo, la comparación entre máquinas y la desviación frente a
     la media documentada en el rango propio y en el común), coste de la
-    máscara en ciclos de núcleo y semianchura relativa de los IC.
+    máscara en ciclos de núcleo y semianchura relativa de los IC;
+  * la meseta común de L3 calculada con ``summarize_plateau``
+    (``e1_l3_plateau_common.csv``): mediana de las muestras crudas de la
+    ventana 1--3 MiB de la sesión canónica, con IC bootstrap.
 
 Todo se genera desde ``data/derived/e3_cross_machine.csv``,
 ``data/derived/e3_sweep_summary.csv``, ``data/derived/e1_l3_curve.csv``,
-``data/derived/e1_hierarchy_plateaus.csv`` y ``data/derived/tsc_resolution.csv``.
+``data/derived/e1_hierarchy_plateaus.csv``, ``data/derived/tsc_resolution.csv``
+y los CSV crudos de E1 jerárquico.
 """
 
 from __future__ import annotations
@@ -25,7 +29,22 @@ import argparse
 import csv
 from pathlib import Path
 
-from common import DATA_DIR, median, read_rows, to_float, to_int
+from common import (
+    DATA_DIR,
+    canonical_session,
+    e1_hierarchy_paths,
+    find_data_file,
+    median,
+    read_rows,
+    to_float,
+    to_int,
+)
+from plot_e1_hierarchy import (
+    load_hierarchy,
+    load_tsc_mhz,
+    parse_cache_env,
+    summarize_plateau,
+)
 from plot_e3_sweep import OBSOLETE_MASK_SESSIONS
 from session_quality import valid_sessions
 
@@ -35,6 +54,12 @@ DOC_L3_CYCLES = {"ryzen5pro4650g": 39.0, "ryzen5pro5675u": 46.0}
 TABLE6_WORK = (0, 8, 64)
 TABLE6_PRED = "inrange"
 TABLE6_ARRAYS = (4096, 67108864)
+# Ventana común de la comparación principal y parámetros del bootstrap: los
+# mismos que usa `plot_e1_hierarchy.py` para el resto de mesetas.
+L3_COMMON_LOW = 1 * 1024**2
+L3_COMMON_HIGH = 3 * 1024**2
+PLATEAU_N_BOOT = 5000
+PLATEAU_SEED = 12345
 
 
 def write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
@@ -133,16 +158,52 @@ def session_variability() -> list[dict]:
     return table
 
 
+def l3_plateau_common(machine: str) -> dict:
+    """Meseta de L3 en 1--3 MiB con el método de ``summarize_plateau``.
+
+    Usa las muestras crudas de la sesión canónica, igual que el resto de
+    mesetas de E1 jerárquico, para que no convivan dos agregaciones distintas.
+    """
+    session = l3_session(machine)
+    paths = e1_hierarchy_paths(machine, session_id=session)
+    if not paths:
+        raise ValueError(f"sin E1 jerárquico para {machine} en {session}")
+    rows = load_hierarchy(paths[0])
+    env_path = find_data_file(machine, f"env_{machine}.txt", session_id=session)
+    cache = parse_cache_env(env_path) if env_path else {}
+    tsc_mhz = load_tsc_mhz(machine, DATA_DIR, session)
+    block = summarize_plateau(
+        rows,
+        "L3",
+        cache.get("L3"),
+        L3_COMMON_LOW,
+        L3_COMMON_HIGH,
+        PLATEAU_N_BOOT,
+        PLATEAU_SEED,
+    )
+    ns = block["cycles_per_load"] * 1000.0 / tsc_mhz
+    freq = core_freq_ghz(machine)
+    block.update(
+        {
+            "machine_id": machine,
+            "session_id": session,
+            "tsc_mhz": tsc_mhz,
+            "ns": ns,
+            "core_freq_ghz": freq,
+            "core_cycles": ns * freq,
+        }
+    )
+    return block
+
+
 def l3_plateau(machine: str) -> float:
-    values = [
-        to_float(row["ns"])
-        for row in read_rows(DERIVED_DIR / "e1_l3_curve.csv")
-        if row["machine_id"] == machine and 1 <= to_float(row["working_set_mib"]) <= 3
-    ]
-    return median(values)
+    return l3_plateau_common(machine)["ns"]
 
 
-def canonical_session(machine: str) -> str:
+def l3_session(machine: str) -> str:
+    session = canonical_session(machine)
+    if session:
+        return session
     for row in read_rows(DERIVED_DIR / "e1_l3_curve.csv"):
         if row["machine_id"] == machine:
             return row["session_id"]
@@ -150,7 +211,7 @@ def canonical_session(machine: str) -> str:
 
 
 def core_freq_ghz(machine: str) -> float:
-    session = canonical_session(machine)
+    session = l3_session(machine)
     for row in read_rows(DERIVED_DIR / "e1_plateaus.csv"):
         if (
             row["machine_id"] == machine
@@ -162,7 +223,7 @@ def core_freq_ghz(machine: str) -> float:
 
 
 def own_range_cycles(machine: str) -> float:
-    session = canonical_session(machine)
+    session = l3_session(machine)
     for row in read_rows(DERIVED_DIR / "e1_plateaus.csv"):
         if (
             row["machine_id"] == machine
@@ -206,7 +267,7 @@ def summary(
         return f"{array_bytes // 1024} KiB"
 
     machines = sorted(tsc)
-    plateaus = {machine: l3_plateau(machine) for machine in machines}
+    plateaus = {machine: l3_plateau_common(machine) for machine in machines}
     core_freq = {machine: core_freq_ghz(machine) for machine in machines}
     own_cycles = {machine: own_range_cycles(machine) for machine in machines}
 
@@ -307,20 +368,44 @@ def summary(
             "E1 jerárquico",
         )
 
-        # Meseta de L3 en el mismo rango 1--3 MiB.
+        # Meseta de L3 en el mismo rango 1--3 MiB, con el método común.
+        add(
+            "B12",
+            "l3_tsc_cycles_1_3MiB",
+            machine,
+            plateaus[machine]["cycles_per_load"],
+            "ciclos TSC",
+            "mediana de las muestras de la ventana 1--3 MiB",
+        )
+        add(
+            "B12",
+            "l3_tsc_ci_low",
+            machine,
+            plateaus[machine]["ci_low"],
+            "ciclos TSC",
+            "IC95 bootstrap de la meseta 1--3 MiB",
+        )
+        add(
+            "B12",
+            "l3_tsc_ci_high",
+            machine,
+            plateaus[machine]["ci_high"],
+            "ciclos TSC",
+            "IC95 bootstrap de la meseta 1--3 MiB",
+        )
         add(
             "B12",
             "l3_plateau_1_3MiB",
             machine,
-            plateaus[machine],
+            plateaus[machine]["ns"],
             "ns",
-            "mediana de la curva de L3",
+            "mediana de las muestras de la ventana 1--3 MiB",
         )
         add(
             "B12",
             "l3_cycles_1_3MiB",
             machine,
-            plateaus[machine] * core_freq[machine],
+            plateaus[machine]["core_cycles"],
             "ciclos de núcleo",
             "frecuencia implícita de E1",
         )
@@ -353,8 +438,7 @@ def summary(
             "B12",
             "l3_vs_doc_1_3MiB_pct",
             machine,
-            (plateaus[machine] * core_freq[machine] / DOC_L3_CYCLES[machine] - 1.0)
-            * 100.0,
+            (plateaus[machine]["core_cycles"] / DOC_L3_CYCLES[machine] - 1.0) * 100.0,
             "%",
             "rango común 1--3 MiB frente a la media documentada",
         )
@@ -392,7 +476,9 @@ def summary(
 
     # Comparación principal: misma ventana de 1--3 MiB en ambas máquinas.
     if "ryzen5pro5675u" in plateaus and "ryzen5pro4650g" in plateaus:
-        ratio = plateaus["ryzen5pro5675u"] / plateaus["ryzen5pro4650g"] - 1.0
+        ratio = (
+            plateaus["ryzen5pro5675u"]["ns"] / plateaus["ryzen5pro4650g"]["ns"] - 1.0
+        )
         add(
             "B12",
             "l3_ratio_5675u_vs_4650g_1_3MiB",
@@ -450,6 +536,49 @@ def main() -> None:
         ],
         variability,
     )
+    plateau_rows = []
+    for machine in ("ryzen5pro4650g", "ryzen5pro5675u"):
+        block = l3_plateau_common(machine)
+        plateau_rows.append(
+            {
+                "machine_id": machine,
+                "session_id": block["session_id"],
+                "level": block["level"],
+                "capacity_bytes": block.get("capacity_bytes", ""),
+                "range_low_bytes": block.get("range_low_bytes", ""),
+                "range_high_bytes": block.get("range_high_bytes", ""),
+                "n_points": block.get("n_points", ""),
+                "n_samples": block.get("n_samples", ""),
+                "cycles_per_load": f"{block['cycles_per_load']:.6f}",
+                "ci_low": f"{block['ci_low']:.6f}",
+                "ci_high": f"{block['ci_high']:.6f}",
+                "tsc_mhz": f"{block['tsc_mhz']:.4f}",
+                "ns": f"{block['ns']:.6f}",
+                "core_cycles": f"{block['core_cycles']:.6f}",
+                "core_freq_ghz": f"{block['core_freq_ghz']:.6f}",
+            }
+        )
+    write_csv(
+        derived / "e1_l3_plateau_common.csv",
+        [
+            "machine_id",
+            "session_id",
+            "level",
+            "capacity_bytes",
+            "range_low_bytes",
+            "range_high_bytes",
+            "n_points",
+            "n_samples",
+            "cycles_per_load",
+            "ci_low",
+            "ci_high",
+            "tsc_mhz",
+            "ns",
+            "core_cycles",
+            "core_freq_ghz",
+        ],
+        plateau_rows,
+    )
     write_csv(
         derived / "revision_summary.csv",
         ["section", "metric", "machine_id", "value", "unit", "note"],
@@ -457,6 +586,7 @@ def main() -> None:
     )
     print(f"escrito {derived / 'e3_cost_absolute.csv'}")
     print(f"escrito {derived / 'e3_session_variability.csv'}")
+    print(f"escrito {derived / 'e1_l3_plateau_common.csv'}")
     print(f"escrito {derived / 'revision_summary.csv'}")
 
 

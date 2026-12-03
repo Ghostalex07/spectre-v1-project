@@ -29,8 +29,8 @@ Cada afirmación lleva una etiqueta de evidencia. No las mezcles al hablar:
 | 5 | Modelo conceptual | Un predictor de 2 bits y una caché simulada reproducen la lógica: base filtra, LFENCE y máscara no. | 16 posiciones de `array1`; 1 byte recuperado (modelo) |
 | 6 | Metodología | Dos máquinas nativas, protocolo por sesiones, barrido E3 y estadística por bloques. | 64 condiciones; 15 bloques × 3 repeticiones; TSC con 20 intervalos de 1 s |
 | 7 | Resultados E1 | Calibración hit/miss, mesetas por nivel, resolución del TSC y conversión a ns y ciclos de núcleo. | umbral 138 / 222; L1d 3,49 / 2,13 ciclos TSC; paso 10,02 ns |
-| 8 | Resultados E3 | LFENCE cuesta mucho más que la máscara en todas las condiciones, pero la máscara no es gratis y depende de W y del array. | +208,78 % vs +7,39 %; +553,09 % vs +1,55 % |
-| 9 | Discusión | L3 por CCX frente a L3 unificada; LFENCE frente a máscara; el compilador; qué se puede concluir. | L3 doc. 39 / 46 ciclos; medido 40,79 / 52,91 (rango propio); 1–3 MiB: 40,95 / 48,23; +5,0 % / +4,9 % |
+| 8 | Resultados E3 | LFENCE cuesta mucho más que la máscara en las 128 condiciones medidas (incluidas las afectadas por la reutilización de índices), pero la máscara no es gratis y depende de W y del array. | +208,78 % vs +7,39 %; +553,09 % vs +1,55 % |
+| 9 | Discusión | L3 por CCX frente a L3 unificada; LFENCE frente a máscara; el compilador; qué se puede concluir. | L3 doc. 39 / 46 ciclos; medido 40,79 / 52,91 (rango propio); 1–3 MiB: 40,79 / 48,66; +4,6 % / +5,8 % |
 | 10 | Respuesta al profesor | Se responden los seis puntos de la validación, incluido «Mitigation» y los resultados negativos. | 6 puntos; 0/N como cota; 1 sesión excluida |
 | 11 | Limitaciones | Quince limitaciones declaradas: cobertura, TSC, gobernador, TLB, eficacia, supuestos. | 15 puntos; 2 sesiones en la torre; L1d = 4 supuesto |
 | 12 | Conclusiones | Hipótesis principal confirmada con matices; no se demuestra eficacia. | +7,39 % y +22,43 % de máscara en el 5675U; LFENCE no monótono |
@@ -336,17 +336,17 @@ La meseta de L1d es una latencia fija en ciclos de núcleo; medida en ciclos TSC
 | L1d | 3,49 TSC / 0,95 ns / 4,00 núcleo | 2,13 / 0,93 / 4,00 | Fila de escala: 4 ciclos es **[S]**, no resultado |
 | L2 | 10,27 / 2,78 / 11,77 | 6,72 / 2,93 / 12,63 | Cerca del mínimo documentado de 12 ciclos [L] |
 | L3 (rango propio) | 35,60 / 9,64 / 40,79 | 28,15 / 12,26 / 52,91 | Ventana 1–3 MiB (Zen 2) y 4–6 MiB (Zen 3) |
-| L3 (1–3 MiB) | 35,75 / 9,68 / 40,95 | 25,66 / 11,18 / 48,23 | Mismo rango en ambas: comparación principal (+15 %) |
+| L3 (1–3 MiB) | 35,60 / 9,64 / 40,79 | 25,89 / 11,28 / 48,66 | Mismo rango en ambas: comparación principal (+17,0 %) |
 | Memoria | 463,03 / 125,38 / 530,49 | 274,75 / 119,68 / 516,47 | Incluye TLB y *page walks*, no DRAM pura |
 
-Lectura: en **ns** las dos memorias son casi iguales (~120–125 ns) y la L2 también (~2,8–2,9 ns); la diferencia grande está en L3. La comparación principal usa el mismo rango de 1–3 MiB en ambas máquinas: 9,68 frente a 11,18 ns, un 15 % más en Zen 3. La comparación con el rango propio de cada máquina (1–3 frente a 4–6 MiB) da 9,64 frente a 12,26 ns, un 27 % más, pero mezcla tamaños distintos, así que es secundaria. Los 9,64 y 9,68 ns del 4650G, para el mismo rango y la misma sesión, difieren solo por la agregación (P23).
+Lectura: en **ns** las dos memorias son casi iguales (~120–125 ns) y la L2 también (~2,8–2,9 ns); la diferencia grande está en L3. La comparación principal usa el mismo rango de 1–3 MiB en ambas máquinas: 9,64 frente a 11,28 ns, un 17,0 % más en Zen 3. La comparación con el rango propio de cada máquina (1–3 frente a 4–6 MiB) da 9,64 frente a 12,26 ns, un 27 % más, pero mezcla tamaños distintos, así que es secundaria. La meseta de 1–3 MiB se calcula con el mismo método en ambas máquinas (mediana de las muestras crudas de la ventana, P23), así que los dos valores son comparables.
 
 ### 4.2 L3: documentada frente a medida
 
 | Microarquitectura | Documentada [L] | Medida rango propio [M] | Diferencia | Medida 1–3 MiB [M] | Diferencia | Interpretación |
 |---|---:|---:|---:|---:|---:|---|
-| Zen 2 (4650G) | 39 ciclos | 40,79 | +4,6 % | 40,95 | +5,0 % | Casi coincide en ambos rangos: el supuesto L1d = 4 no desvía mucho |
-| Zen 3 (5675U) | 46 ciclos | 52,91 | +15,0 % | 48,23 | +4,9 % | Con el mismo rango, ambas quedan ≈+5 %; el +15 % se debe sobre todo a comparar rangos distintos |
+| Zen 2 (4650G) | 39 ciclos | 40,79 | +4,6 % | 40,79 | +4,6 % | Casi coincide en ambos rangos: el supuesto L1d = 4 no desvía mucho |
+| Zen 3 (5675U) | 46 ciclos | 52,91 | +15,0 % | 48,66 | +5,8 % | Con el mismo rango, ambas quedan entre +4,6 y +5,8 %; el +15 % se debe sobre todo a comparar rangos distintos |
 
 ### 4.3 Sobrecostes E3 (selección, `inrange`, IC95 entre corchetes)
 
@@ -422,7 +422,7 @@ Porque es un canal temporal de alta resolución y bajo ruido, y porque el propio
 ### B. Mitigaciones
 
 **P9. ¿Cómo impide LFENCE la fuga?**
-Si es serializante, no se despachan instrucciones posteriores hasta resolver el salto; la carga vulnerable nunca se emite en el camino especulativo. En AMD hace falta el bit 1 del MSR `0xC0011029`; en Intel es serializante por diseño. §4.2.
+Si es serializante, no se despachan instrucciones posteriores hasta resolver el salto; la carga vulnerable nunca se emite en el camino especulativo. En AMD hace falta el bit 1 del MSR `0xC0011029`; en Intel es serializante por diseño. En el 5675U (Zen 3) el hardware lo anuncia (CPUID Fn8000_0021_EAX[2] = 1, EAX = `0x0000004d`); en el 4650G (Zen 2) no existe la hoja `0x80000021` (máximo `0x80000020`), así que depende de DE_CFG[1], que Linux activa, pero no se ha verificado leyendo el MSR porque requiere root. §3.2, §8.1.
 
 **P10. ¿Cómo lo impide la máscara?**
 El índice se calcula con una máscara dependiente de la condición. Fuera de rango, la máscara es 0 y el acceso cae en `array1[0]`: válido y sin relación con el secreto. La dependencia de datos impide que el procesador «adivine» el índice. §4.2.
@@ -465,8 +465,8 @@ El escalón es compatible con el alcance del L2 DTLB (8 MiB = 2048 × 4 KiB) [L]
 **P22. ¿Cuál es la L3 «real» del 4650G: 8 MiB o 4 MiB?**
 Físicamente 8 MiB (2 × 4), pero para un hilo la útil es 4 MiB. Por eso la comparación se hace por CCX y no por el total. §9.1.
 
-**P23. ¿Por qué no da lo mismo 9,64 que 9,68?**
-Porque son dos modos de agregar la misma sesión (S2 del 4650G) en la ventana de 1–3 MiB. 9,64 es la mediana de las 120 muestras crudas agrupadas (`e1_plateaus.csv`); 9,68 es la mediana de los cuatro valores por tamaño de `e1_l3_curve.csv` (1, 1,5, 2 y 3 MiB), es decir, la media de los dos centrales (9,49 y 9,87 ns). La diferencia es del 0,4 % y se debe solo a la agregación. §7.2.
+**P23. ¿Cómo se calcula la meseta de L3?**
+Con un único método, `plot_e1_hierarchy.py::summarize_plateau`: toma las 120 muestras crudas de los tamaños de la ventana y calcula su mediana con IC bootstrap (`n_boot = 5000`, `seed = 12345`). Antes convivían dos agregaciones (mediana de las muestras frente a mediana de las medianas por tamaño); se unificó en la primera. En la ventana común de 1–3 MiB da 9,64 ns en el 4650G (40,79 ciclos de núcleo) y 11,28 ns en el 5675U (48,66 ciclos), un 17,0 % más. §7.2.
 
 ### D. E3 y estadística
 
@@ -500,7 +500,7 @@ Se dispuso de dos microarquitecturas AMD de generaciones distintas. Una máquina
 Sí, y se declara: muestran consistencia (desviación de L1d del 0,02 %), pero no permiten estimar la variabilidad entre arranques con la potencia de las tres sesiones del 5675U. Por eso no se calcula IC entre sesiones con menos de tres. §11 (limitación 13), `docs/limitations.md`.
 
 **P33. La L3 de Zen 3 no coincide con la documentada. ¿No invalida el método?**
-No lo invalida, lo acota. Con el rango propio, Zen 2 da +4,6 % y Zen 3 +15,0 %; pero esa comparación mezcla rangos distintos (1–3 frente a 4–6 MiB). Con el mismo rango de 1–3 MiB, ambas máquinas quedan ≈+5 % por encima de la guía (40,95 frente a 39 y 48,23 frente a 46), y el +15,0 % de Zen 3 se debe sobre todo a comparar rangos distintos. El ≈5 % común es compatible con el supuesto L1d = 4, el TLB residual y la frecuencia de la parte no núcleo en un portátil; los datos no permiten decir cuál domina, y no se fuerza la coincidencia. §9.1, §11 (limitación 11).
+No lo invalida, lo acota. Con el rango propio, Zen 2 da +4,6 % y Zen 3 +15,0 %; pero esa comparación mezcla rangos distintos (1–3 frente a 4–6 MiB). Con el mismo rango de 1–3 MiB, ambas máquinas quedan entre +4,6 y +5,8 % por encima de la guía (40,79 frente a 39 y 48,66 frente a 46), y el +15,0 % de Zen 3 se debe sobre todo a comparar rangos distintos. Esa desviación común, en torno al 5 %, es compatible con el supuesto L1d = 4, el TLB residual y la frecuencia de la parte no núcleo en un portátil; los datos no permiten decir cuál domina, y no se fuerza la coincidencia. §9.1, §11 (limitación 11).
 
 **P34. ¿Por qué la máscara cuesta más en Zen 3 que en Zen 2?**
 No se sabe con estos datos. La memoria lo dice explícitamente: la diferencia queda sin explicar y no se atribuye a una causa microarquitectónica concreta. Se descarta presentarla como conclusión. §9.2, §11 (limitación 14).
@@ -541,7 +541,7 @@ Porque restarlo en silencio introduce un sesgo que el lector no puede auditar. S
 | Solo dos microarquitecturas y un fabricante | Se comparan dos generaciones de AMD. El profesor sugirió aprovechar distintas generaciones «si disponéis»; no exigió un mínimo. Una campaña Intel habría añadido comparación de fabricante, pero el grupo solo tenía equipos AMD. | Tercera máquina, preferiblemente Intel, con el mismo protocolo y TSC medido. |
 | Dos sesiones en el 4650G | Consistencia altísima (L1d al 0,02 %), pero sin IC entre arranques. | Más arranques y sesiones. |
 | L1d = 4 ciclos es supuesto | Se declara en la tabla y en las limitaciones; la fila L1d solo fija la escala. | PMU o contadores de hardware para validar latencias. |
-| L3 frente a la media documentada | Con el rango propio Zen 3 da +15,0 %; con el mismo rango 1–3 MiB ambas quedan ≈+5 % (40,95 / 48,23 frente a 39 / 46), con causa no identificada. | PMU, *huge pages* y control de frecuencia no núcleo. |
+| L3 frente a la media documentada | Con el rango propio Zen 3 da +15,0 %; con el mismo rango 1–3 MiB ambas quedan entre +4,6 y +5,8 % (40,79 / 48,66 frente a 39 / 46), con causa no identificada. | PMU, *huge pages* y control de frecuencia no núcleo. |
 | Máscara Zen 3 > Zen 2 sin explicar | Se presenta como resultado, no como interpretación; no se atribuye causa. | Experimentos dirigidos con PMU y variantes de código. |
 | Frecuencia no controlada (`powersave`) | La validez se decide por L1d bajo carga, no por el log en reposo. | Gobernador fijo con privilegios y turbo desactivado. |
 | TLB mezclado con caché | Ventana de L3 limitada a 6 MiB y advertido en cada lectura de la curva. | *Huge pages* garantizadas y contadores de *page walk*. |
@@ -562,7 +562,7 @@ Propuesta para tres personas; los tiempos son orientativos y se ajustan al lími
 |---|---|---|---|---|
 | 1. Fundamento y mecanismo | §1–§5 + anexo A | Alejandro Blanco | 256 candidatos; ×512; MSR `0xC0011029` | «¿Qué demuestra el modelo y qué no?» (P35) |
 | 2. Máquinas, E1 y tiempo | §6.1–6.2, §7, TSC | Alejandro Gonzalo | 2295,68 / 3693,04 MHz; 10,02 ns; 3,49 / 2,13 ciclos TSC | «Si la resolución es 10 ns, ¿cómo mides L1d?» (P18) |
-| 3. E3, discusión y límites | §8–§13 | Daniel del Molino | +208,78 % vs +7,39 %; +553,09 % vs +1,55 %; 40,95 / 48,23 ciclos (1–3 MiB) | «La máscara cuesta más en Zen 3, ¿por qué?» (P34) |
+| 3. E3, discusión y límites | §8–§13 | Daniel del Molino | +208,78 % vs +7,39 %; +553,09 % vs +1,55 %; 40,79 / 48,66 ciclos (1–3 MiB) | «La máscara cuesta más en Zen 3, ¿por qué?» (P34) |
 
 **Reparto de preguntas transversales:** estadística y bloques → bloque 3; TSC y conversión → bloque 2; ensamblador y compilador → bloque 1; alcance, ética y reproducibilidad → quien cierre.
 
