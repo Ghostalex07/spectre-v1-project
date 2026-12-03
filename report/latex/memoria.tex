@@ -1,4 +1,4 @@
-\documentclass[runningheads]{llncs}
+\documentclass{llncs}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -20,9 +20,7 @@
 \addto\captionsspanish{\renewcommand{\abstractname}{Resumen.}}
 
 \title{Spectre V1: ejecución especulativa, predicción de saltos y canales laterales en caché}
-\titlerunning{Spectre V1: ejecución especulativa y caché}
 \author{Alejandro Blanco \and Alejandro Gonzalo \and Daniel del Molino}
-\authorrunning{A. Blanco, A. Gonzalo y D. del Molino}
 
 \institute{
   Arquitecturas de Computadores Avanzadas\\
@@ -31,6 +29,8 @@
 }
 
 \maketitle
+\pagestyle{plain}
+\thispagestyle{plain}
 
 \begin{abstract}
 Este trabajo estudia cómo la predicción de saltos y la ejecución especulativa permiten filtrar información a través de la caché, y evalúa el coste de \lfence{} y del enmascarado de índices en dos microarquitecturas AMD. La parte experimental se centra en la caracterización de la caché (E1) y en el sobrecoste de las mitigaciones (E3); el mecanismo de explotación se aborda de forma documental y con un modelo conceptual (E2). Se usan un Ryzen 5 PRO 5675U (Zen 3, Cezanne) y un Ryzen 5 PRO 4650G (Zen 2, Renoir). E1 combina calibración con \texttt{clflush}/\texttt{rdtscp}, \emph{pointer chasing} y medida de la frecuencia TSC; E3 barre 8 niveles de trabajo, 4 predictibilidades y 2 tamaños de array, con dos variantes por condición. E1 muestra el escalón de la L3 en 4 MiB por CCX en Zen 2 frente a una L3 unificada de 16 MiB en Zen 3, con una latencia de L3 de 9,64 frente a 12,26 ns. E3 muestra que \lfence{} es mucho más caro que la máscara en todas las condiciones, pero el enmascarado no es gratuito: su coste depende de la microarquitectura y de la carga, y la diferencia Zen 2/Zen 3 no se explica con los datos disponibles. El compilador puede eliminar la máscara escrita en C, de modo que la mitigación debe verificarse en el binario. No se demuestra la eficacia real de las mitigaciones frente a un atacante: esa parte se argumenta con el ensamblador, el modelo y la literatura.
