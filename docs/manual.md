@@ -287,13 +287,25 @@ Parámetros configurables (variables de entorno):
 | `E3_BLOCKS` | 15 | Bloques aleatorizados |
 | `E3_REPS` | 3 | Repeticiones por bloque |
 | `E3_WARMUP` | 256 | Llamadas de calentamiento |
-| `E3_SEED` | 20261124 | Semilla de índices y orden |
+| `E3_EVICT_BYTES` | `64M` | Buffer de expulsión antes de cada medida (`0` lo desactiva) |
+| `E3_SEED` | 20261124 | Semilla base de índices y orden |
 | `PROFILE` | `default` | `default` o `smoke` |
 
 El perfil `smoke` usa W 0/8, `inrange/random_p50`, arrays de 4 KiB y 32 MiB,
 2.000 iteraciones, 2 bloques y 1 repetición. `make smoke` valida la cabecera y
 el número de filas de E1/E3; la PoC de E2 hardware solo se ejecuta si
 `RUN_E2=1`.
+
+Desde el diseño `v2-fresh-evict`, cada bloque genera sus propios índices con
+una semilla derivada de la base, la combinación y el bloque. Las tres variantes
+y las repeticiones del bloque comparten ese conjunto, pero dentro de una medida
+los índices en rango usan líneas de caché distintas (muestreo sin reemplazo) y
+un desplazamiento aleatorio dentro de la línea. Si hay más iteraciones que
+líneas (por ejemplo, 200.000 iteraciones con 64 líneas de 4 KiB), el binario
+avisa y muestrea con reemplazo. Antes de cada medida recorre `E3_EVICT_BYTES`
+fuera de la región cronometrada y después conserva el calentamiento. El CSV
+registra `design_version` y `evict_bytes`; `plot_e3_sweep.py` separa ambos
+diseños y nunca los agrega en la misma fila.
 
 ### 7.2 Modo antiguo (una variante)
 

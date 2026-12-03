@@ -262,6 +262,7 @@ def build_extended_outputs(
             sweep,
             [
                 "machine_id",
+                "design_version",
                 "session_id",
                 "sessions",
                 "scope",

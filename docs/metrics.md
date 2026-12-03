@@ -303,13 +303,27 @@ mide el coste del chequeo de límites en función de:
 
 Protocolo:
 
-- Los índices se generan **antes** de medir con un PRNG `splitmix64` y una
-  semilla que se escribe en el CSV. Las tres variantes de una combinación usan
-  los mismos índices, de modo que la comparación es emparejada.
+- Diseño **v1** (histórico, `design_version` ausente o `v1-reused`): los
+  índices se generaban una vez por combinación y se reutilizaban en todas las
+  variantes, repeticiones, bloques y valores de W. Eso hacía que la primera
+  medida de cada combinación de 64 MiB fuese más lenta que el resto; el efecto
+  se documenta en [`e3_reuse_effect.md`](../report/e3_reuse_effect.md).
+- Diseño **v2** (`design_version=v2-fresh-evict`): los índices se generan de
+  nuevo en cada bloque con una semilla derivada de `seed`, la combinación y el
+  bloque. Las tres variantes y las repeticiones del bloque comparten el mismo
+  conjunto, de modo que la comparación sigue siendo emparejada. Dentro de una
+  medida, los índices en rango eligen líneas de caché distintas sin reemplazo y
+  un desplazamiento aleatorio dentro de la línea; si `iterations` supera el
+  número de líneas, el binario avisa y muestrea con reemplazo.
 - Las variantes `baseline`, `lfence` y `mask` se intercalan por bloques: en cada
   bloque y repetición se mide cada variante una vez, en orden aleatorio derivado
   de `seed`. No se mide una variante entera seguida de otra.
-- Antes de cada medida se ejecuta un calentamiento (`--warmup`).
+- Antes de cada medida se recorre un buffer de expulsión (`evict_bytes`, 64 MiB
+  por defecto) fuera de la región cronometrada, para que todas las variantes
+  empiecen con la caché en el mismo estado. Después se ejecuta el calentamiento
+  (`--warmup`), que vuelve a llenar la caché en el caso de 4 KiB.
+- El análisis separa `design_version` y `evict_bytes`: nunca agrega filas v1 y
+  v2 en la misma fila de una tabla.
 - La máscara se aplica **dentro** de la comprobación de límites, como
   `array_index_nospec` en el kernel: si `x >= limit`, la función retorna 0 sin
   acceder; si `x < limit`, calcula la máscara y accede a `array[x & mask]`. El
@@ -470,7 +484,7 @@ machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,variant,iteratio
 ### E3 — barrido de sensibilidad
 
 ```text
-machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,out_of_range_fraction,array_bytes,iterations,repetition,block_id,total_cycles,cycles_per_iter,seed,pinned_cpu
+machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,out_of_range_fraction,array_bytes,iterations,repetition,block_id,total_cycles,cycles_per_iter,seed,pinned_cpu,design_version,evict_bytes
 ```
 
 - `variant`: `baseline`, `lfence` o `mask`.
@@ -483,8 +497,11 @@ machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,
 - `block_id`: bloque aleatorizado (0..blocks-1).
 - `total_cycles`: ciclos de la medida completa.
 - `cycles_per_iter = total_cycles / iterations`.
-- `seed`: semilla de los índices y del orden de variantes.
+- `seed`: semilla base de los índices y del orden de variantes.
 - `pinned_cpu`: CPU observada con `sched_getcpu()`.
+- `design_version`: `v2-fresh-evict`; los CSV históricos sin columna son
+  `v1-reused`.
+- `evict_bytes`: bytes del buffer de expulsión recorrido antes de cada medida.
 
 Los detalles de nombres y carpetas están en [`../data/README.md`](../data/README.md).
 

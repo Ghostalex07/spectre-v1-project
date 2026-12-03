@@ -16,11 +16,12 @@ from pathlib import Path
 from common import DATA_DIR, FIGURES_DIR, e3_sweep_paths, fmt_num, require_matplotlib
 from compare_extended import read_exclusions
 from compare_machines import discover_machines
-from plot_e3_sweep import load_sweep, overhead_table
+from plot_e3_sweep import latest_design_version, load_sweep, overhead_table
 from session_quality import valid_sessions
 
 COLUMNS = [
     "machine_id",
+    "design_version",
     "work_per_iter",
     "predictability_mode",
     "out_of_range_fraction",
@@ -86,9 +87,9 @@ def _write_md(path: Path, rows: list[dict]) -> None:
         "misma condición y el IC95 remuestrea bloques emparejados. No se "
         "comparan ciclos absolutos entre máquinas.",
         "",
-        "| máquina | W | predictibilidad | array B | variante | bloques | "
+        "| máquina | diseño | W | predictibilidad | array B | variante | bloques | "
         "base ciclos | var ciclos | sobrecoste % | IC95 | sesiones |",
-        "|---|---:|---|---:|---|---:|---:|---:|---:|---|---|",
+        "|---|---|---|---:|---|---:|---:|---:|---:|---|---|",
     ]
     for row in rows:
         ci = (
@@ -97,7 +98,8 @@ def _write_md(path: Path, rows: list[dict]) -> None:
             else "n/a"
         )
         lines.append(
-            f"| `{row['machine_id']}` | {row['work_per_iter']} | "
+            f"| `{row['machine_id']}` | `{row['design_version']}` | "
+            f"{row['work_per_iter']} | "
             f"`{row['predictability_mode']}` | {row['array_bytes']} | "
             f"`{row['variant']}` | {row['n_blocks']} | "
             f"{fmt_num(row['baseline_cycles'])} | "
@@ -131,10 +133,14 @@ def plot_conditions(table: list[dict], out_dir: Path) -> None:
         for j, variant in enumerate(variants):
             ax = axes[i][j]
             for machine in machines:
+                machine_rows = [row for row in rows if row["machine_id"] == machine]
+                if not machine_rows:
+                    continue
+                design = latest_design_version(machine_rows)
                 selected = [
                     row
-                    for row in rows
-                    if row["machine_id"] == machine
+                    for row in machine_rows
+                    if row["design_version"] == design
                     and row["array_bytes"] == array
                     and row["variant"] == variant
                 ]

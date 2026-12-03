@@ -9,10 +9,18 @@
  *   - tamaño del array de datos (al menos un tamaño que quepa en L1 y otro
  *     mayor que L3).
  *
- * Los índices se generan completos ANTES de medir, con una semilla que queda
- * registrada en el CSV. Las variantes se intercalan en bloques: en cada bloque
- * y repetición se mide cada variante en un orden aleatorio derivado de la
- * misma semilla. Antes de cada medida se ejecuta un calentamiento.
+ * Diseño v2 (`design_version` = "v2-fresh-evict"):
+ *
+ *   - Los índices se generan de nuevo en cada bloque, con una semilla derivada
+ *     de la semilla base, el bloque y la combinación. Las tres variantes y las
+ *     repeticiones de ese bloque comparten el mismo conjunto (emparejamiento).
+ *   - Dentro de una medida, los índices en rango eligen líneas de caché
+ *     distintas sin reemplazo y un desplazamiento aleatorio dentro de la línea.
+ *     Si hay más iteraciones que líneas, se avisa y se muestrea con reemplazo.
+ *   - Antes de cada medida se recorre un buffer de expulsión (>= 64 MiB por
+ *     defecto) fuera de la región cronometrada, para que todas las variantes
+ *     empiecen con la caché en el mismo estado. Después se conserva el
+ *     calentamiento, que vuelve a llenar la caché en el caso de 4 KiB.
  *
  * No hay secretos, ni Flush+Reload, ni lógica de ataque: solo se mide coste.
  */
@@ -33,6 +41,9 @@
 #define DEFAULT_REPS 3ULL
 #define DEFAULT_SEED 20261124ULL
 #define DEFAULT_WARMUP 256ULL
+#define DEFAULT_EVICT_BYTES (64ULL * 1024ULL * 1024ULL)
+#define CACHE_LINE_BYTES 64ULL
+#define DESIGN_VERSION "v2-fresh-evict"
 
 #define VARIANT_COUNT 3
 
@@ -81,11 +92,15 @@ static void usage(const char *prog) {
             "  --reps N               Repeticiones por bloque (defecto %llu)\n"
             "  --seed N               Semilla de índices y orden (defecto %llu)\n"
             "  --warmup N             Llamadas de calentamiento (defecto %llu)\n"
+            "  --evict-bytes BYTES    Buffer de expulsión antes de medir "
+            "(defecto %llu B; 0 lo desactiva)\n"
+            "  --dump-indices FILE    Escribe los índices generados y sale "
+            "(solo para tests)\n"
             "  --out FILE             CSV de salida (defecto stdout)\n"
             "  --help                 Muestra esta ayuda\n",
             prog, DEFAULT_WORK, DEFAULT_PRED, DEFAULT_ARRAYS,
             DEFAULT_ITERATIONS, DEFAULT_BLOCKS, DEFAULT_REPS, DEFAULT_SEED,
-            DEFAULT_WARMUP);
+            DEFAULT_WARMUP, (unsigned long long)DEFAULT_EVICT_BYTES);
 }
 
 static int parse_ull(const char *s, ull *out) {
@@ -333,25 +348,107 @@ static const run_fn run_variant[VARIANT_COUNT] = {
     run_mask,
 };
 
-/* Genera todos los índices antes de medir. Los de fuera de rango caen en
- * [limit, 2*limit), que está reservado para que un acceso especulativo no
- * toque memoria no mapeada. Devuelve la fracción real fuera de rango. */
-static double generate_indices(size_t *indices, size_t iterations, size_t limit,
-                               const pred_mode *mode, ull seed) {
+/* Deriva una semilla nueva de la base, la combinación (p, array, W) y el
+ * bloque. Así dos bloques distintos no comparten índices aunque el resto de
+ * parámetros sea igual. */
+static ull block_seed(ull seed, size_t combo_index, ull block) {
+    ull state = seed;
+    state ^= splitmix64_next(&state) * (ull)(combo_index + 1);
+    state ^= splitmix64_next(&state) * (block + 1);
+    return splitmix64_next(&state);
+}
+
+/* Genera los índices de un bloque. Los de fuera de rango caen en
+ * [limit, 2*limit), reservado para que un acceso especulativo no toque memoria
+ * no mapeada. Los de dentro de rango eligen líneas de caché distintas sin
+ * reemplazo y un desplazamiento aleatorio dentro de la línea; si hay más
+ * iteraciones que líneas, se avisa y se muestrea con reemplazo.
+ *
+ * El conjunto se genera una vez por bloque y se comparte entre las tres
+ * variantes y las repeticiones del bloque. Devuelve la fracción real fuera de
+ * rango. */
+static double generate_block_indices(size_t *indices, size_t iterations,
+                                     size_t limit, const pred_mode *mode,
+                                     ull seed, int *warned_replace) {
     ull state = seed;
     size_t out_of_range = 0;
     for (size_t i = 0; i < iterations; i++) {
         ull r = splitmix64_next(&state);
         int out = mode->percent > 0 && (int)(r % 100ULL) < mode->percent;
-        ull slot = splitmix64_next(&state) % (ull)limit;
         if (out) {
             out_of_range++;
-            indices[i] = limit + (size_t)slot;
+            indices[i] = limit + (size_t)(splitmix64_next(&state) % (ull)limit);
         } else {
-            indices[i] = (size_t)slot;
+            indices[i] = SIZE_MAX; /* se rellena en la segunda pasada */
         }
     }
+
+    size_t in_range = iterations - out_of_range;
+    if (in_range == 0) return 0.0;
+
+    size_t line_count = (limit + CACHE_LINE_BYTES - 1) / CACHE_LINE_BYTES;
+    if (line_count == 0) line_count = 1;
+
+    size_t *chosen = malloc(in_range * sizeof *chosen);
+    if (!chosen) {
+        fprintf(stderr, "error: no se pudo reservar la selección de líneas\n");
+        exit(1);
+    }
+
+    if (in_range <= line_count) {
+        size_t *lines = malloc(line_count * sizeof *lines);
+        if (!lines) {
+            fprintf(stderr, "error: no se pudo reservar el orden de líneas\n");
+            free(chosen);
+            exit(1);
+        }
+        for (size_t i = 0; i < line_count; i++) lines[i] = i;
+        /* Muestreo parcial de Fisher-Yates: solo se barajan las in_range
+         * primeras posiciones. */
+        for (size_t i = 0; i < in_range; i++) {
+            size_t j = i + (size_t)(splitmix64_next(&state) %
+                                    (ull)(line_count - i));
+            size_t tmp = lines[i];
+            lines[i] = lines[j];
+            lines[j] = tmp;
+            chosen[i] = lines[i];
+        }
+        free(lines);
+    } else {
+        if (!*warned_replace) {
+            fprintf(stderr,
+                    "aviso: %zu iteraciones > %zu líneas de %zu B; no se "
+                    "pueden elegir líneas distintas sin reemplazo. Se usa "
+                    "muestreo con reemplazo.\n",
+                    iterations, line_count, (size_t)CACHE_LINE_BYTES);
+            *warned_replace = 1;
+        }
+        for (size_t i = 0; i < in_range; i++)
+            chosen[i] = (size_t)(splitmix64_next(&state) % (ull)line_count);
+    }
+
+    size_t next_chosen = 0;
+    for (size_t i = 0; i < iterations; i++) {
+        if (indices[i] != SIZE_MAX) continue;
+        size_t line = chosen[next_chosen++];
+        size_t base = line * (size_t)CACHE_LINE_BYTES;
+        size_t span = (size_t)CACHE_LINE_BYTES;
+        if (base + span > limit) span = limit - base;
+        if (span == 0) span = 1;
+        indices[i] = base + (size_t)(splitmix64_next(&state) % (ull)span);
+    }
+    free(chosen);
     return iterations ? (double)out_of_range / (double)iterations : 0.0;
+}
+
+/* Recorre un buffer mayor que la L3 para dejar la caché en un estado
+ * conocido. Se lee una vez por línea y el resultado va a e3_sink para que el
+ * compilador no pueda eliminar el recorrido. */
+static void evict_cache(const uint8_t *buffer, size_t bytes) {
+    uint8_t acc = 0;
+    for (size_t i = 0; i < bytes; i += (size_t)CACHE_LINE_BYTES)
+        acc ^= buffer[i];
+    e3_sink ^= acc;
 }
 
 static void shuffle_variants(int *order, int n, ull *state) {
@@ -379,6 +476,7 @@ int main(int argc, char **argv) {
     const char *machine_id = NULL;
     const char *session_id = getenv("SESSION_ID");
     const char *out_path = NULL;
+    const char *dump_indices_path = NULL;
     const char *work_text = DEFAULT_WORK;
     const char *pred_text = DEFAULT_PRED;
     const char *arrays_text = DEFAULT_ARRAYS;
@@ -387,6 +485,7 @@ int main(int argc, char **argv) {
     ull reps = DEFAULT_REPS;
     ull seed = DEFAULT_SEED;
     ull warmup = DEFAULT_WARMUP;
+    size_t evict_bytes = (size_t)DEFAULT_EVICT_BYTES;
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--help") == 0) {
@@ -427,6 +526,13 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "error: --warmup no es un número válido\n");
                 return 2;
             }
+        } else if (strcmp(argv[i], "--evict-bytes") == 0 && i + 1 < argc) {
+            if (parse_size(argv[++i], &evict_bytes) != 0) {
+                fprintf(stderr, "error: --evict-bytes no es válido\n");
+                return 2;
+            }
+        } else if (strcmp(argv[i], "--dump-indices") == 0 && i + 1 < argc) {
+            dump_indices_path = argv[++i];
         } else if (strcmp(argv[i], "--out") == 0 && i + 1 < argc) {
             out_path = argv[++i];
         } else {
@@ -468,6 +574,59 @@ int main(int argc, char **argv) {
         return 2;
     }
 
+    if (dump_indices_path) {
+        FILE *dump = fopen(dump_indices_path, "w");
+        if (!dump) {
+            fprintf(stderr, "error: no se pudo abrir %s: %s\n",
+                    dump_indices_path, strerror(errno));
+            free(work_list.values);
+            free(pred_list.values);
+            free(array_list.values);
+            return 1;
+        }
+        fputs("work_per_iter,predictability_mode,array_bytes,block,position,"
+              "index,line\n",
+              dump);
+        size_t *indices = malloc((size_t)iterations * sizeof *indices);
+        if (!indices) {
+            fprintf(stderr, "error: no se pudieron reservar los índices\n");
+            fclose(dump);
+            free(work_list.values);
+            free(pred_list.values);
+            free(array_list.values);
+            return 1;
+        }
+        int warned_replace = 0;
+        size_t combo = 0;
+        for (size_t p = 0; p < pred_list.count; p++) {
+            for (size_t a = 0; a < array_list.count; a++) {
+                size_t limit = array_list.values[a];
+                for (size_t w = 0; w < work_list.count; w++) {
+                    for (ull block = 0; block < blocks; block++) {
+                        ull derived = block_seed(seed, combo, block);
+                        generate_block_indices(indices, (size_t)iterations,
+                                               limit, &pred_list.values[p],
+                                               derived, &warned_replace);
+                        for (size_t i = 0; i < (size_t)iterations; i++) {
+                            fprintf(dump, "%llu,%s,%zu,%llu,%zu,%zu,%zu\n",
+                                    work_list.values[w],
+                                    pred_list.values[p].name, limit, block, i,
+                                    indices[i],
+                                    indices[i] / (size_t)CACHE_LINE_BYTES);
+                        }
+                    }
+                    combo++;
+                }
+            }
+        }
+        free(indices);
+        fclose(dump);
+        free(work_list.values);
+        free(pred_list.values);
+        free(array_list.values);
+        return 0;
+    }
+
     const char *session = (session_id && *session_id) ? session_id : "manual";
     char timestamp[32];
     iso_timestamp(timestamp, sizeof timestamp);
@@ -476,12 +635,28 @@ int main(int argc, char **argv) {
     machine_info mi;
     machine_info_init(&mi, machine_id);
 
+    uint8_t *evict_buffer = NULL;
+    if (evict_bytes > 0) {
+        if (posix_memalign((void **)&evict_buffer, 64, evict_bytes) != 0 ||
+            !evict_buffer) {
+            fprintf(stderr, "error: no se pudo reservar el buffer de "
+                            "expulsión (%zu B)\n",
+                    evict_bytes);
+            free(work_list.values);
+            free(pred_list.values);
+            free(array_list.values);
+            return 1;
+        }
+        memset(evict_buffer, 0xa5, evict_bytes);
+    }
+
     FILE *out = stdout;
     if (out_path && strcmp(out_path, "-") != 0) {
         out = fopen(out_path, "w");
         if (!out) {
             fprintf(stderr, "error: no se pudo abrir %s: %s\n", out_path,
                     strerror(errno));
+            free(evict_buffer);
             free(work_list.values);
             free(pred_list.values);
             free(array_list.values);
@@ -491,11 +666,13 @@ int main(int argc, char **argv) {
 
     fputs("machine_id,session_id,timestamp,variant,flags,work_per_iter,"
           "predictability_mode,out_of_range_fraction,array_bytes,iterations,"
-          "repetition,block_id,total_cycles,cycles_per_iter,seed,pinned_cpu\n",
+          "repetition,block_id,total_cycles,cycles_per_iter,seed,pinned_cpu,"
+          "design_version,evict_bytes\n",
           out);
 
     size_t combo_index = 0;
     int status = 0;
+    int warned_replace = 0;
     for (size_t p = 0; p < pred_list.count && status == 0; p++) {
         const pred_mode *mode = &pred_list.values[p];
         for (size_t a = 0; a < array_list.count && status == 0; a++) {
@@ -525,20 +702,27 @@ int main(int argc, char **argv) {
                 status = 1;
                 break;
             }
-            double oor = generate_indices(indices, (size_t)iterations, limit,
-                                          mode, seed);
-
             for (size_t w = 0; w < work_list.count && status == 0; w++) {
                 ull work = work_list.values[w];
                 ull order_state = seed ^ 0x9e3779b97f4a7c15ULL ^
                                   ((ull)(combo_index + 1) * 0xbf58476d1ce4e5b9ULL);
                 for (ull block = 0; block < blocks && status == 0; block++) {
+                    /* Índices nuevos por bloque, compartidos por las tres
+                     * variantes y las repeticiones. */
+                    double oor = generate_block_indices(
+                        indices, (size_t)iterations, limit, mode,
+                        block_seed(seed, combo_index, block), &warned_replace);
                     for (ull rep = 0; rep < reps; rep++) {
                         int order[VARIANT_COUNT];
                         shuffle_variants(order, VARIANT_COUNT, &order_state);
                         for (int k = 0; k < VARIANT_COUNT; k++) {
                             int v = order[k];
                             ull warm = warmup < iterations ? warmup : iterations;
+                            /* La expulsión va fuera de la región cronometrada.
+                             * El calentamiento posterior vuelve a llenar la
+                             * caché en el caso de 4 KiB. */
+                            if (evict_bytes > 0)
+                                evict_cache(evict_buffer, evict_bytes);
                             run_variant[v](array, indices, (size_t)warm, limit,
                                            (unsigned)work);
                             uint64_t total = measure(
@@ -556,10 +740,11 @@ int main(int argc, char **argv) {
                             csv_write_quoted(out, mi.flags);
                             fprintf(out,
                                     ",%llu,%s,%.6f,%zu,%llu,%llu,%llu,"
-                                    "%llu,%.6f,%llu,%d\n",
+                                    "%llu,%.6f,%llu,%d,%s,%zu\n",
                                     work, mode->name, oor,
                                     limit, iterations, rep, block,
-                                    (unsigned long long)total, cpi, seed, cpu);
+                                    (unsigned long long)total, cpi, seed, cpu,
+                                    DESIGN_VERSION, evict_bytes);
                         }
                     }
                 }
@@ -572,6 +757,7 @@ int main(int argc, char **argv) {
     }
 
     if (out != stdout) fclose(out);
+    free(evict_buffer);
     free(work_list.values);
     free(pred_list.values);
     free(array_list.values);

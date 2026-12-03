@@ -21,9 +21,12 @@ from pathlib import Path
 
 from common import (
     DATA_DIR,
+    E3_DESIGN_V1,
+    E3_DESIGN_V2,
     FIGURES_DIR,
     ROOT,
     block_statistics,
+    e3_design_version,
     e3_sweep_paths,
     fmt_num,
     is_e3_sweep_csv,
@@ -46,6 +49,7 @@ OVERHEAD_MD = REPORT_DIR / "e3_sweep_overhead.md"
 OBSOLETE_MASK_SESSIONS = {"20261124-200944", "20261125-084943"}
 TABLE_FIELDS = [
     "machine_id",
+    "design_version",
     "session_id",
     "sessions",
     "scope",
@@ -65,7 +69,10 @@ TABLE_FIELDS = [
 
 
 def load_sweep(
-    machine_id: str, session_id: str | None = None, path: Path | None = None
+    machine_id: str,
+    session_id: str | None = None,
+    path: Path | None = None,
+    design_version: str | None = None,
 ) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     paths = (
@@ -82,7 +89,10 @@ def load_sweep(
             if row.get("variant") == "mask" and session in OBSOLETE_MASK_SESSIONS:
                 skipped_mask = True
                 continue
-            rows.append(row)
+            version = e3_design_version(row)
+            if design_version and version != design_version:
+                continue
+            rows.append({**row, "design_version": version})
         if skipped_mask:
             print(
                 f"aviso: {csv_path}: se excluye mask de la sesión obsoleta "
@@ -95,6 +105,7 @@ def load_sweep(
 def combo_key(row: dict[str, str]) -> tuple:
     return (
         row.get("machine_id", ""),
+        e3_design_version(row),
         to_int(row.get("work_per_iter")),
         row.get("predictability_mode", ""),
         to_int(row.get("array_bytes")),
@@ -115,6 +126,7 @@ def _with_session_block(rows):
 def _summarize_combo(
     rows,
     machine_id,
+    design_version,
     work,
     mode,
     array_bytes,
@@ -163,6 +175,7 @@ def _summarize_combo(
         table.append(
             {
                 "machine_id": machine_id,
+                "design_version": design_version,
                 "session_id": session_id,
                 "sessions": session_label,
                 "scope": scope,
@@ -196,7 +209,7 @@ def overhead_table(rows, n_boot: int = 10_000, seed: int = 12345) -> list[dict]:
 
     table: list[dict] = []
     for key in sorted(groups):
-        machine_id, work, mode, array_bytes = key
+        machine_id, design_version, work, mode, array_bytes = key
         combo_rows = groups[key]
         session_ids = sorted(
             {
@@ -211,6 +224,7 @@ def overhead_table(rows, n_boot: int = 10_000, seed: int = 12345) -> list[dict]:
                 _summarize_combo(
                     combo_rows,
                     machine_id,
+                    design_version,
                     work,
                     mode,
                     array_bytes,
@@ -231,6 +245,7 @@ def overhead_table(rows, n_boot: int = 10_000, seed: int = 12345) -> list[dict]:
                 _summarize_combo(
                     session_rows,
                     machine_id,
+                    design_version,
                     work,
                     mode,
                     array_bytes,
@@ -245,6 +260,7 @@ def overhead_table(rows, n_boot: int = 10_000, seed: int = 12345) -> list[dict]:
             _summarize_combo(
                 combo_rows,
                 machine_id,
+                design_version,
                 work,
                 mode,
                 array_bytes,
@@ -294,10 +310,10 @@ def write_table(table: list[dict]) -> None:
         "`(agregado)` combinan sesiones con claves de bloque `sesión:bloque`; "
         "las filas de sesión permiten comparar su consistencia.",
         "",
-        "| máquina | sesión | sesiones | ámbito | W | predictibilidad | "
+        "| máquina | diseño | sesión | sesiones | ámbito | W | predictibilidad | "
         "fuera rango | array B | variante | bloques | base ciclos | var ciclos | "
         "sobrecoste % | IC95 | slowdown |",
-        "|---|---|---|---|---:|---|---:|---:|---|---:|---:|---:|---:|---|---:|",
+        "|---|---|---|---|---|---:|---|---:|---:|---|---:|---:|---:|---:|---|---:|",
     ]
     for row in table:
         ci = (
@@ -306,7 +322,8 @@ def write_table(table: list[dict]) -> None:
             else "n/a"
         )
         lines.append(
-            f"| `{row['machine_id']}` | `{row['session_id']}` | "
+            f"| `{row['machine_id']}` | `{row['design_version']}` | "
+            f"`{row['session_id']}` | "
             f"`{row['sessions']}` | `{row['scope']}` | {row['work_per_iter']} | "
             f"`{row['predictability_mode']}` | "
             f"{row['out_of_range_fraction']:.2f} | {row['array_bytes']} | "
@@ -319,16 +336,31 @@ def write_table(table: list[dict]) -> None:
     OVERHEAD_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _lookup(table: list[dict], machine_id: str, mode: str, array_bytes: int):
+def _lookup(
+    table: list[dict],
+    machine_id: str,
+    mode: str,
+    array_bytes: int,
+    design_version: str | None = None,
+):
     selected = [
         row
         for row in table
         if row["machine_id"] == machine_id
         and row["predictability_mode"] == mode
         and row["array_bytes"] == array_bytes
+        and (design_version is None or row.get("design_version") == design_version)
     ]
     aggregate = [row for row in selected if row["scope"] == "agregado"]
     return aggregate or selected
+
+
+def latest_design_version(rows: list[dict]) -> str:
+    """Diseño más reciente presente; evita superponer v1 y v2 en una figura."""
+    versions = {row.get("design_version", E3_DESIGN_V1) for row in rows}
+    if E3_DESIGN_V2 in versions:
+        return E3_DESIGN_V2
+    return sorted(versions)[-1] if versions else E3_DESIGN_V1
 
 
 def make_figures(
@@ -342,6 +374,10 @@ def make_figures(
 
     for machine_id in machines:
         machine_rows = [row for row in table if row["machine_id"] == machine_id]
+        if not machine_rows:
+            continue
+        design = latest_design_version(machine_rows)
+        machine_rows = [row for row in machine_rows if row["design_version"] == design]
         aggregate_rows = [row for row in machine_rows if row.get("scope") == "agregado"]
         if aggregate_rows:
             machine_rows = aggregate_rows
@@ -410,8 +446,16 @@ def make_figures(
     for j, variant in enumerate(variant_list):
         ax = axes[0][j]
         for machine_id in machines:
+            machine_table = [row for row in table if row["machine_id"] == machine_id]
+            if not machine_table:
+                continue
+            design = latest_design_version(machine_table)
             rows = _lookup(
-                table, machine_id, overlay_predictability, overlay_array_bytes
+                table,
+                machine_id,
+                overlay_predictability,
+                overlay_array_bytes,
+                design,
             )
             rows = [row for row in rows if row["variant"] == variant]
             rows.sort(key=lambda row: row["work_per_iter"])
@@ -444,6 +488,12 @@ def main() -> None:
         help="Identificador; se puede repetir para superponer máquinas",
     )
     parser.add_argument("--session-id", default=None)
+    parser.add_argument(
+        "--design-version",
+        default="",
+        help="Filtra un único diseño (v1-reused o v2-fresh-evict). Por defecto "
+        "separa por diseño y no los mezcla.",
+    )
     parser.add_argument("--n-boot", type=int, default=10_000)
     parser.add_argument("--seed", type=int, default=12345)
     parser.add_argument(
@@ -462,7 +512,11 @@ def main() -> None:
 
     rows: list[dict[str, str]] = []
     for machine_id in args.machine_id:
-        machine_rows = load_sweep(machine_id, session_id=args.session_id)
+        machine_rows = load_sweep(
+            machine_id,
+            session_id=args.session_id,
+            design_version=args.design_version or None,
+        )
         if not machine_rows:
             print(f"aviso: sin CSV de barrido E3 para {machine_id}")
         rows.extend(machine_rows)

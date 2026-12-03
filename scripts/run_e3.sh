@@ -13,7 +13,7 @@
 #
 # Variables del barrido: E3_WORK, E3_PREDICTABILITY, E3_ARRAY_BYTES,
 # E3_ITERATIONS (o ITERATIONS), E3_BLOCKS, E3_REPS (o REPS), E3_WARMUP,
-# E3_SEED, SESSION_ID, PIN_CPU. PROFILE=default|smoke.
+# E3_EVICT_BYTES, E3_SEED, SESSION_ID, PIN_CPU. PROFILE=default|smoke.
 set -euo pipefail
 
 source "$(dirname "$0")/common.sh"
@@ -72,6 +72,7 @@ case "$MODE" in
       WARMUP="${E3_WARMUP:-256}"
     fi
     SEED="${E3_SEED:-20261124}"
+    EVICT="${E3_EVICT_BYTES:-64M}"
 
     SESSION="${SESSION_ID:-manual}"
     export SESSION_ID="$SESSION"
@@ -81,7 +82,7 @@ case "$MODE" in
     CPU="${PIN_CPU:-$(pick_cpu)}"
 
     echo "[E3 barrido] machine_id=$MACHINE_ID profile=$PROFILE session=$SESSION"
-    echo "[E3 barrido] W=$WORK pred=$PRED arrays=$ARRAYS iter=$ITER blocks=$BLOCKS reps=$REPS seed=$SEED cpu=$CPU"
+    echo "[E3 barrido] W=$WORK pred=$PRED arrays=$ARRAYS iter=$ITER blocks=$BLOCKS reps=$REPS evict=$EVICT seed=$SEED cpu=$CPU"
     record_state "$STATE" before "$CPU"
     PIN_CPU="$CPU" run_pinned "$ROOT/bin/e3_sweep" \
       --machine-id "$MACHINE_ID" \
@@ -93,6 +94,7 @@ case "$MODE" in
       --blocks "$BLOCKS" \
       --reps "$REPS" \
       --warmup "$WARMUP" \
+      --evict-bytes "$EVICT" \
       --seed "$SEED" \
       --out "$OUT"
     record_state "$STATE" after "$CPU"

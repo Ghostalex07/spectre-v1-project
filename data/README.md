@@ -192,7 +192,7 @@ machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,variant,iteratio
 ### E3 — barrido de sensibilidad
 
 ```text
-machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,out_of_range_fraction,array_bytes,iterations,repetition,block_id,total_cycles,cycles_per_iter,seed,pinned_cpu
+machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,out_of_range_fraction,array_bytes,iterations,repetition,block_id,total_cycles,cycles_per_iter,seed,pinned_cpu,design_version,evict_bytes
 ```
 
 - `work_per_iter`: W dependiente del dato cargado.
@@ -201,7 +201,20 @@ machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,
 - `array_bytes`: tamaño del array de datos.
 - `block_id` / `repetition`: bloque aleatorizado y repetición dentro del bloque.
 - `cycles_per_iter = total_cycles / iterations`.
-- `seed`: semilla de generación de índices y del orden de variantes.
+- `seed`: semilla base de generación de índices y del orden de variantes.
+- `design_version`: `v2-fresh-evict` en los CSV nuevos. Los CSV históricos no
+  traen la columna y se etiquetan como `v1-reused`.
+- `evict_bytes`: tamaño del buffer de expulsión recorrido antes de cada medida
+  (`67108864` por defecto; `0` si se desactiva).
+
+En `v2-fresh-evict` los índices se generan de nuevo en cada bloque con una
+semilla derivada de `seed`, la combinación y el bloque. Las tres variantes y
+las repeticiones del bloque comparten el conjunto (emparejamiento), pero dentro
+de una medida los índices en rango usan líneas de caché distintas sin
+reemplazo. Si `iterations` supera el número de líneas, el binario avisa y
+muestrea con reemplazo. El CSV histórico `v1-reused` reutilizaba el mismo
+conjunto en todas las medidas; **no se mezcla con v2 en la misma fila** de las
+tablas derivadas.
 
 El análisis del barrido es `analysis/plot_e3_sweep.py`; `analysis/plot_e3.py`
 sigue leyendo solo el E3 antiguo. Cada script detecta la cabecera y no mezcla

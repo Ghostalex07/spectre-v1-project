@@ -325,6 +325,19 @@ E3_SWEEP_COLUMNS = (
     "cycles_per_iter",
     "seed",
 )
+
+# El diseño v1 reutilizaba los mismos índices en todas las medidas. El v2
+# genera índices por bloque y expulsa la caché antes de cada medida. Nunca se
+# agregan filas de diseños distintos en la misma fila de una tabla.
+E3_DESIGN_V1 = "v1-reused"
+E3_DESIGN_V2 = "v2-fresh-evict"
+
+
+def e3_design_version(row: dict[str, str]) -> str:
+    """Etiqueta de diseño; los CSV v1 no traen la columna."""
+    return row.get("design_version") or E3_DESIGN_V1
+
+
 E3_LEGACY_COLUMNS = (
     "machine_id",
     "cpu",

@@ -191,6 +191,26 @@ class OverheadTableTest(unittest.TestCase):
         self.assertAlmostEqual(by_variant["mask"]["overhead_pct"], 10.0)
         self.assertAlmostEqual(by_variant["mask"]["slowdown"], 1.1)
 
+    def test_design_versions_are_never_averaged_together(self) -> None:
+        rows: list[dict] = []
+        for design, base, lf in (
+            ("v1-reused", 10.0, 20.0),
+            ("v2-fresh-evict", 100.0, 300.0),
+        ):
+            for block in range(2):
+                for rep in range(2):
+                    for variant, value in (("baseline", base), ("lfence", lf)):
+                        row = sweep_row(variant, block, rep, value)
+                        row["design_version"] = design
+                        rows.append(row)
+        table = sweep.overhead_table(rows, n_boot=100, seed=3)
+        by_design = {
+            row["design_version"]: row for row in table if row["variant"] == "lfence"
+        }
+        self.assertAlmostEqual(by_design["v1-reused"]["overhead_pct"], 100.0)
+        self.assertAlmostEqual(by_design["v2-fresh-evict"]["overhead_pct"], 200.0)
+        self.assertEqual(len(by_design), 2)
+
     def test_multi_session_table_has_sessions_and_aggregate_blocks(self) -> None:
         rows: list[dict] = []
         for session in ("s1", "s2"):
@@ -215,6 +235,91 @@ class OverheadTableTest(unittest.TestCase):
         self.assertIn("s1", aggregate["sessions"])
         self.assertIn("s2", aggregate["sessions"])
         self.assertAlmostEqual(aggregate["overhead_pct"], 100.0)
+
+
+class IndexDesignTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.binary = ROOT / "bin" / "e3_sweep"
+        if not self.binary.is_file():
+            self.skipTest("bin/e3_sweep no está compilado")
+
+    def _dump(self, *extra: str) -> list[dict[str, str]]:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "indices.csv"
+            subprocess.run(
+                [
+                    str(self.binary),
+                    "--machine-id",
+                    "smoke",
+                    "--work",
+                    "0",
+                    "--predictability",
+                    "inrange",
+                    "--array-bytes",
+                    "65536",
+                    "--iterations",
+                    "100",
+                    "--blocks",
+                    "2",
+                    "--reps",
+                    "1",
+                    "--evict-bytes",
+                    "0",
+                    "--dump-indices",
+                    str(out),
+                    *extra,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            with open(out, newline="", encoding="utf-8") as handle:
+                return list(csv.DictReader(handle))
+
+    def test_two_blocks_have_different_indices(self) -> None:
+        rows = self._dump()
+        block0 = [row["index"] for row in rows if row["block"] == "0"]
+        block1 = [row["index"] for row in rows if row["block"] == "1"]
+        self.assertEqual(len(block0), 100)
+        self.assertEqual(len(block1), 100)
+        self.assertNotEqual(block0, block1)
+
+    def test_no_repeated_cache_lines_within_a_measure(self) -> None:
+        rows = self._dump()
+        for block in ("0", "1"):
+            lines = [row["line"] for row in rows if row["block"] == block]
+            self.assertEqual(len(lines), len(set(lines)))
+
+    def test_warns_when_iterations_exceed_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "indices.csv"
+            result = subprocess.run(
+                [
+                    str(self.binary),
+                    "--machine-id",
+                    "smoke",
+                    "--work",
+                    "0",
+                    "--predictability",
+                    "inrange",
+                    "--array-bytes",
+                    "4096",
+                    "--iterations",
+                    "100",
+                    "--blocks",
+                    "1",
+                    "--reps",
+                    "1",
+                    "--evict-bytes",
+                    "0",
+                    "--dump-indices",
+                    str(out),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            self.assertIn("no se pueden elegir líneas distintas", result.stderr)
 
 
 class BinarySmokeTest(unittest.TestCase):
@@ -257,6 +362,10 @@ class BinarySmokeTest(unittest.TestCase):
             self.assertEqual(
                 {row["variant"] for row in rows}, {"baseline", "lfence", "mask"}
             )
+            self.assertEqual(
+                {row["design_version"] for row in rows}, {"v2-fresh-evict"}
+            )
+            self.assertEqual({row["evict_bytes"] for row in rows}, {"67108864"})
 
 
 if __name__ == "__main__":

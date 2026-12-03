@@ -64,7 +64,7 @@ echo "[smoke] E3 barrido"
   --array-bytes 4096,33554432 --iterations 2000 --blocks 2 --reps 1 \
   --warmup 32 --out "$TMP/e3_sweep.csv"
 head -n1 "$TMP/e3_sweep.csv" | grep -q \
-  '^machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,out_of_range_fraction,array_bytes,iterations,repetition,block_id,total_cycles,cycles_per_iter,seed,pinned_cpu$'
+  '^machine_id,session_id,timestamp,variant,flags,work_per_iter,predictability_mode,out_of_range_fraction,array_bytes,iterations,repetition,block_id,total_cycles,cycles_per_iter,seed,pinned_cpu,design_version,evict_bytes$'
 # 3 variantes x 2 W x 2 modos x 2 arrays x 2 bloques x 1 repetición = 48 filas
 test "$(wc -l < "$TMP/e3_sweep.csv")" -eq 49
 
