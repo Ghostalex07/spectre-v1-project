@@ -1,0 +1,13 @@
+# Comprobación CPUID de LFENCE
+# Modelo: AMD Ryzen 5 PRO 5675U with Radeon Graphics
+# Fecha: 2026-12-03 13:22:22 CET
+# Comando: ./bin/cpuid_lfence
+
+cpuid_leaf_80000000_max: 0x80000023
+leaf_80000021_supported: yes
+eax_80000021: 0x0000004d
+ebx_80000021: 0x00000000
+ecx_80000021: 0x00000000
+edx_80000021: 0x00000000
+lfence_always_serializing: 1
+LFENCE always serializing (EAX[2]): si
