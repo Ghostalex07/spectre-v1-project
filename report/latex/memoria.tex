@@ -63,9 +63,9 @@ La propuesta inicial se mantuvo en su marco general, pero la experimentación se
 \centering
 \caption{Adaptación de la propuesta inicial.}
 \label{tab:adaptacion}
-\scriptsize
+\footnotesize
 \setlength{\tabcolsep}{2pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{4.4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{4.1cm}}
 \hline
 Elemento & Decisión & Motivo \\
 \hline
@@ -73,7 +73,7 @@ Pregunta & Se mantiene con matiz: coste medido; eficacia argumentada & Indicaci�
 Reproducir el canal lateral & Análisis documental + modelo; PoC solo como anexo ilustrativo & Indicación del profesor \\
 Evaluar eficacia y coste & Coste medido; eficacia con ensamblador, modelo y literatura & No hay medida comparable de eficacia \\
 E1 & Calibración, \emph{pointer chasing}, temporizador y TSC & Parte experimental principal \\
-E2 & Modelo conceptual y documentación; PoC solo como anexo ilustrativo & Se prioriza lo comparable \\
+E2 & Modelo conceptual y análisis documental & Indicación del profesor: mecanismo desde el análisis documental y la simulación conceptual \\
 E3 & Sobrecoste con barrido de W, predictibilidad y array & Dependencia de la carga \\
 Hipótesis & \lfence{} más caro; matices microarquitectónicos & La eficacia no se contrasta con una tasa \\
 Variables & Salen tasa de recuperación e iteraciones de entrenamiento; entran $W$, previsibilidad, tamaño de array y frecuencia del TSC & Experimentación centrada en caché y coste \\
@@ -184,7 +184,7 @@ Con la máscara escrita en C dentro del \texttt{if}, el compilador deducía que 
 
 El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. El predictor es un contador que predice ``tomado'' en los estados 2 y 3; se entrena con un índice válido ($x=0$) y después se ataca con $x=16$, fuera de rango. La Tabla~\ref{tab:modelo} recoge la traza que produce \texttt{simulate\_spectre.py --timeline} para el byte 83 y el entrenamiento por defecto: en las dos primeras iteraciones el predictor aún no predice ``tomado'', en las tres siguientes sí, y en el ataque la condición real es falsa aunque la predicción sea ``tomada''.
 
-\begin{table}[t]
+\begin{table}[!htb]
 \centering
 \caption{Traza del modelo para el byte 83 con el entrenamiento por defecto. ``Línea'' es la línea de caché cargada; en el ataque base coincide con el secreto.}
 \label{tab:modelo}
@@ -457,7 +457,19 @@ La prueba de concepto en hardware desarrollada antes de reorientar el trabajo se
 \section{Reproducción}
 \label{app:repro}
 \begin{sloppypar}
-Los comandos son \texttt{make}, \texttt{make smoke}, \texttt{make test}, \texttt{make figures} y \texttt{make validate}; la estructura de datos está en \path{docs/manual.md} y \path{data/README.md}. Rutas: \path{docs/propuesta-y-validacion.md}, \path{docs/metrics.md}, \path{data/derived/e1_l3_curve.csv}, \path{report/e3_cross_machine.md}, \path{docs/asm/} y \path{docs/e2-anexo.md}. Repositorio: \url{https://github.com/Ghostalex07/spectre-v1-project}; versión \texttt{entrega-memoria}. Todo el trabajo se realizó en equipos propios y en un entorno controlado; no se desactivaron mitigaciones ni se usaron privilegios de kernel.
+Los comandos son \texttt{make}, \texttt{make smoke}, \texttt{make test}, \texttt{make figures} y \texttt{make validate}; la estructura de datos está en \path{docs/manual.md} y \path{data/README.md}. Repositorio: \url{https://github.com/Ghostalex07/spectre-v1-project}; versión \texttt{entrega-memoria}.
+\begin{itemize}
+  \item \path{docs/propuesta-y-validacion.md}: propuesta original y respuesta del profesor.
+  \item \path{docs/metrics.md}: criterios de validez de sesiones y estadística.
+  \item \path{data/derived/e1_l3_curve.csv}: curvas de L3 por tamaño.
+  \item \path{report/e3_cross_machine.md}: tabla completa de E3 condición a condición.
+  \item \path{docs/asm/}: ensamblador revisado de las variantes.
+  \item \path{docs/e2-anexo.md}: PoC ilustrativa.
+\end{itemize}
 \end{sloppypar}
+
+\section{Ética y seguridad}
+\label{app:etica}
+Todo el trabajo se realizó en equipos propios, en un entorno controlado, sin atacar máquinas de terceros ni acceder a datos ajenos. No se desactivaron mitigaciones del sistema ni se usaron privilegios de kernel. El objetivo es académico: entender el mecanismo y medir el coste de las defensas.
 
 \end{document}
