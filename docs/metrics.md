@@ -68,8 +68,14 @@ Protocolo:
   E1 de calibración.
 - Barrido por defecto: 4 KiB–256 MiB con puntos `2^k` y `1,5·2^k`.
 - `cycles_per_load = total_cycles / hops`.
-- `madvise(MADV_HUGEPAGE)` es opcional y se registra en la columna `hugepage`;
-  no requiere privilegios y no se fuerza si el sistema no lo admite.
+- El buffer se alinea a 2 MiB. `madvise(MADV_HUGEPAGE)` es opcional (se pide
+  antes de tocar las páginas) y se registra en la columna `hugepage`; no
+  requiere privilegios y no se fuerza si el sistema no lo admite. La columna
+  `anon_hugepages_kb` guarda el delta de `AnonHugePages` de
+  `/proc/self/smaps_rollup`; `-1` indica que no se pudo leer.
+- Con `HUGEPAGE=1`, `run_e1_hierarchy.sh` escribe
+  `e1_hierarchy_hugepage_<machine_id>.csv` para no sobrescribir la medida
+  normal. `analysis/plot_e1_hierarchy_hugepage.py` genera la comparación.
 
 Para cada tamaño se reporta mediana, p5, p95, IQR e IC95 bootstrap de la
 mediana. La figura usa eje X logarítmico y bandas p5–p95 e IQR.

@@ -23,7 +23,7 @@ echo "[smoke] E1 jerárquico"
   --sizes 4096,65536 --hops 5000 --reps 2 --warmup-passes 1 \
   --out "$TMP/e1_hierarchy.csv"
 head -n1 "$TMP/e1_hierarchy.csv" | grep -q \
-  '^machine_id,session_id,timestamp,working_set_bytes,node_size_bytes,hops,repetition,total_cycles,cycles_per_load,seed,pinned_cpu,hugepage$'
+  '^machine_id,session_id,timestamp,working_set_bytes,node_size_bytes,hops,repetition,total_cycles,cycles_per_load,seed,pinned_cpu,hugepage,anon_hugepages_kb$'
 test "$(wc -l < "$TMP/e1_hierarchy.csv")" -eq 5
 
 echo "[smoke] E1 temporizador"

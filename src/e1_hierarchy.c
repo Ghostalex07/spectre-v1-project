@@ -4,6 +4,11 @@
  * un puntero al siguiente y la cadena es un único ciclo generado con Sattolo.
  * Así se recorre todo el working set sin accesos especulativos útiles y el
  * compilador no puede eliminar las cargas dependientes.
+ *
+ * El buffer se alinea a 2 MiB (tamaño de huge page transparente) y, si se pide
+ * --hugepage, se llama a madvise(MADV_HUGEPAGE) antes de tocarlo. En cada
+ * tamaño se registra cuántos KiB quedaron respaldados por huge pages según
+ * AnonHugePages de /proc/self/smaps_rollup.
  */
 
 #include "common.h"
@@ -213,6 +218,25 @@ static void iso_timestamp(char *out, size_t size) {
     }
 }
 
+/* Lee AnonHugePages de /proc/self/smaps_rollup. Devuelve -1 si no está
+ * disponible. El valor es el total del proceso, así que se usa como delta
+ * antes/después de tocar el buffer. */
+static long read_anon_hugepages_kb(void) {
+    FILE *f = fopen("/proc/self/smaps_rollup", "r");
+    if (!f) return -1;
+    char line[256];
+    long kb = -1;
+    while (fgets(line, sizeof line, f)) {
+        long value = 0;
+        if (sscanf(line, "AnonHugePages: %ld kB", &value) == 1) {
+            kb = value;
+            break;
+        }
+    }
+    fclose(f);
+    return kb;
+}
+
 static int dump_permutation(size_t working_set, size_t node_size,
                             unsigned int seed) {
     if (working_set < 2 * node_size || working_set % node_size != 0) {
@@ -384,7 +408,7 @@ int main(int argc, char **argv) {
 
     fputs("machine_id,session_id,timestamp,working_set_bytes,node_size_bytes,"
           "hops,repetition,total_cycles,cycles_per_load,seed,pinned_cpu,"
-          "hugepage\n",
+          "hugepage,anon_hugepages_kb\n",
           out);
 
     machine_info mi;
@@ -393,21 +417,32 @@ int main(int argc, char **argv) {
     for (size_t s = 0; s < sizes.count; s++) {
         size_t bytes = sizes.values[s];
         size_t nodes = bytes / (size_t)node_size;
+        long anon_before = read_anon_hugepages_kb();
         uint8_t *buffer = NULL;
-        if (posix_memalign((void **)&buffer, 64, bytes) != 0) {
-            fprintf(stderr, "error: no se pudo reservar %zu B alineados\n",
+        /* Alineación de 2 MiB: tamaño de una huge page transparente. */
+        if (posix_memalign((void **)&buffer, 2u * 1024u * 1024u, bytes) != 0) {
+            fprintf(stderr, "error: no se pudo reservar %zu B alineados a 2 MiB\n",
                     bytes);
             if (out != stdout) fclose(out);
             free(sizes.values);
             return 1;
         }
-        memset(buffer, 0, bytes);
 
+        /* madvise debe ir antes de tocar las páginas para que THP pueda
+         * respaldar el buffer al producirse el fallo de página. */
         const char *hugepage_status = "none";
         if (hugepage) {
             hugepage_status = madvise(buffer, bytes, MADV_HUGEPAGE) == 0
                                   ? "madvise"
                                   : "madvise-failed";
+        }
+        memset(buffer, 0, bytes);
+        long anon_after = read_anon_hugepages_kb();
+        long anon_hugepages_kb = -1;
+        if (anon_before >= 0 && anon_after >= anon_before) {
+            anon_hugepages_kb = anon_after - anon_before;
+        } else if (anon_after >= 0) {
+            anon_hugepages_kb = anon_after;
         }
 
         size_t *perm = malloc(nodes * sizeof *perm);
@@ -431,9 +466,9 @@ int main(int argc, char **argv) {
             csv_write_quoted(out, session);
             fputc(',', out);
             csv_write_quoted(out, timestamp);
-            fprintf(out, ",%zu,%zu,%llu,%zu,%llu,%.6f,%llu,%d,%s\n", bytes,
+            fprintf(out, ",%zu,%zu,%llu,%zu,%llu,%.6f,%llu,%d,%s,%ld\n", bytes,
                     node_size, hops, rep, (unsigned long long)total, per_load,
-                    seed, cpu, hugepage_status);
+                    seed, cpu, hugepage_status, anon_hugepages_kb);
         }
 
         free(buffer);

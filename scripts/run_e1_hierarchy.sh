@@ -3,6 +3,8 @@
 # Uso: ./scripts/run_e1_hierarchy.sh <machine_id> [out_dir]
 # Variables: PROFILE=default|smoke, SIZES, HOPS, REPS, WARMUP, NODE_SIZE,
 #            HUGEPAGE=0|1, SESSION_ID, PIN_CPU.
+# Con HUGEPAGE=1 la salida es e1_hierarchy_hugepage_<machine_id>.csv para no
+# sobrescribir la medida normal de 4 KiB.
 set -euo pipefail
 
 source "$(dirname "$0")/common.sh"
@@ -38,7 +40,11 @@ else
   OUT_DIR="$(machine_dir "$MACHINE_ID")"
 fi
 mkdir -p "$OUT_DIR"
-OUT="$OUT_DIR/e1_hierarchy_${MACHINE_ID}.csv"
+if [ "$HUGEPAGE" = "1" ]; then
+  OUT="$OUT_DIR/e1_hierarchy_hugepage_${MACHINE_ID}.csv"
+else
+  OUT="$OUT_DIR/e1_hierarchy_${MACHINE_ID}.csv"
+fi
 STATE="$OUT_DIR/freq_${MACHINE_ID}_${SESSION_ID:-manual}.log"
 CPU="${PIN_CPU:-$(pick_cpu)}"
 

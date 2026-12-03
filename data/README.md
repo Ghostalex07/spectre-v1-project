@@ -135,7 +135,7 @@ machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,mode,sample,cycl
 ### E1 jerárquico
 
 ```text
-machine_id,session_id,timestamp,working_set_bytes,node_size_bytes,hops,repetition,total_cycles,cycles_per_load,seed,pinned_cpu,hugepage
+machine_id,session_id,timestamp,working_set_bytes,node_size_bytes,hops,repetition,total_cycles,cycles_per_load,seed,pinned_cpu,hugepage,anon_hugepages_kb
 ```
 
 - `working_set_bytes`: tamaño del buffer; `node_size_bytes`: nodo (64 B).
@@ -143,6 +143,11 @@ machine_id,session_id,timestamp,working_set_bytes,node_size_bytes,hops,repetitio
 - `cycles_per_load = total_cycles / hops`.
 - `seed`: semilla de Sattolo; `hugepage`: `none`, `madvise` o
   `madvise-failed`; `pinned_cpu`: CPU observada.
+- `anon_hugepages_kb`: delta de `AnonHugePages` de
+  `/proc/self/smaps_rollup` al tocar el buffer; `-1` si no se pudo leer.
+- El buffer se alinea a 2 MiB. Con `--hugepage` se llama a
+  `MADV_HUGEPAGE` antes de tocarlo y la salida del script es
+  `e1_hierarchy_hugepage_<machine_id>.csv`.
 
 ### Frecuencia del núcleo
 

@@ -227,6 +227,18 @@ Genera `core_freq_<machine_id>_before.csv` y `_after.csv`. La tabla de mesetas
 usa su mediana para añadir `core_cycles_measured` sin suponer L1d = 4, junto a
 la conversión antigua.
 
+Medida con huge pages transparentes (buffer alineado a 2 MiB y
+`MADV_HUGEPAGE` antes de tocarlo):
+
+```bash
+HUGEPAGE=1 ./scripts/run_e1_hierarchy.sh <machine_id>
+python3 analysis/plot_e1_hierarchy_hugepage.py
+```
+
+La salida es `e1_hierarchy_hugepage_<machine_id>.csv` (no sobrescribe la normal)
+y el CSV registra `anon_hugepages_kb`. La figura compara 4 KiB y huge pages por
+máquina.
+
 Figura y tabla de mesetas:
 
 ```bash
