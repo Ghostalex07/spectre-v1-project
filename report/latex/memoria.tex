@@ -33,12 +33,12 @@
 \maketitle
 
 \begin{abstract}
-Este trabajo estudia cómo la predicción de saltos y la ejecución especulativa permiten filtrar información a través de la caché, y evalúa el coste de \lfence{} y del enmascarado de índices en dos microarquitecturas AMD. La parte experimental se centra en la caracterización de la caché (E1) y en el sobrecoste de las mitigaciones (E3); el mecanismo de explotación se aborda de forma documental y con un modelo conceptual (E2). Se usan un Ryzen 5 PRO 5675U (Zen 3, Cezanne) y un Ryzen 5 PRO 4650G (Zen 2, Renoir), con dos sesiones en el segundo y tres válidas —más una excluida— en el primero. E1 combina calibración con \texttt{clflush}/\texttt{rdtscp}, \emph{pointer chasing} y medida de la frecuencia TSC; E3 barre 8 niveles de trabajo, 4 predictibilidades y 2 tamaños de array, con dos variantes por condición. Los resultados muestran que \lfence{} es mucho más caro que la máscara en todas las condiciones, pero el enmascarado no es gratuito: su coste depende de la microarquitectura y de la carga, y la diferencia Zen 2/Zen 3 queda sin explicar. La L3 de Zen 3 medida supera la media documentada, mientras que la de Zen 2 casi coincide. No se demuestra la eficacia real de las mitigaciones frente a un atacante: esa parte se argumenta con el ensamblador, el modelo y la literatura.
+Este trabajo estudia cómo la predicción de saltos y la ejecución especulativa permiten filtrar información a través de la caché, y evalúa el coste de \lfence{} y del enmascarado de índices en dos microarquitecturas AMD. La parte experimental se centra en la caracterización de la caché (E1) y en el sobrecoste de las mitigaciones (E3); el mecanismo de explotación se aborda de forma documental y con un modelo conceptual (E2). Se usan un Ryzen 5 PRO 5675U (Zen 3, Cezanne) y un Ryzen 5 PRO 4650G (Zen 2, Renoir). E1 combina calibración con \texttt{clflush}/\texttt{rdtscp}, \emph{pointer chasing} y medida de la frecuencia TSC; E3 barre 8 niveles de trabajo, 4 predictibilidades y 2 tamaños de array, con dos variantes por condición. E1 muestra el escalón de la L3 en 4 MiB por CCX en Zen 2 frente a una L3 unificada de 16 MiB en Zen 3, con 9,64 frente a 12,26 ns. E3 muestra que \lfence{} es mucho más caro que la máscara en todas las condiciones, pero el enmascarado no es gratuito: su coste depende de la microarquitectura y de la carga, y la diferencia Zen 2/Zen 3 no se explica con los datos disponibles. El compilador puede eliminar la máscara escrita en C, de modo que la mitigación debe verificarse en el binario. No se demuestra la eficacia real de las mitigaciones frente a un atacante: esa parte se argumenta con el ensamblador, el modelo y la literatura.
 
 \textbf{Palabras clave:} Spectre V1, ejecución especulativa, predicción de saltos, caché, \lfence{}, \texttt{array\_index\_nospec}, TSC.
 
 \medskip
-\textbf{Abstract.} This work studies how branch prediction and speculative execution can leak information through the cache, and evaluates the cost of \lfence{} and index masking on two AMD microarchitectures. The experimental part focuses on cache characterisation (E1) and mitigation overhead (E3); the exploitation mechanism is covered through documentary analysis and a conceptual model (E2). We use a Ryzen 5 PRO 5675U (Zen 3, Cezanne) and a Ryzen 5 PRO 4650G (Zen 2, Renoir), with two sessions on the latter and three valid sessions —plus one excluded— on the former. E1 combines \texttt{clflush}/\texttt{rdtscp} calibration, pointer chasing and TSC-frequency measurement; E3 sweeps 8 work levels, 4 predictability modes and 2 array sizes, with two variants per condition. Results show that \lfence{} is far more expensive than masking in all conditions, but masking is not free: its cost depends on microarchitecture and load, and the Zen 2/Zen 3 difference remains unexplained. The measured Zen 3 L3 latency exceeds the documented average, while Zen 2 nearly matches it. We do not demonstrate real-world mitigation effectiveness: that part is argued from assembly, the model and the literature.
+\textbf{Abstract.} This work studies how branch prediction and speculative execution can leak information through the cache, and evaluates the cost of \lfence{} and index masking on two AMD microarchitectures. The experimental part focuses on cache characterisation (E1) and mitigation overhead (E3); the exploitation mechanism is covered through documentary analysis and a conceptual model (E2). We use a Ryzen 5 PRO 5675U (Zen 3, Cezanne) and a Ryzen 5 PRO 4650G (Zen 2, Renoir). E1 combines \texttt{clflush}/\texttt{rdtscp} calibration, pointer chasing and TSC-frequency measurement; E3 sweeps 8 work levels, 4 predictability modes and 2 array sizes, with two variants per condition. E1 shows the L3 step at 4 MiB per CCX on Zen 2 versus a unified 16 MiB L3 on Zen 3, with 9.64 versus 12.26 ns. E3 shows that \lfence{} is far more expensive than masking in all conditions, but masking is not free: its cost depends on microarchitecture and load, and the Zen 2/Zen 3 difference is not explained by the available data. The compiler can eliminate the mask written in C, so the mitigation must be verified in the binary. We do not demonstrate real-world mitigation effectiveness: that part is argued from assembly, the model and the literature.
 
 \textbf{Keywords:} Spectre V1, speculative execution, branch prediction, cache, \lfence{}, \texttt{array\_index\_nospec}, TSC.
 \end{abstract}
@@ -50,12 +50,14 @@ Los procesadores modernos ejecutan instrucciones fuera de orden y especulan sobr
 
 La pregunta que guía el trabajo es: \emph{¿cómo provocan la predicción de saltos y la ejecución especulativa una filtración observable a través de la caché, y qué coste en rendimiento tienen las mitigaciones de Spectre V1 en distintas microarquitecturas?} Tras la validación del profesor, la experimentación práctica se centra en E1 y E3, mientras que la eficacia se argumenta con el análisis documental, el ensamblador y el modelo conceptual.
 
-Los objetivos son describir los mecanismos implicados; caracterizar la jerarquía de caché en dos microarquitecturas AMD; medir el sobrecoste de \lfence{} y del enmascarado de índices; y discutir qué se puede y qué no se puede concluir. El alcance se limita a Spectre V1 en un único proceso, sobre Linux x86-64, con mitigaciones de software. Quedan fuera Meltdown, Spectre V2, ataques entre procesos, ataques al kernel y el análisis de mitigaciones hardware, que solo se mencionan como contexto. La propuesta original y la respuesta del profesor se conservan en \texttt{docs/propuesta-y-validacion.md}.
+Los objetivos son describir los mecanismos implicados; caracterizar la jerarquía de caché en dos microarquitecturas AMD; medir el sobrecoste de \lfence{} y del enmascarado de índices; y discutir qué se puede y qué no se puede concluir. El alcance se limita a Spectre V1 en un único proceso, sobre Linux x86-64, con mitigaciones de software. Quedan fuera Meltdown, Spectre V2, ataques entre procesos, ataques al kernel y el análisis de mitigaciones hardware, que solo se mencionan como contexto.
+
+El documento se organiza así: la Sec.~\ref{sec:adaptacion} explica cómo se adaptó la propuesta; la Sec.~\ref{sec:fundamentos} resume los fundamentos de segmentación, caché y temporización; la Sec.~\ref{sec:spectre} describe el mecanismo de Spectre V1 y las dos mitigaciones estudiadas; la Sec.~\ref{sec:modelo} presenta el modelo conceptual; la Sec.~\ref{sec:metodologia} detalla máquinas, sesiones y metodología; las Sec.~\ref{sec:e1} y~\ref{sec:e3} recogen los resultados de E1 y E3; la Sec.~\ref{sec:discusion} los discute; la Sec.~\ref{sec:respuesta} responde a las observaciones del profesor; la Sec.~\ref{sec:limitaciones} enumera las limitaciones; y la Sec.~\ref{sec:conclusiones} cierra con las conclusiones.
 
 \section{Adaptación de la propuesta}
 \label{sec:adaptacion}
 
-La propuesta inicial se mantuvo en su marco general, pero la experimentación se reorientó para responder a la observación del profesor de centrarse en la caché y en el impacto de las mitigaciones sobre el rendimiento, dejando el mecanismo de explotación en el análisis documental y la simulación conceptual.
+La propuesta inicial se mantuvo en su marco general, pero la experimentación se reorientó para responder a la observación del profesor de centrarse en la caché y en el impacto de las mitigaciones sobre el rendimiento, dejando el mecanismo de explotación en el análisis documental y la simulación conceptual. La Tabla~\ref{tab:adaptacion} resume los cambios.
 
 \begin{table}[!ht]
 \centering
@@ -67,15 +69,15 @@ La propuesta inicial se mantuvo en su marco general, pero la experimentación se
 \hline
 Elemento & Decisión & Motivo \\
 \hline
-Pregunta & Se mantiene con matiz: coste medido; eficacia argumentada & La tasa de recuperación en hardware no es resultado principal \\
-Objetivo 2 & Análisis documental + modelo; PoC hardware en anexo & Indicación del profesor \\
-Objetivo 3 & Coste medido; eficacia con asm, modelo y literatura & No hay medida comparable de eficacia \\
+Pregunta & Se mantiene con matiz: coste medido; eficacia argumentada & Indicación del profesor de centrar la experimentación en caché y coste \\
+Reproducir el canal lateral & Análisis documental + modelo; PoC solo como anexo ilustrativo & Indicación del profesor \\
+Evaluar eficacia y coste & Coste medido; eficacia con ensamblador, modelo y literatura & No hay medida comparable de eficacia \\
 E1 & Calibración, \emph{pointer chasing}, temporizador y TSC & Parte experimental principal \\
-E2 & Modelo conceptual y documentación; hardware opcional & Se prioriza lo comparable \\
+E2 & Modelo conceptual y documentación; PoC solo como anexo ilustrativo & Se prioriza lo comparable \\
 E3 & Sobrecoste con barrido de W, predictibilidad y array & Dependencia de la carga \\
 Hipótesis & \lfence{} más caro; matices microarquitectónicos & La eficacia no se contrasta con una tasa \\
 Plan alternativo & Si el coste cae en el ruido, se documenta & Ausencia de diferencia no implica ausencia de efecto \\
-Entorno & Dos AMD nativas, Linux, sin VM & Mínimo de dos microarquitecturas \\
+Entorno & Dos AMD con Linux instalado directamente & Aprovechar dos generaciones, según la observación del profesor \\
 \hline
 \end{tabular}
 \end{table}
@@ -84,16 +86,16 @@ Entorno & Dos AMD nativas, Linux, sin VM & Mínimo de dos microarquitecturas \\
 \label{sec:fundamentos}
 
 \subsection{Pipeline, ejecución fuera de orden y predicción}
-Un procesador superescalar divide la ejecución en etapas y puede tener varias instrucciones en vuelo. La ejecución fuera de orden adelanta instrucciones cuyos resultados aún no dependen de otras, pero exige resolver dependencias y recuperar el estado correcto cuando una predicción falla. El predictor apuesta por un camino; si falla, descarta los resultados arquitectónicos, pero no necesariamente los efectos microarquitectónicos.
+Un procesador segmentado divide la ejecución en etapas; además, un procesador superescalar emite varias instrucciones por ciclo. La ejecución fuera de orden ejecuta instrucciones cuyos operandos ya están disponibles aunque otras anteriores no hayan terminado, y retira los resultados en orden mediante un búfer de reordenamiento. El predictor apuesta por un camino; si falla, se descartan las instrucciones del camino equivocado (\emph{squash}) y se restaura el estado arquitectónico, pero no necesariamente los efectos microarquitectónicos.
 
 \subsection{Jerarquía de caché}
-La caché se organiza en niveles con latencias y capacidades crecientes. L1d es pequeña y rápida; L2 es mayor y más lenta; L3 se comparte entre núcleos o complejos. En el Ryzen 5 PRO 4650G (Zen 2, Renoir), la L3 se reparte en dos CCX de cuatro núcleos, con 4 MiB por CCX \cite{amd17h}. En el Ryzen 5 PRO 5675U (Zen 3, Cezanne), el CCX reúne ocho núcleos y la L3 de 16 MiB es unificada para ese CCX \cite{amd19h}. Esta diferencia es relevante: no se puede comparar la ``L3'' de dos máquinas sin mirar su topología.
+La caché se organiza en niveles con latencias y capacidades crecientes. L1d es pequeña y rápida; L2 es mayor y más lenta; L3 se comparte entre núcleos o complejos. Un \emph{CCX} (\emph{core complex}) es un grupo de núcleos que comparte una L3. Un TLB es una caché de traducciones de dirección virtual a física; si el conjunto de datos supera lo que cubre, cada acceso puede requerir recorrer la tabla de páginas. Además, varios fallos de caché pueden estar en curso a la vez si los accesos son independientes (paralelismo de memoria). En el Ryzen 5 PRO 4650G (Zen 2, Renoir), la L3 se reparte en dos CCX de cuatro núcleos, con 4 MiB por CCX \cite{amd17h}. En el Ryzen 5 PRO 5675U (Zen 3, Cezanne), el CCX reúne ocho núcleos y la L3 de 16 MiB es unificada para ese CCX \cite{amd19h}. Esta diferencia es relevante: no se puede comparar la ``L3'' de dos máquinas sin mirar su topología.
 
 \subsection{Estado arquitectónico y microarquitectónico}
 El estado arquitectónico define el programa: registros, memoria, flags. El estado microarquitectónico incluye cachés, predictores, búferes y otros recursos internos. Spectre V1 explota que la recuperación arquitectónica no borra necesariamente el rastro microarquitectónico.
 
 \subsection{TSC y resolución temporal}
-\texttt{rdtscp} lee el \emph{Time Stamp Counter}. En x86-64 el TSC avanza a una frecuencia de referencia que no tiene por qué coincidir con la frecuencia instantánea del núcleo; por eso los ciclos TSC no son comparables entre máquinas sin normalizar. La frecuencia se estima con \texttt{rdtsc} y \texttt{CLOCK\_MONOTONIC\_RAW}: 2295,682318 MHz en el 5675U y 3693,043198 MHz en el 4650G. La conversión a nanosegundos es $t_{\mathrm{ns}} = \mathrm{ciclos}_{\mathrm{TSC}} / (\mathrm{MHz}/1000)$.
+\texttt{rdtscp} lee el \emph{Time Stamp Counter} y espera a que terminen las instrucciones anteriores; \texttt{rdtsc} no lo garantiza. En x86-64 el TSC avanza a una frecuencia de referencia que no tiene por qué coincidir con la frecuencia instantánea del núcleo; por eso los ciclos TSC no son comparables entre máquinas sin normalizar. La frecuencia se estima con \texttt{rdtsc} y \texttt{CLOCK\_MONOTONIC\_RAW}: 2295,68 MHz en el 5675U y 3693,04 MHz en el 4650G. La conversión a nanosegundos es $t_{\mathrm{ns}} = \mathrm{ciclos}_{\mathrm{TSC}} / (\mathrm{MHz}/1000)$.
 
 \section{Spectre V1: mecanismo documental}
 \label{sec:spectre}
@@ -105,7 +107,7 @@ if (x < array1_size) {
     temp &= array2[array1[x] * 512];
 }
 \end{verbatim}
-El atacante entrena el predictor con valores válidos de $x$, de forma que el salto se predice ``tomado''. Después ejecuta con un $x$ fuera de rango. La comprobación es verdadera en el camino especulativo y falsa en la ejecución arquitectónica; el acceso a \texttt{array1[x]} se realiza transitoriamente y carga en caché una línea de \texttt{array2} que depende del byte secreto. El estado arquitectónico se descarta, pero la línea permanece. Flush+Reload mide las 256 líneas candidatas y elige la más rápida \cite{yarom2014}.
+El atacante entrena el predictor con valores válidos de $x$, de forma que el salto se predice ``tomado''. Después ejecuta con un $x$ fuera de rango: el procesador predice que la condición se cumple y ejecuta el cuerpo de forma especulativa, aunque la condición es falsa. El acceso a \texttt{array1[x]} se realiza transitoriamente y carga en caché una línea de \texttt{array2} que depende del byte secreto; el índice se multiplica por 512 para que cada valor posible del byte caiga en una línea de caché distinta. El estado arquitectónico se descarta, pero la línea permanece. Flush+Reload expulsa las líneas con \texttt{clflush}, ejecuta la víctima y mide el tiempo de recargar cada línea: la que tarda poco es la que se cargó. Se miden las 256 líneas candidatas y se elige la más rápida \cite{yarom2014}. La Fig.~\ref{fig:mecanismo} resume la secuencia.
 
 \begin{figure}[t]
 \centering
@@ -114,13 +116,13 @@ El atacante entrena el predictor con valores válidos de $x$, de forma que el sa
 \begin{tabular}{c}
 \fbox{\parbox{0.74\linewidth}{\centering Entrenamiento: índices válidos; el predictor aprende a predecir ``tomado''}}\\
 $\downarrow$\\
-\fbox{\parbox{0.74\linewidth}{\centering \texttt{clflush(array1\_size)} y \texttt{clflush(array2)}: se expulsa el rastro previo}}\\
+\fbox{\parbox{0.74\linewidth}{\centering \texttt{clflush(array1\_size)}: el límite sale de caché y alarga la ventana especulativa; \texttt{clflush(array2)}: borra el rastro anterior}}\\
 $\downarrow$\\
 \fbox{\parbox{0.74\linewidth}{\centering Llamada con $x$ fuera de rango}}\\
 $\downarrow$\\
 \fbox{\fbox{\begin{tabular}{p{6.0cm}>{\raggedright\arraybackslash}p{2.5cm}}
 \textbf{Transitorio}: lectura de \texttt{array1[x]} y carga de \texttt{array2[secreto}$\cdot$\texttt{512]} en caché &
-\footnotesize \textbf{LFENCE:} la carga no se ejecuta hasta resolver el salto. \\
+\footnotesize \textbf{\lfence{}:} la carga no se ejecuta hasta resolver el salto. \\
  & \footnotesize \textbf{máscara:} el índice queda acotado aunque se especule.
 \end{tabular}}}\\
 $\downarrow$\\
@@ -128,27 +130,27 @@ $\downarrow$\\
 $\downarrow$\\
 \fbox{\parbox{0.74\linewidth}{\centering Flush+Reload: la línea más rápida revela el secreto}}
 \end{tabular}
-\caption{Flujo de Spectre V1 y canal lateral. El doble marco indica el paso transitorio; \lfence{} impide la carga hasta resolver el salto y la máscara acota el índice aunque se especule.}
+\caption{Flujo de Spectre V1 y canal lateral. Expulsar \texttt{array1\_size} retrasa la comprobación y alarga la ventana especulativa \cite{kocher2019}; el doble marco indica el paso transitorio. \lfence{} impide la carga hasta resolver el salto y la máscara acota el índice aunque se especule.}
 \label{fig:mecanismo}
 \end{figure}
 
 \subsection{Ensamblador y mitigaciones}
-La variante base conserva un salto condicional real (\texttt{cmp} + \texttt{jb}) y no un \texttt{cmov}. La variante \lfence{} introduce una barrera de serialización después de la comprobación y antes del acceso. La variante \texttt{mask} transforma el índice con una máscara dependiente de la condición. El ensamblador se revisa con \texttt{objdump -d} y se conserva en \texttt{docs/asm/}.
+La variante base conserva un salto condicional real (\texttt{cmp} + \texttt{jb}) y no un \texttt{cmov}. La variante \lfence{} introduce una barrera de serialización después de la comprobación y antes del acceso. La variante \texttt{mask} transforma el índice con una máscara dependiente de la condición. El ensamblador se revisa con \texttt{objdump -d}.
 
-En AMD, Linux activa la serialización de \lfence{} mediante el bit 1 del MSR \texttt{0xC0011029} cuando el procesador lo soporta \cite{lendacky2018}; en Intel es serializante por diseño \cite{intel2018}. La guía de AMD describe la mitigación G-2 (ese bit del MSR) y V1-3 (enmascarado con dependencia de datos) \cite{amd2018}. \texttt{array\_index\_nospec} es la alternativa del kernel de Linux para acotar el índice a $[0,\mathit{size})$ durante la especulación \cite{linuxspeculation}.
+En AMD, Linux activa la serialización de \lfence{} mediante el bit 1 del MSR (\emph{Model-Specific Register}, registro específico del modelo y de configuración del procesador) \texttt{0xC0011029} cuando el procesador lo soporta \cite{lendacky2018}; en Intel es serializante por diseño \cite{intel2018}. Que \lfence{} sea serializante significa que las instrucciones posteriores no empiezan a ejecutarse hasta que terminan las anteriores. La guía de AMD describe tanto el uso de \lfence{} serializante como el enmascarado del índice con una dependencia de datos \cite{amd2018}. \texttt{array\_index\_nospec} es la alternativa del kernel de Linux para acotar el índice a $[0,\mathit{size})$ durante la especulación \cite{linuxspeculation}.
 
-El episodio de la máscara eliminada por el compilador es relevante: con la máscara escrita en C dentro del \texttt{if}, el compilador razonaba que dentro de la rama $x<\mathit{limit}$ siempre es cierta y eliminaba el \texttt{and}. La solución fue implementarla con ensamblador en línea \texttt{cmp} + \texttt{sbb} + \texttt{and}, como hace el kernel con \texttt{array\_index\_nospec} en x86. En \texttt{docs/asm/e3\_sweep.asm}, \texttt{load\_mask} conserva la guarda \texttt{cmp} + \texttt{jb} y dentro ejecuta \texttt{cmp} + \texttt{sbb} + \texttt{and}, sin \lfence{}. Esto es distinto de \texttt{-fno-if-conversion} y \texttt{-fno-if-conversion2}, que se aplican al \emph{baseline} para que conserve el salto condicional en lugar de convertirlo en \texttt{cmov}.
+El episodio de la máscara eliminada por el compilador es relevante: con la máscara escrita en C dentro del \texttt{if}, el compilador razonaba que dentro de la rama $x<\mathit{limit}$ siempre es cierta y eliminaba el \texttt{and}. La solución fue implementarla con ensamblador en línea \texttt{cmp} + \texttt{sbb} + \texttt{and}, como hace el kernel con \texttt{array\_index\_nospec} en x86. La rutina \texttt{load\_mask} conserva la guarda \texttt{cmp} + \texttt{jb} y dentro ejecuta \texttt{cmp} + \texttt{sbb} + \texttt{and}, sin \lfence{}. Esto es distinto de \texttt{-fno-if-conversion} y \texttt{-fno-if-conversion2}, que se aplican a la variante base para que conserve el salto condicional en lugar de convertirlo en \texttt{cmov}.
 
 \section{Modelo conceptual}
 \label{sec:modelo}
 
-\path{analysis/simulate_spectre.py} modela el predictor de 2 bits, el array de 16 posiciones, el secreto, la ejecución transitoria y el rastreo en caché con Flush+Reload. El modelo recupera el byte en la variante base y no lo recupera con \lfence{} ni con la máscara. Es un resultado \emph{del modelo}, no una medida de hardware: sirve para explicar la lógica y comparar variantes de forma reproducible. No modela tiempos reales, frecuencia, microcódigo, topología, predictores comerciales ni eficacia.
+El modelo representa el predictor de 2 bits, el array de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. Recupera el byte en la variante base y no lo recupera con \lfence{} ni con la máscara. Es un resultado \emph{del modelo}, no una medida de hardware: sirve para explicar la lógica y comparar variantes de forma reproducible. No modela tiempos reales, frecuencia, microcódigo, topología ni predictores comerciales.
 
 \section{Metodología}
 \label{sec:metodologia}
 
 \subsection{Máquinas y sesiones}
-La Tabla~\ref{tab:maquinas} resume las dos plataformas. Ambas son nativas, sin VM en la comparación principal. La campaña del 4650G tiene dos sesiones; la del 5675U, cuatro, de las que tres son válidas y una queda excluida. La validez se decide por la meseta de L1d del E1 jerárquico, no por la frecuencia en reposo: una sesión es válida si su meseta L1d no difiere más del 3\,\% de la mediana de su máquina.
+La Tabla~\ref{tab:maquinas} resume las dos plataformas. Ambas se usan con Linux instalado directamente, sin virtualización. La campaña del 4650G tiene dos sesiones; la del 5675U, cuatro, de las que tres son válidas y una queda excluida. En el texto se abrevian así: S1--S4 para el 5675U (\texttt{20261124-200944}, \texttt{20261125-084943}, \texttt{20261125-141147}, \texttt{20261125-143804}) y S1--S2 para el 4650G (\texttt{20261201-180834}, \texttt{20261201-183440}). La validez se decide por la meseta de L1d del E1 jerárquico, no por la frecuencia en reposo: una sesión es válida si su meseta L1d no difiere más del 3\,\% de la mediana de su máquina.
 
 \begin{table}[t]
 \centering
@@ -172,19 +174,19 @@ Sesiones & 3 válidas + 1 excluida & 2 válidas \\
 \end{table}
 
 \subsection{E1: calibración, jerárquico, temporizador y TSC}
-E1 calibración mide accesos con acierto y fallo con \texttt{clflush} y \texttt{rdtscp}; el umbral se elige en el valle del histograma de cada máquina. E1 jerárquico usa \emph{pointer chasing} sobre tamaños de 4 KiB a 256 MiB, con permutación de ciclo único y repeticiones; promedia millones de cargas por punto. E1 temporizador mide el coste de \texttt{rdtscp} y las barreras, que se publica aparte y no se resta. La frecuencia TSC se estima con \texttt{src/tsc\_freq.c}: 20 intervalos de 1 s con \texttt{CLOCK\_MONOTONIC\_RAW}.
+E1 calibración mide accesos con acierto y fallo con \texttt{clflush} y \texttt{rdtscp}; el umbral se elige en el valle del histograma de cada máquina. E1 jerárquico usa \emph{pointer chasing}: cada carga obtiene la dirección de la siguiente, así que no pueden solaparse y se mide latencia pura. La permutación es aleatoria y de ciclo único (Sattolo) para que el prefetcher no anticipe los accesos y se recorran todos los nodos; se barre de 4 KiB a 256 MiB y se promedian millones de cargas por punto. Una meseta es la mediana de los tamaños de un rango dentro de cada nivel; para L3 se usan 1--3 MiB en el 4650G y 4--6 MiB en el 5675U, limitado a 6 MiB por el alcance del TLB. E1 temporizador mide el coste de \texttt{rdtscp} y las barreras, que se publica aparte y no se resta. La frecuencia TSC se estima con 20 intervalos de 1 s medidos con \texttt{CLOCK\_MONOTONIC\_RAW}.
 
 \subsection{E3: barrido de mitigaciones}
-E3 ejecuta un bucle con comprobación de límites en tres variantes: base, \lfence{} y máscara. Barre 8 niveles de trabajo ($W=0,1,2,4,8,16,32,64$), 4 predictibilidades (\texttt{inrange}, \texttt{random\_p1}, \texttt{random\_p10}, \texttt{random\_p50}) y 2 tamaños de array (4 KiB y 64 MiB): 64 condiciones, con dos variantes por condición. Por sesión, cada condición tiene 15 bloques de 3 repeticiones. Al agregar las sesiones válidas, la comparación usa 30 bloques por condición en el 4650G y en la máscara del 5675U, y 35 en LFENCE del 5675U: la sesión \texttt{20261125-084943} aporta 5 bloques de baseline y LFENCE, pero su \texttt{mask} se excluye por usar el código antiguo. El sobrecoste se calcula frente al baseline de la misma condición, con IC95 por bloques emparejados.
+E3 ejecuta un bucle con comprobación de límites en tres variantes (base, \lfence{} y máscara), es decir, dos mitigaciones comparadas con la base en cada condición. Barre 8 niveles de trabajo ($W=0,1,2,4,8,16,32,64$), 4 predictibilidades (\texttt{inrange}, \texttt{random\_p1}, \texttt{random\_p10}, \texttt{random\_p50}) y 2 tamaños de array (4 KiB y 64 MiB), que dan 64 condiciones. $W$ es el número de operaciones aritméticas dependientes añadidas por iteración, de modo que más $W$ significa más trabajo útil por iteración; \texttt{inrange} mantiene todos los índices dentro de rango, mientras que \texttt{random\_pX} deja un $X$\,\% de índices fuera de rango, en posiciones aleatorias, que la comprobación rechaza. El array de 4 KiB cabe en L1d y el de 64 MiB no cabe en L3. Un bloque es una ejecución de las tres variantes en orden aleatorio con los mismos índices; por eso se pueden emparejar y remuestrear bloques completos. Las sesiones con el protocolo final tienen 15 bloques por condición; la segunda sesión del 5675U (S2) tiene 5. Al agregar las sesiones válidas, la comparación usa 30 bloques por condición en el 4650G y en la máscara del 5675U, y 35 en LFENCE del 5675U; su \texttt{mask} se excluye porque se midió con una implementación anterior que no conservaba la comprobación de límites. El sobrecoste se calcula frente a la base de la misma condición, con IC95 por bloques emparejados.
 
 \subsection{Estadística y reproducibilidad}
-Se usan medianas, p5, p95 e IC95 bootstrap. Para E3 se remuestrean bloques emparejados, no observaciones individuales. Los datos crudos, scripts, flags, versión de GCC, kernel, microcódigo y mitigaciones se conservan en el repositorio. Las figuras y tablas se regeneran con \texttt{make figures}; la validación de fichas se hace con \texttt{make validate}. El criterio de validez por L1d y las exclusiones se documentan en \texttt{docs/metrics.md}.
+Se usan medianas, p5, p95 e IC95 bootstrap. Para E3 se remuestrean bloques emparejados, no observaciones individuales. Los datos crudos, scripts, flags, versión de GCC, kernel, microcódigo y mitigaciones se conservan en el repositorio. Las figuras y tablas se regeneran con \texttt{make figures}; la validación de fichas se hace con \texttt{make validate}. El criterio de validez por L1d y las exclusiones se documentan en el repositorio.
 
 \section{Resultados E1}
 \label{sec:e1}
 
 \subsection{Calibración}
-La Tabla~\ref{tab:calibracion} resume el umbral y las medianas. El umbral separa los dos modos en cada máquina. La diferencia entre máquinas no debe leerse como latencia: 46 tics en el 5675U y 74 en el 4650G son, en ambos casos, dos pasos de la resolución del TSC. Con pasos de 23 y 37 tics, ambos equivalen a unos 20 ns: es el mismo tiempo medido con la misma resolución, no una diferencia de latencia de acierto.
+La resolución del TSC es el paso mínimo observable: 10,02 ns, que corresponden a 23 ciclos TSC en el 5675U (2295,68 MHz) y 37 en el 4650G (3693,04 MHz). La Tabla~\ref{tab:calibracion} resume el umbral y las medianas. El umbral separa los dos modos en cada máquina. La mediana de acierto es 46 ciclos TSC en el 5675U y 74 en el 4650G, unos 20 ns en ambos casos; la de fallo es 276 y 481 ciclos, aproximadamente 120 y 130 ns. Las diferencias entre máquinas no deben leerse como latencia de acierto: son el mismo tiempo medido con la misma resolución.
 
 \begin{table}[t]
 \centering
@@ -211,11 +213,11 @@ Máquina & Umbral & Hit mediana & Miss mediana \\
 La Fig.~\ref{fig:calibracion} muestra la separación de los dos modos en ambas máquinas; el eje Y es logarítmico y el X se recorta al percentil 99,5 de los fallos para que la zona densa sea legible.
 
 \subsection{Mesetas y conversión}
-La Tabla~\ref{tab:mesetas} recoge las mesetas de la sesión canónica de cada máquina: 5675U \texttt{20261125-143804} y 4650G \texttt{20261201-183440}. Las sesiones válidas son consistentes: la desviación máxima de la meseta de L1d es 1,05\,\% en el 5675U y 0,02\,\% en el 4650G (\path{docs/metrics.md}). Los valores de L1d fijan la escala; L2, L3 y memoria son las conversiones que se interpretan. \textbf{L1d = 4 ciclos es una referencia supuesta}, no un resultado: en Zen 3 la guía da 4 ciclos para enteros con direccionamiento simple \cite[\S2.6.2]{amd19h}, que es el usado por el \emph{pointer chasing}; en Zen 2, la guía da 4 ciclos para direccionamiento simple y 5 para el complejo \cite[\S2.6.2,\S2.12]{amd17h}. La estimación de L2 del 5675U (12,63 ciclos) queda por encima del mínimo documentado de 12 \cite[\S2.6.3]{amd19h}; la del 4650G (11,77) queda en el entorno de ese mínimo \cite[\S2.6.3]{amd17h}, con la incertidumbre de la conversión.
+La Tabla~\ref{tab:mesetas} recoge las mesetas de la sesión canónica de cada máquina: S4 en el 5675U y S2 en el 4650G. Las sesiones válidas son consistentes: la desviación máxima de la meseta de L1d es 1,05\,\% en el 5675U y 0,02\,\% en el 4650G. Los valores de L1d fijan la escala; L2, L3 y memoria son las conversiones que se interpretan. La latencia de memoria se compara mejor en ns, porque no escala con la frecuencia del núcleo. \textbf{L1d = 4 ciclos es una referencia supuesta}, no un resultado: en Zen 3 la guía da 4 ciclos para enteros con direccionamiento simple \cite[\S2.6.2]{amd19h}, que es el usado por el \emph{pointer chasing}; en Zen 2, la guía da 4 ciclos para direccionamiento simple y 5 para el complejo \cite[\S2.6.2,\S2.12]{amd17h}. La estimación de L2 del 5675U (12,63 ciclos) queda por encima del mínimo documentado de 12 \cite[\S2.6.3]{amd19h}; la del 4650G (11,77) queda en el entorno de ese mínimo \cite[\S2.6.3]{amd17h}, con la incertidumbre de la conversión. La Fig.~\ref{fig:hierarquia} presenta la jerarquía completa en nanosegundos.
 
 \begin{table}[t]
 \centering
-\caption{Mesetas de E1 jerárquico. Ciclos TSC, ns y ciclos de núcleo aproximados (L1d = 4 supuesto).}
+\caption{Mesetas de E1 jerárquico. Ciclos TSC, ns y ciclos de núcleo aproximados; la columna GHz es la frecuencia de núcleo implícita derivada de suponer L1d = 4 ciclos.}
 \label{tab:mesetas}
 \scriptsize
 \setlength{\tabcolsep}{2pt}
@@ -235,7 +237,7 @@ Máquina & Nivel & Ciclos TSC [IC95] & ns & Núcleo aprox. & GHz \\
 \end{tabular}
 \end{table}
 
-La L3 del 5675U baja de 30,264 ciclos en la ventana antigua (4--12 MiB) a 28,148 en la limitada (4--6 MiB). La diferencia es compatible con fallos de TLB en la cola de la ventana antigua. Las curvas completas están en \path{data/derived/e1_l3_curve.csv}. En el 4650G la latencia se mantiene en 31,7--47,0 ciclos hasta 3 MiB, sube a 91,5 en 4 MiB y a 315,1 en 6 MiB: el núcleo solo ve rápida la L3 de su CCX (4 MiB), no los 8 MiB totales. En el 5675U se mantiene en 23,3--32,8 ciclos hasta 8 MiB, sube a 93,3 en 12 MiB y a 158,3 en 16 MiB, ya en memoria. El escalón no es un corte exacto en 16 MiB, pero muestra una L3 útil mucho mayor que la del 4650G.
+La L3 del 5675U da 28,148 ciclos con el rango de 4--6 MiB; con un rango que llega a 12 MiB, la meseta sube a 30,26 ciclos, lo que es compatible con fallos de TLB. Las curvas completas están en el repositorio. En el 4650G la latencia se mantiene en 31,7--47,0 ciclos hasta 3 MiB, sube a 91,5 en 4 MiB y a 315,1 en 6 MiB: el núcleo solo ve rápida la L3 de su CCX (4 MiB), no los 8 MiB totales. En el 5675U se mantiene en 23,3--32,8 ciclos hasta 8 MiB, sube a 93,3 en 12 MiB y a 158,3 en 16 MiB, camino de la meseta de memoria (274,7). El escalón no es un corte exacto en 16 MiB, pero muestra una L3 útil mucho mayor que la del 4650G.
 
 \begin{figure}[t]
 \centering
@@ -245,16 +247,16 @@ La L3 del 5675U baja de 30,264 ciclos en la ventana antigua (4--12 MiB) a 28,148
 \end{figure}
 
 \subsection{Resolución del TSC}
-El paso mínimo observado es 37 tics en el 4650G y 23 en el 5675U; con las frecuencias medidas, ambos equivalen a 10,02 ns. La resolución de E1 calibración es suficiente para separar acierto y fallo, pero no para medir la latencia de un acierto. Por eso la latencia por nivel se mide con \emph{pointer chasing}, que promedia millones de cargas. El coste del temporizador se publica aparte y no se resta.
+La resolución de E1 calibración es suficiente para separar acierto y fallo, pero no para medir la latencia de un acierto; por eso la latencia por nivel se mide con \emph{pointer chasing}. Con una resolución de unos 10 ns, el acierto (~20 ns) y el fallo (~120--130 ns) siguen siendo claramente distinguibles, así que la baja resolución del TSC de estas máquinas no impide observar el canal. Reducir la precisión del temporizador no sería por sí sola una defensa suficiente en estas condiciones. La granularidad observada es una propiedad del contador de estas máquinas.
 
 \section{Resultados E3}
 \label{sec:e3}
 
-La Tabla~\ref{tab:e3} reproduce una selección de E3 para $W=0,8,64$, predictibilidad \texttt{inrange}, con IC95 por bloques emparejados. La tabla completa está en \path{report/e3_cross_machine.md}.
+La Tabla~\ref{tab:e3} reproduce una selección de E3 para $W=0,8,64$, predictibilidad \texttt{inrange}, con IC95 por bloques emparejados. La tabla completa está en el repositorio.
 
 \begin{table}[t]
 \centering
-\caption{Sobrecoste de E3 para $W=0,8,64$ y \texttt{inrange}. IC95 entre corchetes.}
+\caption{Sobrecoste de E3 en porcentaje respecto a la variante base, para $W=0,8,64$ y \texttt{inrange}. IC95 entre corchetes.}
 \label{tab:e3}
 \small
 \setlength{\tabcolsep}{1.6pt}
@@ -280,7 +282,7 @@ $W$ & Array & Máquina & \lfence{} & Máscara \\
 
 Con $W=0$, el array grande eleva el sobrecoste de \lfence{}: +424,56\,\% frente a +208,78\,\% en el 5675U y +553,09\,\% frente a +177,29\,\% en el 4650G. La interpretación coherente con el funcionamiento documentado de \lfence{} es que la barrera impide solapar los fallos de caché y se pierde paralelismo de memoria; no es una medida directa de esa causa. Con $W=8$ y $W=64$ ocurre lo contrario en términos relativos: la latencia de memoria domina el baseline y el sobrecoste porcentual baja. La previsibilidad también importa: con $W=0$, 4 KiB y \texttt{random\_p50}, \lfence{} baja a +24,31\,\% en el 5675U y a +28,80\,\% en el 4650G, frente a +208,78\,\% y +177,29\,\% con \texttt{inrange}.
 
-La máscara \emph{no} queda siempre cerca del ruido: en el 5675U cuesta +7,39\,\% en $W=0$ con 4 KiB y +22,43\,\% en $W=8$ con 4 KiB, frente a +0,07\,\% y +10,03\,\% en el 4650G; con 64 MiB y $W=0$, los valores son +3,09\,\% y +1,55\,\%. Su IC cruza cero en algunas condiciones, pero no en todas. No se observa una superioridad universal de una máquina: el orden depende de $W$, del array y de la variante.
+La máscara cuesta +7,39\,\% en el 5675U en $W=0$ con 4 KiB y +22,43\,\% en $W=8$ con 4 KiB, frente a +0,07\,\% y +10,03\,\% en el 4650G; con 64 MiB y $W=0$, los valores son +3,09\,\% y +1,55\,\%. Su IC cruza cero en algunas condiciones, pero no en todas. Ninguna máquina tiene sistemáticamente menos sobrecoste: depende de $W$, del tamaño del array y de la mitigación. La Fig.~\ref{fig:e3} muestra el barrido completo.
 
 \begin{figure}[t]
 \centering
@@ -295,7 +297,9 @@ La máscara \emph{no} queda siempre cerca del ruido: en el 5675U cuesta +7,39\,\
 \subsection{L3 por CCX frente a L3 unificada}
 La diferencia entre 4650G y 5675U no se explica solo por ``tener más o menos L3''. En Zen 2, el 4650G tiene dos CCX de cuatro núcleos con 4 MiB de L3 por CCX \cite[\S2.6.4]{amd17h}; cada núcleo solo ve rápida la L3 de su CCX, no los 8 MiB totales. En Zen 3, el 5675U tiene un CCX de ocho núcleos con 16 MiB unificadas \cite[\S2.6.4]{amd19h}; su curva se mantiene baja hasta 8 MiB y el escalón fuerte aparece entre 8 y 12 MiB.
 
-Es un compromiso de diseño: el 5675U ofrece cuatro veces más L3 por CCX (16 frente a 4 MiB), lo que supone el doble por núcleo si se reparte linealmente, a cambio de una latencia de L3 de 12,26 ns frente a 9,64 ns en la ventana comparable, un 27\,\% más. Las guías de AMD documentan ese compromiso: 4 núcleos por CCX y una media de 39 ciclos en Zen 2 \cite[\S2.6.4]{amd17h}, frente a 8 núcleos por CCX y 46 ciclos en Zen 3 \cite[\S2.6.4]{amd19h}.
+Es un compromiso de diseño: el 5675U ofrece cuatro veces más L3 por CCX (16 frente a 4 MiB), lo que supone el doble por núcleo si se reparte linealmente, a cambio de una latencia de L3 de 12,26 ns frente a 9,64 ns en la meseta de L3 de cada máquina, un 27\,\% más. Las guías de AMD dan valores coherentes con ese compromiso: 4 núcleos por CCX y una media de 39 ciclos en Zen 2 \cite[\S2.6.4]{amd17h}, frente a 8 núcleos por CCX y 46 ciclos en Zen 3 \cite[\S2.6.4]{amd19h}. La L3 es el recurso compartido que permite Flush+Reload entre núcleos \cite{yarom2014}; en Zen 3 la comparten ocho núcleos en lugar de cuatro. Los ataques entre procesos quedan fuera del alcance de este trabajo.
+
+La Tabla~\ref{tab:l3doc} compara las medias documentadas con las medidas.
 
 \begin{table}[t]
 \centering
@@ -315,15 +319,17 @@ Zen 3 (5675U) & 46 ciclos \cite[\S2.6.4]{amd19h} & 52,91 & +15,0\,\% \\
 La medición de Zen 2 casi coincide con la media documentada; la de Zen 3 queda por encima. Las posibles causas son el supuesto L1d = 4 ciclos, efectos residuales del TLB y la frecuencia de la parte no núcleo en un portátil, sin que los datos permitan afirmar cuál domina.
 
 \subsection{\lfence{} frente a máscara}
-La hipótesis principal se confirma: \lfence{} es mucho más caro que el enmascarado en todas las condiciones medidas. Pero aparecen matices no previstos. El enmascarado tiene un coste apreciable y dependiente de la microarquitectura y de $W$: +7,39\,\% y +22,43\,\% en el 5675U frente a +0,07\,\% y +10,03\,\% en el 4650G para $W=0$ y $W=8$ con 4 KiB. No se puede decir que quede ``cerca del ruido'' en Zen 3. La diferencia entre Zen 2 y Zen 3 para la máscara queda sin explicar con los datos disponibles; no se atribuye a una causa microarquitectónica concreta.
+La hipótesis principal se confirma: \lfence{} es mucho más caro que el enmascarado en todas las condiciones medidas. Pero aparecen matices no previstos. El enmascarado tiene un coste apreciable y dependiente de la microarquitectura y de $W$: +7,39\,\% y +22,43\,\% en el 5675U frente a +0,07\,\% y +10,03\,\% en el 4650G para $W=0$ y $W=8$ con 4 KiB. La diferencia entre Zen 2 y Zen 3 para la máscara no se explica con los datos disponibles; no se atribuye a una causa microarquitectónica concreta.
 
-El sobrecoste de \lfence{} tampoco es monótono con el tamaño del array: con $W=0$ el array grande lo aumenta (pérdida de paralelismo de memoria), mientras que con $W=8$ y $W=64$ lo reduce en términos relativos porque la latencia de memoria domina el baseline. Esta lectura es coherente con la documentación de \lfence{}, no una medida directa de su causa.
+El sobrecoste de \lfence{} tampoco es monótono con el tamaño del array: con $W=0$ el array grande lo aumenta (pérdida de paralelismo de memoria), mientras que con $W=8$ y $W=64$ lo reduce en términos relativos porque la latencia de memoria domina la base. Esta lectura es coherente con la documentación de \lfence{}.
+
+En conjunto, el compromiso es claro. \lfence{} es una protección general —una barrera impide la ejecución especulativa de todo lo posterior— y fácil de aplicar, pero cara: de +13,80\,\% a +553,09\,\% en la selección de la Tabla~\ref{tab:e3}. La máscara es barata —de +0,07\,\% a +22,43\,\%—, pero local, porque hay que identificar y proteger cada acceso vulnerable, y frágil, porque el compilador la eliminaba al optimizar. Elegir entre ambas es decidir cuánto rendimiento se cede a cambio de cobertura y robustez.
 
 \subsection{El compilador y la máscara}
-El episodio de la máscara eliminada por el compilador muestra que una mitigación en el código fuente no garantiza una mitigación en el binario. La revisión del ensamblador es parte del método, no un detalle. La variante final usa ensamblador en línea y se verifica con \texttt{objdump}.
+El episodio de la máscara eliminada por el compilador deja una lección: una mitigación en el código fuente no garantiza una mitigación en el binario. Por eso la variante final usa ensamblador en línea y se verifica con \texttt{objdump}.
 
 \subsection{Qué se puede y qué no se puede concluir}
-Se puede concluir que, en estas dos máquinas y con este microbenchmark, \lfence{} tiene un sobrecoste mayor que la máscara y que el coste depende de la carga. No se puede concluir que una mitigación sea eficaz frente a un atacante real, que una máquina sea ``segura'' o ``insegura'', ni que los resultados se generalicen a Intel, a otras generaciones o a cargas reales. Tampoco se puede afirmar que la máscara no tenga coste: en el 5675U tiene un coste apreciable y dependiente de $W$, y la diferencia con el 4650G queda sin explicar.
+Se puede concluir que, en estas dos máquinas y con este microbenchmark, \lfence{} tiene un sobrecoste mayor que la máscara y que el coste depende de la carga. No se puede concluir que una mitigación sea eficaz frente a un atacante real, que una máquina sea ``segura'' o ``insegura'', ni que los resultados se generalicen a Intel, a otras generaciones o a cargas reales. Tampoco se puede afirmar que la máscara no tenga coste: en el 5675U tiene un coste apreciable y dependiente de $W$, y la diferencia con el 4650G no se explica con los datos disponibles.
 
 \section{Respuesta a las observaciones del profesor}
 \label{sec:respuesta}
@@ -332,7 +338,7 @@ Se puede concluir que, en estas dos máquinas y con este microbenchmark, \lfence
 \item \textbf{Foco microarquitectónico y compromiso rendimiento/seguridad.} El trabajo se centra en caché, TSC, predictor y coste de mitigaciones; la seguridad se discute desde el mecanismo y la literatura.
 \item \textbf{Procesadores de distintas generaciones.} Se comparan Zen 2 (4650G) y Zen 3 (5675U). No hay Intel; se declara como limitación.
 \item \textbf{Estadística, reproducibilidad y límites.} Se usan medianas, IC bootstrap, bloques emparejados, sesiones y tablas de validez; los scripts y datos están en el repositorio.
-\item \textbf{Ausencia de comportamiento observable.} Que el sistema informe ``Mitigation'' para \texttt{spectre\_v1} no implica ausencia de filtración: las protecciones del kernel son caso a caso y no cubren todos los vectores de V1 \cite{linuxspectre}. Un $0/N$, un IC que cruza cero o una sesión excluida no demuestran imposibilidad.
+\item \textbf{Ausencia de comportamiento observable.} Que el sistema informe ``Mitigation'' para \texttt{spectre\_v1}, o que un intervalo de confianza cruce cero, no demuestra ausencia de efecto: las protecciones del kernel son caso a caso y no cubren todos los vectores de V1 \cite{linuxspectre}.
 \item \textbf{Experimentación en caché y coste; mecanismo documental y simulación.} E1 y E3 son la parte experimental; E2 es modelo y documentación.
 \item \textbf{Escenario con hipótesis no confirmadas.} La hipótesis de coste se confirma en lo principal, pero con matices: la máscara tiene coste apreciable y dependiente de la microarquitectura, y \lfence{} no es monótono con el array.
 \end{itemize}
@@ -344,26 +350,32 @@ Se puede concluir que, en estas dos máquinas y con este microbenchmark, \lfence
 \item \textbf{Dos microarquitecturas, un fabricante.} No hay Intel ni una tercera generación; la comparación es valiosa, pero limitada.
 \item \textbf{Resolución del TSC.} E1 calibración tiene pasos de unos 10 ns; la mediana de hit está cuantizada. La latencia por nivel se obtiene con \emph{pointer chasing}, no con un único acceso.
 \item \textbf{Frecuencia y gobernador.} Las sesiones no están todas a la misma frecuencia; la validez se decide por L1d, no por la frecuencia en reposo. El 4650G usó \texttt{powersave}.
-\item \textbf{SMT y ruido.} El hermano SMT se documenta, pero no siempre se aísla por completo; hay ruido de sistema.
+\item \textbf{SMT y ruido.} El otro hilo hardware del mismo núcleo físico (SMT) se documenta, pero no siempre se aísla por completo; hay ruido de sistema.
 \item \textbf{TLB.} El límite de 6 MiB se apoya en 2048 entradas de L2 DTLB para 4 KiB en Zen 2 \cite[\S2.7.2]{amd17h} y Zen 3 \cite[\S2.7.2]{amd19h} (8 MiB en ambas); el tamaño exacto para otras configuraciones no se generaliza.
 \item \textbf{Microbenchmarks.} E3 mide un bucle concreto, no una carga real; el sobrecoste no se extrapola sin más.
 \item \textbf{Eficacia de seguridad.} No se mide una tasa de recuperación comparable; la eficacia se argumenta, no se demuestra experimentalmente. Que el kernel informe ``Mitigation'' no implica ausencia de filtración \cite{linuxspectre}.
 \item \textbf{Modelo E2.} El modelo explica la lógica, no la magnitud ni la eficacia real.
-\item \textbf{Sesiones y exclusiones.} La sesión \texttt{20261124-200944} queda excluida por L1d; los logs de frecuencia en reposo no son criterio.
+\item \textbf{Sesiones y exclusiones.} La sesión S1 del 5675U queda excluida por L1d; los logs de frecuencia en reposo no son criterio.
 \item \textbf{Supuesto de L1d = 4 ciclos.} La conversión a ciclos de núcleo depende de ese supuesto; en Zen 3 la guía da 4 ciclos para direccionamiento simple \cite[\S2.6.2]{amd19h}, y en Zen 2, 4 ciclos para simple y 5 para complejo \cite[\S2.6.2,\S2.12]{amd17h}. L1d no es un resultado independiente.
 \item \textbf{L3 estimada por encima de la media documentada.} En el 5675U la estimación (52,91 ciclos) supera la media de 46 ciclos \cite[\S2.6.4]{amd19h}; no se ha identificado una causa única.
 \item \textbf{Portátil frente a sobremesa.} El 5675U es un portátil y el 4650G una torre; memoria, plataforma, BIOS y frecuencias difieren. No todas las diferencias se deben a la microarquitectura.
 \item \textbf{Dos sesiones en el 4650G.} Muestran consistencia, pero no permiten estimar la variabilidad entre arranques con la misma potencia que las tres sesiones válidas del 5675U.
 \item \textbf{Diferencia de la máscara entre microarquitecturas.} El mayor coste de la máscara en el 5675U que en el 4650G queda sin explicar.
-\item \textbf{Alcance.} Spectre V1 en un proceso; nada de Meltdown, V2, cross-process o kernel.
+\item \textbf{Alcance.} Spectre V1 en un proceso; nada de Meltdown, V2, ataques entre procesos o kernel.
 \end{enumerate}
 
 \section{Conclusiones}
 \label{sec:conclusiones}
 
-La ejecución especulativa permite que una comprobación de límites mal predicha deje un rastro en caché aunque el estado arquitectónico se restaure. En las dos máquinas estudiadas, \lfence{} tiene un sobrecoste claramente mayor que el enmascarado de índices en todas las condiciones del barrido. La hipótesis principal se confirma, pero con matices: el enmascarado no es gratuito —+7,39\,\% y +22,43\,\% en el 5675U para $W=0$ y $W=8$ con 4 KiB— y su coste depende de la microarquitectura y de $W$; la diferencia Zen 2/Zen 3 queda sin explicar. El sobrecoste de \lfence{} no es monótono con el tamaño del array.
+La filtración se produce porque el predictor puede dar por buena una comprobación de límites y el procesador ejecuta el cuerpo de forma especulativa; al descartarse el camino equivocado, el estado arquitectónico se restaura, pero la línea de caché cargada permanece y puede detectarse midiendo tiempos.
 
-El trabajo no demuestra que una mitigación sea eficaz frente a un atacante real ni que una máquina sea segura. Esa ausencia de demostración no implica que el riesgo no exista: implica que el alcance y los datos disponibles no permiten afirmarlo.
+La caracterización de la caché muestra el escalón de la L3 en 4 MiB por CCX en Zen 2 frente a una L3 unificada de 16 MiB en Zen 3, con 9,64 frente a 12,26 ns en la meseta de L3. La resolución del TSC es de unos 10 ns, suficiente para distinguir el acierto (~20 ns) del fallo (~120--130 ns).
+
+En cuanto al coste, \lfence{} es claramente más caro que el enmascarado en todas las condiciones del barrido. El enmascarado no es gratuito: cuesta +7,39\,\% y +22,43\,\% en el 5675U para $W=0$ y $W=8$ con 4 KiB, y su coste depende de la microarquitectura y de $W$; la diferencia Zen 2/Zen 3 no se explica con los datos disponibles. El sobrecoste de \lfence{} tampoco es monótono con el tamaño del array: depende de $W$, del array y de la previsibilidad.
+
+El compromiso es, por tanto, ceder rendimiento a cambio de cobertura y robustez: \lfence{} protege todo lo posterior pero es caro; la máscara es barata pero local y frágil frente al compilador.
+
+No haber medido la filtración en hardware no significa que no pueda producirse; solo significa que este trabajo no aporta evidencia sobre ello. Tampoco se puede concluir que una máquina sea segura o insegura, ni generalizar a Intel, otras generaciones o cargas reales.
 
 \section{Trabajo futuro}
 \label{sec:futuro}
@@ -376,7 +388,7 @@ Añadir una tercera microarquitectura, preferiblemente Intel, con el mismo proto
 \appendix
 \section{PoC hardware ilustrativa}
 \label{app:poc}
-La prueba de concepto en hardware del periodo de validación se conserva en \texttt{docs/e2-anexo.md}. No forma parte de los resultados principales y no se usa para afirmar eficacia. Se incluye solo como ilustración del mecanismo y de la diferencia entre estado arquitectónico y microarquitectónico.
+La prueba de concepto en hardware del periodo de validación se conserva en el repositorio. No forma parte de los resultados principales y no se usa para afirmar eficacia. Se incluye solo como ilustración del mecanismo y de la diferencia entre estado arquitectónico y microarquitectónico.
 
 \section{Reproducción}
 \label{app:repro}
@@ -388,7 +400,7 @@ make figures
 make validate
 \end{verbatim}
 \begin{sloppypar}
-La estructura de datos y los comandos exactos están en \path{docs/manual.md}, \path{docs/campaign.md} y \path{data/README.md}.\\
+La estructura de datos y los comandos exactos están en \path{docs/manual.md}, \path{docs/campaign.md} y \path{data/README.md}. Dónde encontrar cada cosa: \path{docs/propuesta-y-validacion.md} (propuesta y respuesta del profesor), \path{docs/metrics.md} (criterios de validez), \path{data/derived/e1_l3_curve.csv} (curvas de L3), \path{report/e3_cross_machine.md} (tabla completa de E3), \path{docs/asm/} (ensamblador revisado) y \path{docs/e2-anexo.md} (PoC ilustrativa).\\
 Repositorio: \url{https://github.com/Ghostalex07/spectre-v1-project}.\\
 Versión entregada: etiqueta \texttt{entrega-memoria}.
 \end{sloppypar}
