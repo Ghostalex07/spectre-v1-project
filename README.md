@@ -3,6 +3,8 @@
 Repositorio de trabajo para el proyecto **Spectre V1: ejecución especulativa,
 predicción de saltos y canales laterales en caché**.
 
+**Entregable final:** [`report/entrega/memoria.pdf`](report/entrega/memoria.pdf) (fuente LaTeX en `report/latex/`, paquete en `report/entrega/memoria-latex.zip`). La versión entregada corresponde a la etiqueta `entrega-memoria`.
+
 El objetivo es explicar cómo la ejecución especulativa puede filtrar información
 a través de la caché y medir el **coste en rendimiento** de **LFENCE** y del
 **enmascarado de índices** en distintos procesadores.
@@ -71,7 +73,7 @@ python3 analysis/simulate_spectre.py --attempts 200 --train 5 \
 | [`docs/machines.md`](docs/machines.md) | Ficha de cada equipo |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Errores típicos |
 | [`docs/glossary.md`](docs/glossary.md) | Glosario |
-| [`report/report.md`](report/report.md) | Esqueleto del informe con los resultados actuales |
+| [`report/report.md`](report/report.md) | Informe de trabajo intermedio (25/11/2026), anterior a la memoria final; histórico |
 | [`docs/report-guide.md`](docs/report-guide.md) | Guía del informe |
 | [`docs/defense-guide.md`](docs/defense-guide.md) | Guía de la defensa y demo |
 | [`docs/limitations.md`](docs/limitations.md) | Alcance, límites y qué no se puede afirmar |

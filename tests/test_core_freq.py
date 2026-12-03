@@ -22,6 +22,11 @@ class CoreFreqBinaryTest(unittest.TestCase):
             self.skipTest("bin/core_freq no está compilado")
 
     def test_binary_writes_plausible_frequency(self) -> None:
+        virt = subprocess.run(
+            ["systemd-detect-virt"], capture_output=True, text=True, check=False
+        )
+        if virt.stdout.strip() not in ("", "none"):
+            self.skipTest("frecuencia no fiable en máquina virtual")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "core_freq.csv"
             subprocess.run(

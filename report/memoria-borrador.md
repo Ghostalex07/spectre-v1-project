@@ -1,5 +1,7 @@
 # Spectre V1: ejecución especulativa, predicción de saltos y canales laterales en caché
 
+> **Documento histórico.** Borrador intermedio anterior a la memoria final. Algunas cifras y estados (`PENDIENTE`, `[COMPLETAR]`) están superados. La versión válida es `report/entrega/memoria.pdf`.
+
 **Borrador de memoria final — `[REVISAR]`**
 
 **Integrantes:** Alejandro Blanco, Alejandro Gonzalo y Daniel del Molino

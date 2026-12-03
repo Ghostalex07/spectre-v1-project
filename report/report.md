@@ -1,5 +1,7 @@
 # Spectre V1: ejecución especulativa, predicción de saltos y canales laterales en caché
 
+> **Documento histórico.** Borrador intermedio anterior a la memoria final. Algunas cifras y estados (`PENDIENTE`, `[COMPLETAR]`) están superados. La versión válida es `report/entrega/memoria.pdf`.
+
 **Trabajo de Arquitecturas de Computadores Avanzadas**  
 **Informe final** · 25 de noviembre de 2026
 
