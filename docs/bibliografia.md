@@ -1,6 +1,6 @@
 # Bibliografía y referencias
 
-Fecha de consulta: **2026-12-02**. Solo se marca `VERIFICADA` lo que se ha
+Fecha de consulta: **2026-12-03**. Solo se marca `VERIFICADA` lo que se ha
 contrastado con una fuente local o con la página/PDF del editor. Las
 afirmaciones que no tienen fuente primaria se recogen al final.
 
@@ -95,6 +95,13 @@ URL: <https://lkml.iu.edu/hypermail/linux/kernel/1801.1/01016.html>.
 de `arch/x86/kernel/cpu/amd.c`. En el parche original el bit se llamaba
 `MSR_F10H_DECFG_LFENCE_SERIALIZE_BIT`; en versiones posteriores,
 `MSR_AMD64_DE_CFG_LFENCE_SERIALIZE_BIT`.
+
+[13] K. Phillips, «[PATCH v7 3/7] x86/cpu, kvm: Move the LFENCE_RDTSC /
+LFENCE always serializing feature», *Linux Kernel Mailing List*, enero 2023.
+URL: <https://lkml.iu.edu/hypermail/linux/kernel/2301.2/01235.html>.
+**VERIFICADA** (consulta 2026-12-03). Respalda el bit CPUID
+`Fn8000_0021_EAX[2]` «LFENCE always serializing»: si está presente,
+`amd_init()` omite activar `DE_CFG[1]`.
 
 ## Afirmaciones sin fuente primaria
 

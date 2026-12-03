@@ -149,13 +149,16 @@ load_baseline:
     xor   eax, eax
     ret
 .ok: movzx eax, BYTE PTR [rdi+rsi]
+    ret
 
 load_lfence:
     cmp   rsi, rdx
     jb    .ok
+    xor   eax, eax
     ret
 .ok: lfence
     movzx eax, BYTE PTR [rdi+rsi]
+    ret
 
 load_mask:
     cmp   rsi, rdx
@@ -166,19 +169,20 @@ load_mask:
     sbb   rdx, rdx
     and   rsi, rdx
     movzx eax, BYTE PTR [rdi+rsi]
+    ret
 \end{verbatim}
 \caption{Cuerpo de las tres variantes, sin \texttt{endbr64}, rellenos ni direcciones. \lfence{} se ejecuta antes de la carga; la máscara anula el índice fuera de rango.}
 \label{fig:asm}
 \end{figure}
 
-En AMD, Linux activa la serialización de \lfence{} mediante el bit 1 del MSR (\emph{Model-Specific Register}, registro de configuración específico de cada modelo de procesador) \texttt{0xC0011029} cuando el procesador lo soporta \cite{lendacky2018}; en Intel es serializante por diseño \cite{intel2018}. Que \lfence{} sea serializante significa que las instrucciones posteriores no empiezan a ejecutarse hasta que terminan las anteriores. La guía de AMD describe tanto el uso de \lfence{} serializante como el enmascarado del índice con una dependencia de datos \cite{amd2018}. \texttt{array\_index\_nospec} es la alternativa del kernel de Linux para acotar el índice a $[0,\mathit{size})$ durante la especulación \cite{linuxspeculation}.
+En AMD, la serialización de \lfence{} ha dependido de configuración del sistema operativo: Linux activa el bit 1 del MSR (\emph{Model-Specific Register}, registro de configuración específico de cada modelo de procesador) \texttt{0xC0011029} cuando el procesador lo soporta \cite{lendacky2018}. En procesadores recientes puede venir garantizada por hardware: si está presente el bit CPUID Fn8000\_0021\_EAX[2] (``LFENCE always serializing''), \texttt{amd\_init()} omite activar DE\_CFG[1] \cite{phillips2023}. Es una decisión de diseño que el fabricante ha cambiado. En Intel es serializante por diseño \cite{intel2018}. Que \lfence{} sea serializante significa que las instrucciones posteriores no empiezan a ejecutarse hasta que terminan las anteriores. La guía de AMD describe tanto el uso de \lfence{} serializante como el enmascarado del índice con una dependencia de datos \cite{amd2018}. \texttt{array\_index\_nospec} es la alternativa del kernel de Linux para acotar el índice a $[0,\mathit{size})$ durante la especulación \cite{linuxspeculation}.
 
 Con la máscara escrita en C dentro del \texttt{if}, el compilador deducía que dentro de la rama se cumple $x<\mathit{limit}$, que por tanto la máscara vale siempre todo unos, y eliminaba el \texttt{and} como operación innecesaria. La solución fue implementarla con ensamblador en línea \texttt{cmp} + \texttt{sbb} + \texttt{and}, como hace el kernel con \texttt{array\_index\_nospec} en x86. La rutina \texttt{load\_mask} conserva la guarda \texttt{cmp} + \texttt{jb} y dentro ejecuta \texttt{cmp} + \texttt{sbb} + \texttt{and}, sin \lfence{}. Esto es distinto de \texttt{-fno-if-conversion} y \texttt{-fno-if-conversion2}, que se aplican a la variante base para que conserve el salto condicional en lugar de convertirlo en \texttt{cmov}.
 
 \section{Modelo conceptual}
 \label{sec:modelo}
 
-El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. El predictor es un contador que predice ``tomado'' en los estados 2 y 3; se entrena con un índice válido ($x=0$) y después se ataca con $x=16$, fuera de rango. La Tabla~\ref{tab:modelo} recoge la traza que produce \texttt{simulate\_spectre.py --timeline} para el byte 83 y el entrenamiento por defecto: las dos primeras iteraciones no predicen el salto, las tres siguientes sí, y en el ataque la condición real es falsa aunque la predicción sea ``tomada''.
+El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. El predictor es un contador que predice ``tomado'' en los estados 2 y 3; se entrena con un índice válido ($x=0$) y después se ataca con $x=16$, fuera de rango. La Tabla~\ref{tab:modelo} recoge la traza que produce \texttt{simulate\_spectre.py --timeline} para el byte 83 y el entrenamiento por defecto: en las dos primeras iteraciones el predictor aún no predice ``tomado'', en las tres siguientes sí, y en el ataque la condición real es falsa aunque la predicción sea ``tomada''.
 
 \begin{table}[t]
 \centering
@@ -187,7 +191,7 @@ El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones
 \small
 \begin{tabular}{llllll}
 \hline
-Fase & $x$ & Predicción & Condición real & Transitoria & Línea \\
+Fase & $x$ & Predicción & Condición real & Ejecución transitoria & Línea \\
 \hline
 Entrenamiento ($\times2$) & 0 & No & Sí & No & -- \\
 Entrenamiento ($\times3$) & 0 & Sí & Sí & No & 1 \\
@@ -354,7 +358,7 @@ La máscara cuesta +7,39\,\% en el 5675U en $W=0$ con 4 KiB y +22,43\,\% en $W=8
 
 \subsection{Decisiones de diseño y seguridad}
 \label{sec:diseno}
-La ejecución especulativa es una decisión de diseño para aprovechar las unidades de ejecución; es la que crea la ventana transitoria, y las mitigaciones software devuelven parte de ese rendimiento a cambio de seguridad \cite{kocher2019}. En AMD, que \lfence{} serialice depende de una configuración: el bit del MSR que activa el sistema operativo \cite{lendacky2018,amd2018}; en Intel lo garantiza la arquitectura \cite{intel2018}. La misma mitigación software depende, por tanto, de una decisión de diseño del procesador y de la configuración del sistema. La L3 unificada de Zen 3 gana capacidad a costa de latencia (Sec.~\ref{sec:disc-l3}) y es además el recurso que comparten más núcleos. Entre \lfence{} y máscara, la elección es cobertura frente a coste y fragilidad (Sec.~\ref{sec:disc-cost}).
+La ejecución especulativa es una decisión de diseño para aprovechar las unidades de ejecución; es la que crea la ventana transitoria, y las mitigaciones software devuelven parte de ese rendimiento a cambio de seguridad \cite{kocher2019}. En AMD, que \lfence{} serialice ha dependido de una configuración (el bit del MSR que activa el sistema operativo) y en procesadores recientes puede venir garantizada por hardware \cite{lendacky2018,amd2018,phillips2023}; en Intel lo garantiza la arquitectura \cite{intel2018}. La misma mitigación software depende, por tanto, de una decisión de diseño del procesador y de la configuración del sistema. La L3 unificada de Zen 3 gana capacidad a costa de latencia (Sec.~\ref{sec:disc-l3}) y es además el recurso que comparten más núcleos. Entre \lfence{} y máscara, la elección es cobertura frente a coste y fragilidad (Sec.~\ref{sec:disc-cost}).
 
 \subsection{L3 por CCX frente a L3 unificada}
 \label{sec:disc-l3}
@@ -415,12 +419,11 @@ Se puede concluir que, en estas dos máquinas y con este microbenchmark, \lfence
 \item \textbf{TLB.} El límite de 6 MiB se apoya en 2048 entradas de L2 DTLB (8 MiB); no se generaliza a otras configuraciones.
 \item \textbf{Microbenchmarks.} E3 mide un bucle concreto, no una carga real; el sobrecoste no se extrapola sin más.
 \item \textbf{Eficacia de seguridad.} No se mide una tasa de recuperación comparable; la eficacia se argumenta, no se demuestra experimentalmente. Que el kernel informe ``Mitigation'' no implica ausencia de filtración \cite{linuxspectre}.
-\item \textbf{Modelo E2.} El modelo explica la lógica, no la magnitud ni la eficacia real.
 \item \textbf{Sesiones y exclusiones.} La sesión S1 del 5675U queda excluida por L1d (Sec.~\ref{sec:maquinas}).
 \item \textbf{Supuesto de L1d = 4 ciclos.} La conversión a ciclos de núcleo depende de ese supuesto; L1d no es un resultado independiente.
 \item \textbf{L3 estimada por encima de la media documentada.} En el 5675U la estimación (52,91 ciclos) supera la media de 46 ciclos; no se ha identificado una causa única.
-\item \textbf{Portátil frente a sobremesa.} El 5675U es un portátil y el 4650G una torre; no todas las diferencias se deben a la microarquitectura.
-\item \textbf{Dos sesiones en el 4650G.} Muestran consistencia, pero no permiten estimar la variabilidad entre arranques como las tres del 5675U.
+\item \textbf{Diferencia de la máscara entre microarquitecturas.} El mayor coste de la máscara en el 5675U que en el 4650G queda sin explicar.
+\item \textbf{Bit CPUID de LFENCE.} No consta en las fichas de estas dos CPUs que anuncien Fn8000\_0021\_EAX[2]; no se comprueba aquí.
 \item \textbf{Alcance.} Spectre V1 en un proceso; fuera Meltdown, V2, ataques entre procesos y kernel.
 \end{enumerate}
 
@@ -449,25 +452,12 @@ Añadir una tercera microarquitectura, preferiblemente Intel, con el mismo proto
 \small
 \section{PoC hardware ilustrativa}
 \label{app:poc}
-La prueba de concepto en hardware desarrollada antes de reorientar el trabajo según la validación de la propuesta se conserva en el repositorio. No forma parte de los resultados principales y no se usa para afirmar eficacia. Se incluye solo como ilustración del mecanismo y de la diferencia entre estado arquitectónico y microarquitectónico.
+La prueba de concepto en hardware desarrollada antes de reorientar el trabajo según la validación de la propuesta se conserva en el repositorio; es una ilustración del mecanismo, no un resultado principal ni una prueba de eficacia.
 
 \section{Reproducción}
 \label{app:repro}
-\begin{verbatim}
-make
-make smoke
-make test
-make figures
-make validate
-\end{verbatim}
 \begin{sloppypar}
-La estructura de datos y los comandos exactos están en \path{docs/manual.md}, \path{docs/campaign.md} y \path{data/README.md}. Dónde encontrar cada cosa: \path{docs/propuesta-y-validacion.md} (propuesta y respuesta del profesor), \path{docs/metrics.md} (criterios de validez), \path{data/derived/e1_l3_curve.csv} (curvas de L3), \path{report/e3_cross_machine.md} (tabla completa de E3), \path{docs/asm/} (ensamblador revisado) y \path{docs/e2-anexo.md} (PoC ilustrativa).\\
-Repositorio: \url{https://github.com/Ghostalex07/spectre-v1-project}.\\
-Versión entregada: etiqueta \texttt{entrega-memoria}.
+Los comandos son \texttt{make}, \texttt{make smoke}, \texttt{make test}, \texttt{make figures} y \texttt{make validate}; la estructura de datos está en \path{docs/manual.md} y \path{data/README.md}. Rutas: \path{docs/propuesta-y-validacion.md}, \path{docs/metrics.md}, \path{data/derived/e1_l3_curve.csv}, \path{report/e3_cross_machine.md}, \path{docs/asm/} y \path{docs/e2-anexo.md}. Repositorio: \url{https://github.com/Ghostalex07/spectre-v1-project}; versión \texttt{entrega-memoria}. Todo el trabajo se realizó en equipos propios y en un entorno controlado; no se desactivaron mitigaciones ni se usaron privilegios de kernel.
 \end{sloppypar}
-
-\section{Ética y seguridad}
-\label{app:etica}
-Todo el trabajo se realizó en equipos propios, en un entorno controlado, sin atacar máquinas de terceros ni acceder a datos ajenos. No se desactivaron mitigaciones del sistema ni se usaron privilegios de kernel. El objetivo es académico: entender el mecanismo y medir el coste de las defensas.
 
 \end{document}
