@@ -508,20 +508,20 @@ No se sabe con estos datos. La memoria lo dice explícitamente: la diferencia qu
 **P35. ¿Qué demuestra el modelo y qué no?**
 Demuestra la lógica: con predictor de 2 bits, 16 posiciones y caché simulada, la variante base recupera el byte y LFENCE y la máscara no. No modela tiempos, frecuencia, microcódigo, topología, predictores comerciales ni eficacia. Es un resultado **[Mod]**. §5.
 
-**P36. ¿Por qué no se mide eficacia en hardware?**
-Por indicación del profesor, la experimentación se centró en caché y coste. Además no hay una tasa de recuperación comparable entre máquinas: depende de microcódigo, kernel y mitigaciones activas, y un 0/N solo da una cota. La eficacia se argumenta con ensamblador, modelo y literatura. §2, §11 (limitación 7).
+**P36. ¿Por qué no se evalúa la eficacia de forma sistemática en hardware?**
+Por indicación del profesor, la experimentación se centró en caché y coste. Además no hay una tasa de recuperación comparable entre máquinas: depende de microcódigo, kernel y mitigaciones activas, y un 0/N solo da una cota. Solo hay una PoC ilustrativa (P44), sin repetición ni estadística. La eficacia se argumenta con ensamblador, modelo y literatura. §2, §11 (limitación 7).
 
 **P37. ¿Y las huge pages?**
 Se piden con `madvise(MADV_HUGEPAGE)` y se registra `hugepage` (`none`, `madvise`, `madvise-failed`), pero no se garantiza que el kernel las conceda ni se cambia la configuración del sistema. Quedan como trabajo futuro para separar TLB de caché. §13, `docs/limitations.md`.
 
 **P38. ¿Por qué la PoC está en un anexo y no en resultados?**
-Porque se hizo en el periodo de validación con otro protocolo y no se usa para afirmar eficacia. Ilustra el mecanismo y la diferencia entre estado arquitectónico y microarquitectónico; nada más. Anexo A.
+Porque se hizo en el periodo de validación con otro protocolo y no se usa para afirmar eficacia. Ilustra el mecanismo y la diferencia entre estado arquitectónico y microarquitectónico; nada más. Anexo B.
 
 **P39. El sistema dice «Mitigation» para `spectre_v1`. ¿No significa que no hay fuga?**
 No. El valor es «usercopy/swapgs barriers and `__user` pointer sanitization»: el kernel protege casos auditados y no cubre todos los vectores de V1. Que no se observe fuga no demuestra que no pueda producirse. §10, [L] documentación de Linux.
 
 **P40. ¿Cómo se reproduce?**
-`make`, `make smoke`, `make test`, `make figures`, `make validate`. Se conservan flags, GCC, kernel, microcódigo, semillas y CSV; las figuras se generan desde los datos. Anexo B.
+`make`, `make smoke`, `make test`, `make figures`, `make validate`. Se conservan flags, GCC, kernel, microcódigo, semillas y CSV; las figuras se generan desde los datos. Anexo E.
 
 **P41. ¿Se puede decir que Zen 3 es «más seguro» o «más rápido»?**
 No. Más rápido no es más seguro, y el trabajo mide un microbenchmark de coste, no una tasa de filtración. La conclusión correcta es relativa y condicionada: en estas dos máquinas y este bucle, LFENCE cuesta más que la máscara. §9.4.
@@ -531,6 +531,9 @@ Que desaparece el salto condicional y el ejemplo deja de ser representativo del 
 
 **P43. ¿Por qué no se resta el coste del temporizador?**
 Porque restarlo en silencio introduce un sesgo que el lector no puede auditar. Se publica como distribución aparte (300.000 muestras) y se compara con la meseta de L1d; en accesos pequeños puede ser del mismo orden. `docs/metrics.md`, `docs/limitations.md`.
+
+**P44. ¿Funcionó la PoC en hardware?**
+Sí, de forma ilustrativa y solo en el Ryzen 5 PRO 5675U: el 4650G no se probó. Fue una sola ejecución (`run` 0) de 40 bytes, con entrenamiento 5, umbral 80 y `-O2`; recuperó 40/40 bytes en la variante base y 0/40 con LFENCE y 0/40 con la máscara. Con la máscara, el valor más rápido (`guess`) fue siempre 1, la línea del índice acotado, como predice el modelo (Tabla 2). Los CSV están en `data/ryzen5pro5675u/e2_ryzen5pro5675u_{baseline,lfence,mask}.csv`. No es una prueba de eficacia: una ejecución sin repetición no permite estimar una tasa ni un IC. Anexo B.
 
 ---
 
