@@ -103,6 +103,18 @@ URL: <https://lkml.iu.edu/hypermail/linux/kernel/2301.2/01235.html>.
 `Fn8000_0021_EAX[2]` «LFENCE always serializing»: si está presente,
 `amd_init()` omite activar `DE_CFG[1]`.
 
+[14] TechPowerUp, «AMD Ryzen 5 PRO 4650G», *CPU Database*.
+URL: <https://techpowerup.com/cpu-specs/ryzen-5-pro-4650g.c2325>.
+**VERIFICADA** (consulta 2026-12-03). Frecuencia base 3,7 GHz y turbo hasta
+4,2 GHz; se usa como referencia secundaria para el argumento de plausibilidad
+de L1d = 4 ciclos y para la coincidencia con la frecuencia TSC medida.
+
+[15] TechPowerUp, «AMD Ryzen 5 PRO 5675U», *CPU Database*.
+URL: <https://techpowerup.com/cpu-specs/ryzen-5-pro-5675u.c2776>.
+**VERIFICADA** (consulta 2026-12-03). Frecuencia base 2,3 GHz y turbo hasta
+4,3 GHz; se usa como referencia secundaria para el argumento de plausibilidad
+de L1d = 4 ciclos y para la coincidencia con la frecuencia TSC medida.
+
 ## Afirmaciones sin fuente primaria
 
 - **Tamaño exacto del TLB de cada CPU.** En Zen 3, la guía de EPYC 7003 indica
