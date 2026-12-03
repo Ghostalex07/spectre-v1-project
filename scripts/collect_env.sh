@@ -78,6 +78,14 @@ CFLAGS_USED="$(make -C "$ROOT" -s print-cflags 2>/dev/null || echo 'no disponibl
   gcc --version | head -n1
   echo "CFLAGS: $CFLAGS_USED"
   echo
+  echo "## CPUID LFENCE"
+  if make -C "$ROOT" -s bin/cpuid_lfence >/dev/null 2>&1 &&
+     [ -x "$ROOT/bin/cpuid_lfence" ]; then
+    "$ROOT/bin/cpuid_lfence" || echo "cpuid_lfence: no disponible"
+  else
+    echo "cpuid_lfence: no disponible"
+  fi
+  echo
   echo "## Virtualización"
   if command -v systemd-detect-virt >/dev/null 2>&1; then
     systemd-detect-virt || true

@@ -29,7 +29,8 @@ E2_O0_FLAGS_DEF := -DCOMPILE_FLAGS='"$(E2_O0_CFLAGS)"'
 .PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria entrega print-cflags
 
 all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer $(BIN)/tsc_freq \
-	$(E2_TARGETS) $(E2_O0_TARGETS) $(E3_TARGETS) $(E3_SWEEP_TARGET)
+	$(BIN)/cpuid_lfence $(E2_TARGETS) $(E2_O0_TARGETS) $(E3_TARGETS) \
+	$(E3_SWEEP_TARGET)
 
 $(BIN):
 	mkdir -p $(BIN)
@@ -45,6 +46,9 @@ $(BIN)/e1_timer: src/e1_timer.c src/common.h | $(BIN)
 
 $(BIN)/tsc_freq: src/tsc_freq.c src/common.h Makefile | $(BIN)
 	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/tsc_freq.c $(LDFLAGS)
+
+$(BIN)/cpuid_lfence: src/cpuid_lfence.c Makefile | $(BIN)
+	$(CC) $(CFLAGS) -o $@ src/cpuid_lfence.c $(LDFLAGS)
 
 print-cflags:
 	@echo '$(CFLAGS)'
