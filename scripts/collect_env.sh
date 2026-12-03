@@ -86,6 +86,21 @@ CFLAGS_USED="$(make -C "$ROOT" -s print-cflags 2>/dev/null || echo 'no disponibl
     echo "cpuid_lfence: no disponible"
   fi
   echo
+  echo "## Arranque del sistema"
+  BTIME_EPOCH="$(awk '/^btime /{print $2; exit}' /proc/stat 2>/dev/null || true)"
+  if [ -n "$BTIME_EPOCH" ]; then
+    echo "btime_epoch: $BTIME_EPOCH"
+    echo "boot_datetime_utc: $(date -u -d "@$BTIME_EPOCH" -Is 2>/dev/null || echo 'no disponible')"
+  else
+    echo "btime_epoch: no disponible"
+  fi
+  if [ -r /proc/uptime ]; then
+    echo "uptime_s: $(awk '{print $1; exit}' /proc/uptime)"
+  else
+    echo "uptime_s: no disponible"
+  fi
+  echo "uptime_pretty: $(uptime -p 2>/dev/null || echo 'no disponible')"
+  echo
   echo "## Virtualización"
   if command -v systemd-detect-virt >/dev/null 2>&1; then
     systemd-detect-virt || true
