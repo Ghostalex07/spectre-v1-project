@@ -46,13 +46,43 @@ Este trabajo estudia cómo la predicción de saltos y la ejecución especulativa
 \section{Introducción}
 \label{sec:intro}
 
-Los procesadores modernos ejecutan instrucciones fuera de orden y especulan sobre el resultado de los saltos para mantener ocupadas sus unidades de ejecución. Cuando la predicción falla, el estado arquitectónico —registros y memoria visibles— se restaura, pero el estado microarquitectónico no desaparece por completo: las líneas cargadas en la caché, las entradas del predictor o del TLB pueden conservar rastros de la ejecución transitoria. Spectre V1 explota esa diferencia mediante una comprobación de límites mal predicha y un canal lateral temporal \cite{kocher2019}.
+Los procesadores modernos ejecutan instrucciones fuera de orden (las que ya tienen sus operandos listos, aunque otras anteriores no hayan terminado) y especulan sobre el resultado de los saltos para mantener ocupadas sus unidades de ejecución. Cuando la predicción falla, se descartan las instrucciones del camino mal predicho (\emph{squash}) y el estado arquitectónico —registros y memoria visibles— se restaura, pero el estado microarquitectónico no desaparece por completo: las líneas cargadas en la caché, las entradas del predictor o del TLB (caché de traducciones de direcciones) pueden conservar rastros de la ejecución transitoria. Un CCX (complex de núcleos) comparte una L3, y varios fallos de caché pueden estar en curso a la vez si los accesos son independientes (paralelismo de memoria). Spectre V1 explota esa diferencia mediante una comprobación de límites mal predicha y un canal lateral temporal \cite{kocher2019}.
 
 La pregunta que guía el trabajo es: \emph{¿cómo provocan la predicción de saltos y la ejecución especulativa una filtración observable a través de la caché, y qué coste en rendimiento tienen las mitigaciones de Spectre V1 en distintas microarquitecturas?} Tras la validación del profesor, la experimentación práctica se centra en E1 y E3, mientras que la eficacia se argumenta con el análisis documental, el ensamblador y el modelo conceptual.
 
 Los objetivos son describir los mecanismos implicados; caracterizar la jerarquía de caché en dos microarquitecturas AMD; medir el sobrecoste de \lfence{} y del enmascarado de índices; y discutir qué se puede y qué no se puede concluir. El alcance se limita a Spectre V1 en un único proceso, sobre Linux x86-64, con mitigaciones de software. Todo el trabajo se realizó en equipos propios y en un entorno controlado (Anexo~\ref{app:etica}). Quedan fuera Meltdown, Spectre V2, ataques entre procesos, ataques al kernel y el análisis de mitigaciones hardware, que solo se mencionan como contexto.
 
-El cuerpo describe el mecanismo de Spectre V1 y las mitigaciones (Sec.~\ref{sec:spectre}), la metodología (Sec.~\ref{sec:metodologia}), los resultados de E1 y E3 (Sec.~\ref{sec:e1} y~\ref{sec:e3}), su discusión (Sec.~\ref{sec:discusion}), la respuesta al profesor (Sec.~\ref{sec:respuesta}), las limitaciones (Sec.~\ref{sec:limitaciones}), las conclusiones (Sec.~\ref{sec:conclusiones}) y el trabajo futuro (Sec.~\ref{sec:futuro}). Los anexos contienen la adaptación de la propuesta (Anexo~\ref{app:adaptacion}), los fundamentos, el modelo conceptual, la reutilización de índices, la verificación del binario, la reproducción y la ética.
+El cuerpo describe la adaptación de la propuesta (Sec.~\ref{sec:adaptacion}), el mecanismo de Spectre V1 y las mitigaciones (Sec.~\ref{sec:spectre}), el modelo conceptual (Sec.~\ref{sec:modelo}), la metodología (Sec.~\ref{sec:metodologia}), los resultados de E1 y E3 (Sec.~\ref{sec:e1} y~\ref{sec:e3}), su discusión (Sec.~\ref{sec:discusion}), la respuesta al profesor (Sec.~\ref{sec:respuesta}), las limitaciones (Sec.~\ref{sec:limitaciones}), las conclusiones (Sec.~\ref{sec:conclusiones}) y el trabajo futuro (Sec.~\ref{sec:futuro}). Los anexos contienen los fundamentos, la reutilización de índices, la verificación del binario, la reproducción y la ética. Los fundamentos de segmentación, ejecución fuera de orden, jerarquía de caché y temporización se resumen en el Anexo~\ref{app:fundamentos}.
+
+\section{Adaptación de la propuesta}
+\label{sec:adaptacion}
+
+La propuesta inicial se mantuvo en su marco general, pero la experimentación se reorientó para responder a la observación del profesor de centrarse en la caché y en el impacto de las mitigaciones sobre el rendimiento, dejando el mecanismo de explotación en el análisis documental y la simulación conceptual. La Tabla~\ref{tab:adaptacion} detalla los cambios entre la propuesta inicial y el trabajo realizado.
+
+\begin{table}[!ht]
+\centering
+\caption{Adaptación de la propuesta inicial.}
+\label{tab:adaptacion}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{4.1cm}}
+\hline
+Elemento & Decisión & Motivo \\
+\hline
+Pregunta & Se mantiene con matiz: coste medido; eficacia argumentada & Indicación del profesor de centrar la experimentación en caché y coste \\
+Reproducir el canal lateral & Análisis documental + modelo; PoC solo como anexo ilustrativo (Anexo~\ref{app:poc}) & Indicación del profesor \\
+Evaluar eficacia y coste & Coste medido; eficacia con ensamblador, modelo y literatura & No hay medida comparable de eficacia \\
+E1 & Calibración, \emph{pointer chasing}, temporizador y TSC & Parte experimental principal \\
+E2 & Modelo conceptual y análisis documental & Indicación del profesor: mecanismo desde el análisis documental y la simulación conceptual \\
+E3 & Sobrecoste con barrido de W, predictibilidad y array & Dependencia de la carga \\
+Hipótesis & \lfence{} más caro en todas las condiciones medidas; la eficacia no se contrasta experimentalmente & La parte de coste se confirma; la de eficacia queda fuera de la experimentación \\
+Variables & Salen tasa de recuperación e iteraciones de entrenamiento; entran $W$, previsibilidad, tamaño de array y frecuencia del TSC & Experimentación centrada en caché y coste \\
+Evaluación & De ``eficacia frente a sobrecoste por equipo'' a ``sobrecoste por condición y máquina, con la eficacia argumentada'' & Indicación del profesor \\
+Plan alternativo & El plan original (documentar que la filtración no se observa en algún equipo) deja de aplicarse porque la filtración no se mide en hardware; se reformula como documentar los resultados que no confirman lo esperado (IC de la máscara que cruza cero, reutilización de índices) & Ausencia de diferencia no implica ausencia de efecto \\
+Entorno & Dos AMD con Linux instalado directamente & Aprovechar dos generaciones, según la observación del profesor \\
+\hline
+\end{tabular}
+\end{table}
 
 \section{Spectre V1: mecanismo documental}
 \label{sec:spectre}
@@ -64,7 +94,7 @@ if (x < array1_size) {
     temp &= array2[array1[x] * 512];
 }
 \end{verbatim}
-El atacante entrena el predictor con valores válidos de $x$, de forma que el salto se predice ``tomado''. Después ejecuta con un $x$ fuera de rango: el procesador predice que la condición se cumple y ejecuta el cuerpo de forma especulativa, aunque la condición es falsa. El acceso a \texttt{array1[x]} se realiza transitoriamente y carga en caché una línea de \texttt{array2} que depende del byte secreto; el índice se multiplica por 512 para que cada valor posible del byte caiga en una línea de caché distinta. El estado arquitectónico se descarta, pero la línea permanece. Flush+Reload expulsa las líneas con \texttt{clflush}, ejecuta la víctima y mide el tiempo de recargar cada línea: la que tarda poco es la que se cargó. Se miden las 256 líneas candidatas y se elige la más rápida \cite{yarom2014}. La Fig.~\ref{fig:mecanismo} resume la secuencia. Un modelo conceptual de la traza (Anexo~\ref{app:modelo}) ilustra que \lfence{} elimina la ejecución transitoria y que la máscara no la detiene: solo la vuelve inofensiva al anular el índice.
+El atacante entrena el predictor con valores válidos de $x$, de forma que el salto se predice ``tomado''. Después ejecuta con un $x$ fuera de rango: el procesador predice que la condición se cumple y ejecuta el cuerpo de forma especulativa, aunque la condición es falsa. El acceso a \texttt{array1[x]} se realiza transitoriamente y carga en caché una línea de \texttt{array2} que depende del byte secreto; el índice se multiplica por 512 para que cada valor posible del byte caiga en una línea de caché distinta. El estado arquitectónico se descarta, pero la línea permanece. Flush+Reload expulsa las líneas con \texttt{clflush}, ejecuta la víctima y mide el tiempo de recargar cada línea: la que tarda poco es la que se cargó. Se miden las 256 líneas candidatas y se elige la más rápida \cite{yarom2014}. La Fig.~\ref{fig:mecanismo} resume la secuencia. Un modelo conceptual de la traza (Sec.~\ref{sec:modelo}) ilustra que \lfence{} elimina la ejecución transitoria y que la máscara no la detiene: solo la vuelve inofensiva al anular el índice.
 
 \begin{figure}[t]
 \centering
@@ -133,6 +163,31 @@ En AMD, la serialización de \lfence{} ha dependido de configuración del sistem
 
 Con la máscara escrita en C dentro del \texttt{if}, el compilador deducía que dentro de la rama se cumple $x<\mathit{limit}$, que por tanto la máscara vale siempre todo unos, y eliminaba el \texttt{and} como operación innecesaria. La lección es que una mitigación en el código fuente no basta: la variante final implementa la máscara con ensamblador en línea \texttt{cmp} + \texttt{sbb} + \texttt{and}, como hace el kernel con \texttt{array\_index\_nospec} en x86, y se verifica en el binario (Anexo~\ref{app:asm}).
 
+\section{Modelo conceptual}
+\label{sec:modelo}
+
+El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. El predictor es un contador que predice ``tomado'' en los estados 2 y 3; se entrena con un índice válido ($x=0$) y después se ataca con $x=16$, fuera de rango. La Tabla~\ref{tab:modelo} recoge la traza que produce \texttt{simulate\_spectre.py --timeline} para el byte 83 y el entrenamiento por defecto: en las dos primeras iteraciones el predictor aún no predice ``tomado'', en las tres siguientes sí, y en el ataque la condición real es falsa aunque la predicción sea ``tomada''.
+
+\begin{table}[!htb]
+\centering
+\caption{Traza del modelo para el byte 83 con el entrenamiento por defecto. ``Línea'' es la línea de caché cargada; en el ataque base coincide con el secreto.}
+\label{tab:modelo}
+\small
+\begin{tabular}{llllll}
+\hline
+Fase & $x$ & Predicción & Condición real & Ejecución transitoria & Línea \\
+\hline
+Entrenamiento ($\times2$) & 0 & No & Sí & No & -- \\
+Entrenamiento ($\times3$) & 0 & Sí & Sí & No & 1 \\
+Ataque base & 16 & Sí & No & Sí & 83 \\
+Ataque \lfence{} & 16 & Sí & No & No & -- \\
+Ataque máscara & 16 & Sí & No & Sí & 1 \\
+\hline
+\end{tabular}
+\end{table}
+
+El resultado agregado del modelo es 40/40 bytes correctos en la variante base, 0/40 con \lfence{} y 0/40 con la máscara. El 40/40 y el 0/40 se siguen de las reglas del modelo, así que son una ilustración del mecanismo, no un resultado experimental. La diferencia está en la traza: con \lfence{} no hay ejecución transitoria; con la máscara sí la hay, pero el índice queda en 0 y se carga la línea de \texttt{array1[0]}, que no depende del secreto. La máscara no detiene la especulación, solo la vuelve inofensiva, lo que es coherente con que su sobrecoste medido sea mucho menor (interpretación, no medida; Sec.~\ref{sec:disc-cost}). No modela tiempos reales, frecuencia, microcódigo, topología ni predictores comerciales.
+
 \section{Metodología}
 \label{sec:metodologia}
 
@@ -168,13 +223,13 @@ Sesiones & 3 válidas + 1 excluida & 2 válidas \\
 \end{table}
 
 \subsection{E1: calibración, jerárquico, temporizador y TSC}
-E1 calibración mide accesos con acierto y fallo con \texttt{clflush} y \texttt{rdtscp}; el umbral se elige en el valle del histograma de cada máquina. E1 jerárquico usa \emph{pointer chasing}: cada carga obtiene la dirección de la siguiente, así que no pueden solaparse y se mide latencia pura. La permutación es aleatoria y de ciclo único (Sattolo) para que el precargador hardware (prefetcher) no anticipe los accesos y se recorran todos los nodos; se barre de 4 KiB a 256 MiB y se promedian millones de cargas por punto. Una meseta es la mediana de la latencia en un rango de tamaños dentro de cada nivel; para L3 se usan 1--3 MiB en el 4650G y 4--6 MiB en el 5675U, limitado a 6 MiB por el alcance del TLB (el L2 DTLB cubre 8 MiB). E1 temporizador mide por separado el coste de \texttt{rdtscp} y de las barreras; ese coste no se resta de las latencias. La frecuencia TSC se estima con 20 intervalos de 1 s medidos con \texttt{CLOCK\_MONOTONIC\_RAW}.
+E1 calibración mide accesos con acierto y fallo con \texttt{clflush} y \texttt{rdtscp} (contador de marcas de tiempo que espera a que terminen las instrucciones anteriores); el umbral se elige en el valle del histograma de cada máquina. E1 jerárquico usa \emph{pointer chasing}: cada carga obtiene la dirección de la siguiente, así que no pueden solaparse y se mide latencia pura. La permutación es aleatoria y de ciclo único (Sattolo) para que el precargador hardware (prefetcher) no anticipe los accesos y se recorran todos los nodos; se barre de 4 KiB a 256 MiB y se promedian millones de cargas por punto. Una meseta es la mediana de la latencia en un rango de tamaños dentro de cada nivel; para L3 se usan 1--3 MiB en el 4650G y 4--6 MiB en el 5675U, limitado a 6 MiB por el alcance del TLB (el L2 DTLB cubre 8 MiB). E1 temporizador mide por separado el coste de \texttt{rdtscp} y de las barreras; ese coste no se resta de las latencias. La frecuencia TSC se estima con 20 intervalos de 1 s medidos con \texttt{CLOCK\_MONOTONIC\_RAW}.
 
 \subsection{E3: barrido de mitigaciones}
 \label{sec:e3metodo}
 E3 ejecuta un bucle con comprobación de límites en tres variantes (base, \lfence{} y máscara), es decir, dos mitigaciones comparadas con la base en cada condición. Barre 8 niveles de trabajo ($W=0,1,2,4,8,16,32,64$), 4 predictibilidades (\texttt{inrange}, \texttt{random\_p1}, \texttt{random\_p10}, \texttt{random\_p50}) y 2 tamaños de array (4 KiB y 64 MiB), que dan 64 condiciones. $W$ es el número de operaciones aritméticas dependientes añadidas por iteración, de modo que más $W$ significa más trabajo útil por iteración; \texttt{inrange} mantiene todos los índices dentro de rango, mientras que \texttt{random\_pX} deja un $X$\,\% de índices fuera de rango, en posiciones aleatorias, que la comprobación rechaza. Cada medida usa por defecto 200\,000 iteraciones y 256 llamadas de calentamiento (\path{src/e3_sweep.c} y \path{scripts/run_e3.sh}); los índices se generan antes de medir de forma aleatoria y uniforme en todo el array, también con 64 MiB, y el trabajo $W$ depende del valor cargado mediante una cadena de multiplicaciones y sumas, como se comprueba en \path{src/e3_sweep.c}. El array de 4 KiB cabe en L1d y el de 64 MiB no cabe en L3. Un bloque es una ejecución de las tres variantes en orden aleatorio con los mismos índices; por eso se pueden emparejar y remuestrear bloques completos. Las sesiones con el protocolo final tienen 15 bloques por condición; la segunda sesión del 5675U (S2) tiene 5. Al agregar las sesiones válidas, la comparación usa 30 bloques por condición en el 4650G y en la máscara del 5675U, y 35 en \lfence{} del 5675U; la máscara de S2 se excluye porque se midió con una implementación anterior que no conservaba la comprobación de límites. El sobrecoste se calcula frente a la base de la misma condición, con IC95 por bloques emparejados.
 
-En el diseño usado (v1) los 200\,000 índices de cada combinación de tamaño de array y predictibilidad se generan una vez y se reutilizan en todas sus medidas, incluidas las tres variantes, los bloques y los valores de $W$. Con 64 MiB, esos índices tocan en valor esperado 182\,084 líneas distintas de 64 B, es decir, 11,11 MiB: caben en la L3 de 16 MiB del 5675U, pero no en los 4 MiB por CCX del 4650G. En el 5675U, por tanto, las medidas de 64 MiB acaban midiendo sobre todo L3 (con fallos de TLB), no memoria; en el 4650G sí miden memoria. El efecto se cuantifica en la Sec.~\ref{sec:e3reuse}.
+En el diseño usado (v1) los 200\,000 índices de cada combinación de tamaño de array y predictibilidad se generan una vez y se reutilizan en todas sus medidas, incluidas las tres variantes, los bloques y los valores de $W$. Con 64 MiB, esos índices tocan en valor esperado 182\,084 líneas distintas de 64 B, es decir, 11,11 MiB: caben en la L3 de 16 MiB del 5675U, pero no en los 4 MiB por CCX (grupo de núcleos que comparte una L3) del 4650G. En el 5675U, por tanto, las medidas de 64 MiB acaban midiendo sobre todo L3 (con fallos de TLB), no memoria; en el 4650G sí miden memoria. El efecto se cuantifica en la Sec.~\ref{sec:e3reuse}.
 
 \subsection{Estadística y reproducibilidad}
 \label{sec:estadistica}
@@ -310,7 +365,7 @@ $W$ & Array & Máquina & Base & $+$\lfence{} & $+$Máscara \\
 {\footnotesize $^{\dagger}$En el 5675U y 64 MiB, la huella de unos 11 MiB cabe en su L3: mide sobre todo L3, no memoria (Anexo~\ref{app:reuse}).}
 \end{table}
 
-Con $W=0$, el array grande eleva el sobrecoste de \lfence{} en las dos máquinas (Tabla~\ref{tab:e3}): la barrera impide solapar los fallos de caché y se pierde paralelismo de memoria. Esto es consistente con lo que se observa en el 4650G: con $W=0$, \texttt{inrange} y 64 MiB, \lfence{} tarda 128,5 ns por iteración, prácticamente la latencia de memoria de E1 (125,4 ns), de modo que cada iteración paga un fallo completo sin solapamiento. En el 5675U, en cambio, \lfence{} tarda 60,3 ns frente a 119,7 ns de memoria, lo que es coherente con accesos que aciertan mayoritariamente en L3 (Sec.~\ref{sec:e3reuse}). En $W=0$ y 64 MiB la comparación entre máquinas no es válida por la reutilización de índices: la huella de unos 11 MiB cabe en la L3 del 5675U pero no en los 4 MiB por CCX del 4650G (Anexo~\ref{app:reuse}), así que la condición mide sobre todo L3 en el 5675U y memoria en el 4650G. La variación entre sesiones del 5675U en esta condición (346,5--425,2\,\%) es coherente con que la fracción de la huella que permanece en la L3 varíe entre sesiones (S3: 44,7 ns por iteración de \lfence{} frente a 60,8 ns en S4), sin presentarlo como causa demostrada. Con $W=8$ y $W=64$ ocurre lo contrario en términos relativos: la latencia de memoria domina la variante base y el sobrecoste porcentual baja. La previsibilidad también importa: con $W=0$, 4 KiB y \texttt{random\_p50}, \lfence{} baja a +24,31\,\% en el 5675U y a +28,80\,\% en el 4650G, frente a +208,78\,\% y +177,29\,\% con \texttt{inrange}. Con la mitad de los índices fuera de rango la variante base ya sufre muchos fallos de predicción, así que la barrera añade proporcionalmente menos. En las 64 condiciones, \lfence{} va de +10,78 a +648,45\,\% en el 4650G y de +8,33 a +485,71\,\% en el 5675U; el máximo se da en ambas con $W=1$ y 64 MiB, donde la barrera serializa un fallo por iteración, pero el del 5675U (+485,71\,\%) está afectado por la reutilización de índices (Sec.~\ref{sec:e3reuse}) y no es comparable con el del 4650G. La máscara va de $-$3,77 a +14,83\,\% en el 4650G y de $-$3,04 a +22,43\,\% en el 5675U, con máximos en $W=8$ (5675U) y $W=2$ (4650G).
+Con $W=0$, el array grande eleva el sobrecoste de \lfence{} en las dos máquinas (Tabla~\ref{tab:e3}): la barrera impide solapar los fallos de caché y se pierde paralelismo de memoria (varios fallos de caché en curso a la vez si los accesos son independientes). Esto es consistente con lo que se observa en el 4650G: con $W=0$, \texttt{inrange} y 64 MiB, \lfence{} tarda 128,5 ns por iteración, prácticamente la latencia de memoria de E1 (125,4 ns), de modo que cada iteración paga un fallo completo sin solapamiento. En el 5675U, en cambio, \lfence{} tarda 60,3 ns frente a 119,7 ns de memoria, lo que es coherente con accesos que aciertan mayoritariamente en L3 (Sec.~\ref{sec:e3reuse}). En $W=0$ y 64 MiB la comparación entre máquinas no es válida por la reutilización de índices: la huella de unos 11 MiB cabe en la L3 del 5675U pero no en los 4 MiB por CCX del 4650G (Anexo~\ref{app:reuse}), así que la condición mide sobre todo L3 en el 5675U y memoria en el 4650G. La variación entre sesiones del 5675U en esta condición (346,5--425,2\,\%) es coherente con que la fracción de la huella que permanece en la L3 varíe entre sesiones (S3: 44,7 ns por iteración de \lfence{} frente a 60,8 ns en S4), sin presentarlo como causa demostrada. Con $W=8$ y $W=64$ ocurre lo contrario en términos relativos: la latencia de memoria domina la variante base y el sobrecoste porcentual baja. La previsibilidad también importa: con $W=0$, 4 KiB y \texttt{random\_p50}, \lfence{} baja a +24,31\,\% en el 5675U y a +28,80\,\% en el 4650G, frente a +208,78\,\% y +177,29\,\% con \texttt{inrange}. Con la mitad de los índices fuera de rango la variante base ya sufre muchos fallos de predicción, así que la barrera añade proporcionalmente menos. En las 64 condiciones, \lfence{} va de +10,78 a +648,45\,\% en el 4650G y de +8,33 a +485,71\,\% en el 5675U; el máximo se da en ambas con $W=1$ y 64 MiB, donde la barrera serializa un fallo por iteración, pero el del 5675U (+485,71\,\%) está afectado por la reutilización de índices (Sec.~\ref{sec:e3reuse}) y no es comparable con el del 4650G. La máscara va de $-$3,77 a +14,83\,\% en el 4650G y de $-$3,04 a +22,43\,\% en el 5675U, con máximos en $W=8$ (5675U) y $W=2$ (4650G).
 
 La máscara cuesta más en el 5675U que en el 4650G en las condiciones con 4 KiB, mientras que con 64 MiB y $W=0$ las diferencias son pequeñas (Tabla~\ref{tab:e3}). Su IC cruza cero en algunas condiciones, pero no en todas. Ninguna máquina tiene sistemáticamente menos sobrecoste: depende de $W$, del tamaño del array y de la mitigación. La Fig.~\ref{fig:e3} muestra el barrido completo y la Tabla~\ref{tab:e3abs} traduce esos porcentajes a tiempo por iteración.
 
@@ -439,60 +494,6 @@ El estado arquitectónico define el programa: registros, memoria, flags. El esta
 
 \subsection{TSC y resolución temporal}
 \texttt{rdtscp} lee el \emph{Time Stamp Counter} y espera a que terminen las instrucciones anteriores; \texttt{rdtsc} no lo garantiza. En x86-64 el TSC avanza a una frecuencia de referencia que no tiene por qué coincidir con la frecuencia instantánea del núcleo; por eso los ciclos TSC no son comparables entre máquinas sin normalizar. La frecuencia se estima con \texttt{rdtsc} y \texttt{CLOCK\_MONOTONIC\_RAW}: 2295,68 MHz en el 5675U y 3693,04 MHz en el 4650G; esas cifras coinciden con la frecuencia base de cada modelo (2,3 y 3,7 GHz) \cite{techpowerup5675u,techpowerup4650g}. La conversión a nanosegundos es $t_{\mathrm{ns}} = \mathrm{ciclos}_{\mathrm{TSC}} / (\mathrm{MHz}/1000)$.
-
-\section{Adaptación de la propuesta}
-\label{app:adaptacion}
-La propuesta inicial se mantuvo en su marco general, pero la experimentación se reorientó para responder a la observación del profesor de centrarse en la caché y en el impacto de las mitigaciones sobre el rendimiento, dejando el mecanismo de explotación en el análisis documental y la simulación conceptual. La Tabla~\ref{tab:adaptacion} detalla los cambios entre la propuesta inicial y el trabajo realizado.
-
-\begin{table}[!ht]
-\centering
-\caption{Adaptación de la propuesta inicial.}
-\label{tab:adaptacion}
-\footnotesize
-\setlength{\tabcolsep}{2pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{4.1cm}}
-\hline
-Elemento & Decisión & Motivo \\
-\hline
-Pregunta & Se mantiene con matiz: coste medido; eficacia argumentada & Indicación del profesor de centrar la experimentación en caché y coste \\
-Reproducir el canal lateral & Análisis documental + modelo; PoC solo como anexo ilustrativo (Anexo~\ref{app:poc}) & Indicación del profesor \\
-Evaluar eficacia y coste & Coste medido; eficacia con ensamblador, modelo y literatura & No hay medida comparable de eficacia \\
-E1 & Calibración, \emph{pointer chasing}, temporizador y TSC & Parte experimental principal \\
-E2 & Modelo conceptual y análisis documental & Indicación del profesor: mecanismo desde el análisis documental y la simulación conceptual \\
-E3 & Sobrecoste con barrido de W, predictibilidad y array & Dependencia de la carga \\
-Hipótesis & \lfence{} más caro en todas las condiciones medidas; la eficacia no se contrasta experimentalmente & La parte de coste se confirma; la de eficacia queda fuera de la experimentación \\
-Variables & Salen tasa de recuperación e iteraciones de entrenamiento; entran $W$, previsibilidad, tamaño de array y frecuencia del TSC & Experimentación centrada en caché y coste \\
-Evaluación & De ``eficacia frente a sobrecoste por equipo'' a ``sobrecoste por condición y máquina, con la eficacia argumentada'' & Indicación del profesor \\
-Plan alternativo & El plan original (documentar que la filtración no se observa en algún equipo) deja de aplicarse porque la filtración no se mide en hardware; se reformula como documentar los resultados que no confirman lo esperado (IC de la máscara que cruza cero, reutilización de índices) & Ausencia de diferencia no implica ausencia de efecto \\
-Entorno & Dos AMD con Linux instalado directamente & Aprovechar dos generaciones, según la observación del profesor \\
-\hline
-\end{tabular}
-\end{table}
-
-\section{Modelo conceptual}
-\label{app:modelo}
-
-El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. El predictor es un contador que predice ``tomado'' en los estados 2 y 3; se entrena con un índice válido ($x=0$) y después se ataca con $x=16$, fuera de rango. La Tabla~\ref{tab:modelo} recoge la traza que produce \texttt{simulate\_spectre.py --timeline} para el byte 83 y el entrenamiento por defecto: en las dos primeras iteraciones el predictor aún no predice ``tomado'', en las tres siguientes sí, y en el ataque la condición real es falsa aunque la predicción sea ``tomada''.
-
-\begin{table}[!htb]
-\centering
-\caption{Traza del modelo para el byte 83 con el entrenamiento por defecto. ``Línea'' es la línea de caché cargada; en el ataque base coincide con el secreto.}
-\label{tab:modelo}
-\small
-\begin{tabular}{llllll}
-\hline
-Fase & $x$ & Predicción & Condición real & Ejecución transitoria & Línea \\
-\hline
-Entrenamiento ($\times2$) & 0 & No & Sí & No & -- \\
-Entrenamiento ($\times3$) & 0 & Sí & Sí & No & 1 \\
-Ataque base & 16 & Sí & No & Sí & 83 \\
-Ataque \lfence{} & 16 & Sí & No & No & -- \\
-Ataque máscara & 16 & Sí & No & Sí & 1 \\
-\hline
-\end{tabular}
-\end{table}
-
-El resultado agregado del modelo es 40/40 bytes correctos en la variante base, 0/40 con \lfence{} y 0/40 con la máscara. El 40/40 y el 0/40 se siguen de las reglas del modelo, así que son una ilustración del mecanismo, no un resultado experimental. La diferencia está en la traza: con \lfence{} no hay ejecución transitoria; con la máscara sí la hay, pero el índice queda en 0 y se carga la línea de \texttt{array1[0]}, que no depende del secreto. La máscara no detiene la especulación, solo la vuelve inofensiva, lo que es coherente con que su sobrecoste medido sea mucho menor (interpretación, no medida; Sec.~\ref{sec:disc-cost}). No modela tiempos reales, frecuencia, microcódigo, topología ni predictores comerciales.
 
 \section{PoC hardware ilustrativa}
 \label{app:poc}
