@@ -173,7 +173,7 @@ def plot_conditions(table: list[dict], out_dir: Path) -> None:
                 )
             ax.set_title(f"{variant_label(variant)} · {bytes_label(array)}", fontsize=8)
             ax.set_xlabel("W (trabajo dependiente)", fontsize=7.5)
-            ax.set_ylabel("sobrecoste frente a la variante base (%)", fontsize=7.5)
+            ax.set_ylabel("sobrecoste (%)", fontsize=7.5)
             ax.tick_params(axis="both", labelsize=7)
             ax.grid(alpha=0.25)
             ax.legend(fontsize=6.8)
@@ -181,7 +181,7 @@ def plot_conditions(table: list[dict], out_dir: Path) -> None:
         "E3 entre máquinas — W, mitigación y tamaño de array (inrange)",
         fontsize=8.5,
     )
-    fig.tight_layout()
+    fig.tight_layout(w_pad=2.5)
     out = out_dir / "compare_e3_conditions.png"
     fig.savefig(out, dpi=300)
     plt.close(fig)
