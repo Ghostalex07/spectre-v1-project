@@ -30,7 +30,7 @@ Cada afirmación lleva una etiqueta de evidencia. No las mezcles al hablar:
 | 6 | Metodología | Dos máquinas nativas, protocolo por sesiones, barrido E3 y estadística por bloques. | 64 condiciones; 15 bloques × 3 repeticiones; TSC con 20 intervalos de 1 s |
 | 7 | Resultados E1 | Calibración hit/miss, mesetas por nivel, resolución del TSC y conversión a ns y ciclos de núcleo. | umbral 138 / 222; L1d 3,49 / 2,13 ciclos TSC; paso 10,02 ns |
 | 8 | Resultados E3 | LFENCE cuesta mucho más que la máscara en todas las condiciones, pero la máscara no es gratis y depende de W y del array. | +208,78 % vs +7,39 %; +553,09 % vs +1,55 % |
-| 9 | Discusión | L3 por CCX frente a L3 unificada; LFENCE frente a máscara; el compilador; qué se puede concluir. | L3 doc. 39 / 46 ciclos; medido 40,79 / 52,91; +4,6 % / +15,0 % |
+| 9 | Discusión | L3 por CCX frente a L3 unificada; LFENCE frente a máscara; el compilador; qué se puede concluir. | L3 doc. 39 / 46 ciclos; medido 40,79 / 52,91 (rango propio); 1–3 MiB: 40,95 / 48,23; +5,0 % / +4,9 % |
 | 10 | Respuesta al profesor | Se responden los seis puntos de la validación, incluido «Mitigation» y los resultados negativos. | 6 puntos; 0/N como cota; 1 sesión excluida |
 | 11 | Limitaciones | Quince limitaciones declaradas: cobertura, TSC, gobernador, TLB, eficacia, supuestos. | 15 puntos; 2 sesiones en la torre; L1d = 4 supuesto |
 | 12 | Conclusiones | Hipótesis principal confirmada con matices; no se demuestra eficacia. | +7,39 % y +22,43 % de máscara en el 5675U; LFENCE no monótono |
@@ -335,17 +335,18 @@ La meseta de L1d es una latencia fija en ciclos de núcleo; medida en ciclos TSC
 |---|---:|---:|---|
 | L1d | 3,49 TSC / 0,95 ns / 4,00 núcleo | 2,13 / 0,93 / 4,00 | Fila de escala: 4 ciclos es **[S]**, no resultado |
 | L2 | 10,27 / 2,78 / 11,77 | 6,72 / 2,93 / 12,63 | Cerca del mínimo documentado de 12 ciclos [L] |
-| L3 | 35,60 / 9,64 / 40,79 | 28,15 / 12,26 / 52,91 | Ventana 1–3 MiB (Zen 2) y 4–6 MiB (Zen 3) |
+| L3 (rango propio) | 35,60 / 9,64 / 40,79 | 28,15 / 12,26 / 52,91 | Ventana 1–3 MiB (Zen 2) y 4–6 MiB (Zen 3) |
+| L3 (1–3 MiB) | 35,75 / 9,68 / 40,95 | 25,66 / 11,18 / 48,23 | Mismo rango en ambas: comparación principal (+15 %) |
 | Memoria | 463,03 / 125,38 / 530,49 | 274,75 / 119,68 / 516,47 | Incluye TLB y *page walks*, no DRAM pura |
 
-Lectura: en **ns** las dos memorias son casi iguales (~120–125 ns) y la L2 también (~2,8–2,9 ns); la diferencia grande está en L3 (9,64 frente a 12,26 ns, un 27 % más en Zen 3), que es el precio de una L3 unificada más grande y más lenta.
+Lectura: en **ns** las dos memorias son casi iguales (~120–125 ns) y la L2 también (~2,8–2,9 ns); la diferencia grande está en L3. La comparación principal usa el mismo rango de 1–3 MiB en ambas máquinas: 9,68 frente a 11,18 ns, un 15 % más en Zen 3. La comparación con el rango propio de cada máquina (1–3 frente a 4–6 MiB) da 9,64 frente a 12,26 ns, un 27 % más, pero mezcla tamaños distintos, así que es secundaria. Los 9,64 y 9,68 ns del 4650G, para el mismo rango y la misma sesión, difieren solo por la agregación (P23).
 
 ### 4.2 L3: documentada frente a medida
 
-| Microarquitectura | Documentada [L] | Medida [M] | Diferencia | Interpretación |
-|---|---:|---:|---:|---|
-| Zen 2 (4650G) | 39 ciclos | 40,79 | +4,6 % | Casi coincide: el supuesto L1d = 4 no desvía mucho |
-| Zen 3 (5675U) | 46 ciclos | 52,91 | +15,0 % | Por encima; sin causa única identificada |
+| Microarquitectura | Documentada [L] | Medida rango propio [M] | Diferencia | Medida 1–3 MiB [M] | Diferencia | Interpretación |
+|---|---:|---:|---:|---:|---:|---|
+| Zen 2 (4650G) | 39 ciclos | 40,79 | +4,6 % | 40,95 | +5,0 % | Casi coincide en ambos rangos: el supuesto L1d = 4 no desvía mucho |
+| Zen 3 (5675U) | 46 ciclos | 52,91 | +15,0 % | 48,23 | +4,9 % | Con el mismo rango, ambas quedan ≈+5 %; el +15 % se debe sobre todo a comparar rangos distintos |
 
 ### 4.3 Sobrecostes E3 (selección, `inrange`, IC95 entre corchetes)
 
@@ -456,76 +457,79 @@ No con un acceso único. *Pointer chasing* promedia millones de cargas dependien
 Sattolo genera una permutación de ciclo único: se recorre todo el *working set* exactamente una vez. Fisher-Yates produce varios ciclos y no se podría recorrer entero sin repeticiones. §6.2.
 
 **P20. ¿Por qué el escalón de Zen 2 está en 4 MiB?**
-Porque su L3 está partida en dos CCX de 4 MiB; un núcleo solo ve rápida la de su CCX. La curva salta de 47,0 ciclos en 3 MiB a 91,5 en 4 MiB y 315,1 en 6 MiB. §9.1.
+Porque su L3 está partida en dos CCX de 4 MiB; un núcleo solo ve rápida la de su CCX. La curva salta de 47,0 ciclos TSC en 3 MiB a 91,5 en 4 MiB y 315,1 en 6 MiB. §9.1.
 
 **P21. ¿Por qué el de Zen 3 aparece entre 8 y 12 MiB y no en 16?**
-El escalón es compatible con el alcance del L2 DTLB (8 MiB = 2048 × 4 KiB) [L], pero el salto de ~33 a ~93 ciclos es grande y probablemente se suman otros efectos cerca de la capacidad de la L3 (reemplazo, ocupación por otros datos). Sin *huge pages* no se pueden separar. Con 12 MiB ya hay 93,3 ciclos y con 16, 158,3. §7.2, §9.1, §11.
+El escalón es compatible con el alcance del L2 DTLB (8 MiB = 2048 × 4 KiB) [L], pero el salto de ~33 a ~93 ciclos TSC es grande y probablemente se suman otros efectos cerca de la capacidad de la L3 (reemplazo, ocupación por otros datos). Sin *huge pages* no se pueden separar. Con 12 MiB ya hay 93,3 ciclos y con 16, 158,3. §7.2, §9.1, §11.
 
 **P22. ¿Cuál es la L3 «real» del 4650G: 8 MiB o 4 MiB?**
 Físicamente 8 MiB (2 × 4), pero para un hilo la útil es 4 MiB. Por eso la comparación se hace por CCX y no por el total. §9.1.
 
+**P23. ¿Por qué no da lo mismo 9,64 que 9,68?**
+Porque son dos modos de agregar la misma sesión (S2 del 4650G) en la ventana de 1–3 MiB. 9,64 es la mediana de las 120 muestras crudas agrupadas (`e1_plateaus.csv`); 9,68 es la mediana de los cuatro valores por tamaño de `e1_l3_curve.csv` (1, 1,5, 2 y 3 MiB), es decir, la media de los dos centrales (9,49 y 9,87 ns). La diferencia es del 0,4 % y se debe solo a la agregación. §7.2.
+
 ### D. E3 y estadística
 
-**P23. ¿Qué barre exactamente E3?**
+**P24. ¿Qué barre exactamente E3?**
 8 niveles de trabajo (W = 0…64), 4 predictibilidades (`inrange`, `random_p1/p10/p50`) y 2 tamaños de array (4 KiB y 64 MiB): 64 condiciones, con `baseline`, `lfence` y `mask`, 15 bloques y 3 repeticiones. §6.3.
 
-**P24. ¿Por qué LFENCE sube tanto con 64 MiB en W = 0?**
+**P25. ¿Por qué LFENCE sube tanto con 64 MiB en W = 0?**
 Porque el *baseline* puede solapar varios fallos de caché (paralelismo de memoria) y LFENCE los serializa. Es la interpretación coherente con la documentación, no una medida directa de la causa. §8, §9.2.
 
-**P25. ¿Por qué baja con W = 8 y W = 64?**
+**P26. ¿Por qué baja con W = 8 y W = 64?**
 Porque el trabajo dependiente por iteración domina el tiempo base y el coste fijo de serializar se diluye en términos relativos: +13,80 % y +22,34 % con 64 MiB en W = 64. §8.
 
-**P26. ¿Cómo se calcula el sobrecoste y su IC?**
+**P27. ¿Cómo se calcula el sobrecoste y su IC?**
 Mediana por bloque, cociente frente al *baseline* de la misma condición y bootstrap remuestreando bloques completos emparejados; IC = percentiles 2,5 y 97,5. §6.3, §8.
 
-**P27. ¿Por qué bootstrap por bloques y no por observaciones?**
+**P28. ¿Por qué bootstrap por bloques y no por observaciones?**
 Porque las repeticiones de un bloque comparten temperatura, frecuencia y estado del predictor; remuestrear filas sueltas finge independencia y estrecha el IC. §6.3.
 
-**P28. ¿No son pocas 3 repeticiones?**
+**P29. ¿No son pocas 3 repeticiones?**
 Para una condición aislada sí. El diseño lo compensa con 15 bloques por condición, intercalado y 64 condiciones. La comparación 3 vs 30 repeticiones procede del E3 antiguo (variante `mask` sin comprobación de límites): +10,7 % con 3 y +1,3 % con 30; se usa solo como lección metodológica sobre el número de repeticiones. `docs/metrics.md`.
 
-**P29. ¿Diferencia entre dispersión y precisión?**
+**P30. ¿Diferencia entre dispersión y precisión?**
 p5–p95 describe cuánto varían las muestras; el IC95 de la mediana, cuánto puede variar la mediana estimada. Una distribución muy dispersa puede dar una mediana muy precisa si hay muchas muestras. §6.4.
 
 ### E. Incómodas y de alcance
 
-**P30. ¿Por qué no hay Intel?**
+**P31. ¿Por qué no hay Intel?**
 Se dispuso de dos microarquitecturas AMD de generaciones distintas. Una máquina Intel habría permitido comparar fabricantes, pero el grupo solo tenía equipos AMD, así que no hubo campaña Intel; se declara como limitación y no se generaliza a Intel, a otras generaciones ni a cargas reales. §11 (limitación 1), §9.4.
 
-**P31. Solo dos sesiones en la torre, ¿no es poco?**
+**P32. Solo dos sesiones en la torre, ¿no es poco?**
 Sí, y se declara: muestran consistencia (desviación de L1d del 0,02 %), pero no permiten estimar la variabilidad entre arranques con la potencia de las tres sesiones del 5675U. Por eso no se calcula IC entre sesiones con menos de tres. §11 (limitación 13), `docs/limitations.md`.
 
-**P32. La L3 de Zen 3 no coincide con la documentada. ¿No invalida el método?**
-No lo invalida, lo acota: Zen 2 coincide (+4,6 %) y Zen 3 queda un 15 % por encima. Las causas posibles son el supuesto L1d = 4, el TLB residual y la frecuencia de la parte no núcleo en un portátil; los datos no permiten decir cuál domina, y no se fuerza la coincidencia. §9.1, §11 (limitación 11).
+**P33. La L3 de Zen 3 no coincide con la documentada. ¿No invalida el método?**
+No lo invalida, lo acota. Con el rango propio, Zen 2 da +4,6 % y Zen 3 +15,0 %; pero esa comparación mezcla rangos distintos (1–3 frente a 4–6 MiB). Con el mismo rango de 1–3 MiB, ambas máquinas quedan ≈+5 % por encima de la guía (40,95 frente a 39 y 48,23 frente a 46), y el +15,0 % de Zen 3 se debe sobre todo a comparar rangos distintos. El ≈5 % común es compatible con el supuesto L1d = 4, el TLB residual y la frecuencia de la parte no núcleo en un portátil; los datos no permiten decir cuál domina, y no se fuerza la coincidencia. §9.1, §11 (limitación 11).
 
-**P33. ¿Por qué la máscara cuesta más en Zen 3 que en Zen 2?**
+**P34. ¿Por qué la máscara cuesta más en Zen 3 que en Zen 2?**
 No se sabe con estos datos. La memoria lo dice explícitamente: la diferencia queda sin explicar y no se atribuye a una causa microarquitectónica concreta. Se descarta presentarla como conclusión. §9.2, §11 (limitación 14).
 
-**P34. ¿Qué demuestra el modelo y qué no?**
+**P35. ¿Qué demuestra el modelo y qué no?**
 Demuestra la lógica: con predictor de 2 bits, 16 posiciones y caché simulada, la variante base recupera el byte y LFENCE y la máscara no. No modela tiempos, frecuencia, microcódigo, topología, predictores comerciales ni eficacia. Es un resultado **[Mod]**. §5.
 
-**P35. ¿Por qué no se mide eficacia en hardware?**
+**P36. ¿Por qué no se mide eficacia en hardware?**
 Por indicación del profesor, la experimentación se centró en caché y coste. Además no hay una tasa de recuperación comparable entre máquinas: depende de microcódigo, kernel y mitigaciones activas, y un 0/N solo da una cota. La eficacia se argumenta con ensamblador, modelo y literatura. §2, §11 (limitación 7).
 
-**P36. ¿Y las huge pages?**
+**P37. ¿Y las huge pages?**
 Se piden con `madvise(MADV_HUGEPAGE)` y se registra `hugepage` (`none`, `madvise`, `madvise-failed`), pero no se garantiza que el kernel las conceda ni se cambia la configuración del sistema. Quedan como trabajo futuro para separar TLB de caché. §13, `docs/limitations.md`.
 
-**P37. ¿Por qué la PoC está en un anexo y no en resultados?**
+**P38. ¿Por qué la PoC está en un anexo y no en resultados?**
 Porque se hizo en el periodo de validación con otro protocolo y no se usa para afirmar eficacia. Ilustra el mecanismo y la diferencia entre estado arquitectónico y microarquitectónico; nada más. Anexo A.
 
-**P38. El sistema dice «Mitigation» para `spectre_v1`. ¿No significa que no hay fuga?**
+**P39. El sistema dice «Mitigation» para `spectre_v1`. ¿No significa que no hay fuga?**
 No. El valor es «usercopy/swapgs barriers and `__user` pointer sanitization»: el kernel protege casos auditados y no cubre todos los vectores de V1. Que no se observe fuga no demuestra que no pueda producirse. §10, [L] documentación de Linux.
 
-**P39. ¿Cómo se reproduce?**
+**P40. ¿Cómo se reproduce?**
 `make`, `make smoke`, `make test`, `make figures`, `make validate`. Se conservan flags, GCC, kernel, microcódigo, semillas y CSV; las figuras se generan desde los datos. Anexo B.
 
-**P40. ¿Se puede decir que Zen 3 es «más seguro» o «más rápido»?**
+**P41. ¿Se puede decir que Zen 3 es «más seguro» o «más rápido»?**
 No. Más rápido no es más seguro, y el trabajo mide un microbenchmark de coste, no una tasa de filtración. La conclusión correcta es relativa y condicionada: en estas dos máquinas y este bucle, LFENCE cuesta más que la máscara. §9.4.
 
-**P41. ¿Qué pasa si el compilador convierte el `if` en `cmov`?**
+**P42. ¿Qué pasa si el compilador convierte el `if` en `cmov`?**
 Que desaparece el salto condicional y el ejemplo deja de ser representativo del ataque. Por eso el *baseline* se compila con `-fno-if-conversion` y el ensamblador se verifica con `objdump` y con tests. §4.2, §9.3.
 
-**P42. ¿Por qué no se resta el coste del temporizador?**
+**P43. ¿Por qué no se resta el coste del temporizador?**
 Porque restarlo en silencio introduce un sesgo que el lector no puede auditar. Se publica como distribución aparte (300.000 muestras) y se compara con la meseta de L1d; en accesos pequeños puede ser del mismo orden. `docs/metrics.md`, `docs/limitations.md`.
 
 ---
@@ -537,7 +541,7 @@ Porque restarlo en silencio introduce un sesgo que el lector no puede auditar. S
 | Solo dos microarquitecturas y un fabricante | Se comparan dos generaciones de AMD. El profesor sugirió aprovechar distintas generaciones «si disponéis»; no exigió un mínimo. Una campaña Intel habría añadido comparación de fabricante, pero el grupo solo tenía equipos AMD. | Tercera máquina, preferiblemente Intel, con el mismo protocolo y TSC medido. |
 | Dos sesiones en el 4650G | Consistencia altísima (L1d al 0,02 %), pero sin IC entre arranques. | Más arranques y sesiones. |
 | L1d = 4 ciclos es supuesto | Se declara en la tabla y en las limitaciones; la fila L1d solo fija la escala. | PMU o contadores de hardware para validar latencias. |
-| L3 de Zen 3 un 15 % por encima | Zen 2 coincide; la desviación se acota a tres causas posibles y no se elige una. | PMU, *huge pages* y control de frecuencia no núcleo. |
+| L3 frente a la media documentada | Con el rango propio Zen 3 da +15,0 %; con el mismo rango 1–3 MiB ambas quedan ≈+5 % (40,95 / 48,23 frente a 39 / 46), con causa no identificada. | PMU, *huge pages* y control de frecuencia no núcleo. |
 | Máscara Zen 3 > Zen 2 sin explicar | Se presenta como resultado, no como interpretación; no se atribuye causa. | Experimentos dirigidos con PMU y variantes de código. |
 | Frecuencia no controlada (`powersave`) | La validez se decide por L1d bajo carga, no por el log en reposo. | Gobernador fijo con privilegios y turbo desactivado. |
 | TLB mezclado con caché | Ventana de L3 limitada a 6 MiB y advertido en cada lectura de la curva. | *Huge pages* garantizadas y contadores de *page walk*. |
@@ -556,9 +560,9 @@ Propuesta para tres personas; los tiempos son orientativos y se ajustan al lími
 
 | Bloque | Contenido (§) | Responsable | Tres cifras que debe decir sin mirar | Pregunta trampa que le toca |
 |---|---|---|---|---|
-| 1. Fundamento y mecanismo | §1–§5 + anexo A | Alejandro Blanco | 256 candidatos; ×512; MSR `0xC0011029` | «¿Qué demuestra el modelo y qué no?» (P34) |
+| 1. Fundamento y mecanismo | §1–§5 + anexo A | Alejandro Blanco | 256 candidatos; ×512; MSR `0xC0011029` | «¿Qué demuestra el modelo y qué no?» (P35) |
 | 2. Máquinas, E1 y tiempo | §6.1–6.2, §7, TSC | Alejandro Gonzalo | 2295,68 / 3693,04 MHz; 10,02 ns; 3,49 / 2,13 ciclos TSC | «Si la resolución es 10 ns, ¿cómo mides L1d?» (P18) |
-| 3. E3, discusión y límites | §8–§13 | Daniel del Molino | +208,78 % vs +7,39 %; +553,09 % vs +1,55 %; 40,79 / 52,91 ciclos | «La máscara cuesta más en Zen 3, ¿por qué?» (P33) |
+| 3. E3, discusión y límites | §8–§13 | Daniel del Molino | +208,78 % vs +7,39 %; +553,09 % vs +1,55 %; 40,95 / 48,23 ciclos (1–3 MiB) | «La máscara cuesta más en Zen 3, ¿por qué?» (P34) |
 
 **Reparto de preguntas transversales:** estadística y bloques → bloque 3; TSC y conversión → bloque 2; ensamblador y compilador → bloque 1; alcance, ética y reproducibilidad → quien cierre.
 

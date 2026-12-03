@@ -10,8 +10,9 @@ Calcula, a partir de los CSV existentes y sin volver a medir:
   * un resumen de las cifras nuevas citadas en el texto
     (``revision_summary.csv``): rango completo del barrido, comparación con
     la latencia de memoria, meseta de L3 en 1--3 MiB (con su conversión a
-    ciclos de núcleo y la comparación entre máquinas), coste de la máscara
-    en ciclos de núcleo y semianchura relativa de los IC.
+    ciclos de núcleo, la comparación entre máquinas y la desviación frente a
+    la media documentada en el rango propio y en el común), coste de la
+    máscara en ciclos de núcleo y semianchura relativa de los IC.
 
 Todo se genera desde ``data/derived/e3_cross_machine.csv``,
 ``data/derived/e3_sweep_summary.csv``, ``data/derived/e1_l3_curve.csv``,
@@ -29,6 +30,8 @@ from plot_e3_sweep import OBSOLETE_MASK_SESSIONS
 from session_quality import valid_sessions
 
 DERIVED_DIR = DATA_DIR / "derived"
+# Medias documentadas de la L3 en las guías de AMD (§2.6.4).
+DOC_L3_CYCLES = {"ryzen5pro4650g": 39.0, "ryzen5pro5675u": 46.0}
 TABLE6_WORK = (0, 8, 64)
 TABLE6_PRED = "inrange"
 TABLE6_ARRAYS = (4096, 67108864)
@@ -158,6 +161,19 @@ def core_freq_ghz(machine: str) -> float:
     raise ValueError(f"sin frecuencia implícita para {machine}")
 
 
+def own_range_cycles(machine: str) -> float:
+    session = canonical_session(machine)
+    for row in read_rows(DERIVED_DIR / "e1_plateaus.csv"):
+        if (
+            row["machine_id"] == machine
+            and row["session_id"] == session
+            and row["level"] == "L3"
+            and row["status"] == "ok"
+        ):
+            return to_float(row["core_cycles"])
+    raise ValueError(f"sin meseta de L3 propia para {machine}")
+
+
 def memory_latency(machine: str) -> float:
     for row in read_rows(DERIVED_DIR / "e1_hierarchy_plateaus.csv"):
         if row["machine_id"] == machine and row["level"] == "memoria":
@@ -192,6 +208,7 @@ def summary(
     machines = sorted(tsc)
     plateaus = {machine: l3_plateau(machine) for machine in machines}
     core_freq = {machine: core_freq_ghz(machine) for machine in machines}
+    own_cycles = {machine: own_range_cycles(machine) for machine in machines}
 
     for machine in machines:
         # Rango completo del barrido (64 condiciones) por variante.
@@ -306,6 +323,40 @@ def summary(
             plateaus[machine] * core_freq[machine],
             "ciclos de núcleo",
             "frecuencia implícita de E1",
+        )
+        # Comparación con la media documentada, en el rango propio y en el común.
+        add(
+            "B12",
+            "l3_cycles_own_range",
+            machine,
+            own_cycles[machine],
+            "ciclos de núcleo",
+            "rango propio de la máquina",
+        )
+        add(
+            "B12",
+            "l3_doc_cycles",
+            machine,
+            DOC_L3_CYCLES[machine],
+            "ciclos de núcleo",
+            "media documentada (AMD, §2.6.4)",
+        )
+        add(
+            "B12",
+            "l3_vs_doc_own_range_pct",
+            machine,
+            (own_cycles[machine] / DOC_L3_CYCLES[machine] - 1.0) * 100.0,
+            "%",
+            "rango propio frente a la media documentada",
+        )
+        add(
+            "B12",
+            "l3_vs_doc_1_3MiB_pct",
+            machine,
+            (plateaus[machine] * core_freq[machine] / DOC_L3_CYCLES[machine] - 1.0)
+            * 100.0,
+            "%",
+            "rango común 1--3 MiB frente a la media documentada",
         )
 
         # Semianchura relativa del IC de la máscara con 64 MiB.

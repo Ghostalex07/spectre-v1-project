@@ -13,6 +13,10 @@ B10,lfence_W0_64MiB,ryzen5pro4650g,128.5215,ns/iter,"LFENCE, un fallo por iterac
 B10,e1_memory_latency,ryzen5pro4650g,125.3790,ns,E1 jerárquico
 B12,l3_plateau_1_3MiB,ryzen5pro4650g,9.6795,ns,mediana de la curva de L3
 B12,l3_cycles_1_3MiB,ryzen5pro4650g,40.9546,ciclos de núcleo,frecuencia implícita de E1
+B12,l3_cycles_own_range,ryzen5pro4650g,40.7896,ciclos de núcleo,rango propio de la máquina
+B12,l3_doc_cycles,ryzen5pro4650g,39.0000,ciclos de núcleo,"media documentada (AMD, §2.6.4)"
+B12,l3_vs_doc_own_range_pct,ryzen5pro4650g,4.5886,%,rango propio frente a la media documentada
+B12,l3_vs_doc_1_3MiB_pct,ryzen5pro4650g,5.0118,%,rango común 1--3 MiB frente a la media documentada
 C16,mask_ci_relative_min_64MiB,ryzen5pro4650g,0.1081,%,semianchura / tiempo de la máscara
 C16,mask_ci_relative_max_64MiB,ryzen5pro4650g,1.0196,%,semianchura / tiempo de la máscara
 B11,lfence_overhead_min,ryzen5pro5675u,8.3327,%,"W=64, random_p50, 64 MiB"
@@ -29,6 +33,10 @@ B10,lfence_W0_64MiB,ryzen5pro5675u,60.2544,ns/iter,"LFENCE, un fallo por iteraci
 B10,e1_memory_latency,ryzen5pro5675u,119.6799,ns,E1 jerárquico
 B12,l3_plateau_1_3MiB,ryzen5pro5675u,11.1769,ns,mediana de la curva de L3
 B12,l3_cycles_1_3MiB,ryzen5pro5675u,48.2332,ciclos de núcleo,frecuencia implícita de E1
+B12,l3_cycles_own_range,ryzen5pro5675u,52.9119,ciclos de núcleo,rango propio de la máquina
+B12,l3_doc_cycles,ryzen5pro5675u,46.0000,ciclos de núcleo,"media documentada (AMD, §2.6.4)"
+B12,l3_vs_doc_own_range_pct,ryzen5pro5675u,15.0259,%,rango propio frente a la media documentada
+B12,l3_vs_doc_1_3MiB_pct,ryzen5pro5675u,4.8547,%,rango común 1--3 MiB frente a la media documentada
 C16,mask_ci_relative_min_64MiB,ryzen5pro5675u,1.1919,%,semianchura / tiempo de la máscara
 C16,mask_ci_relative_max_64MiB,ryzen5pro5675u,10.7594,%,semianchura / tiempo de la máscara
 B12,l3_ratio_5675u_vs_4650g_1_3MiB,ryzen5pro5675u,15.4704,%,mismo rango 1--3 MiB
