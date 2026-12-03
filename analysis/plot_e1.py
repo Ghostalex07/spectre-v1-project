@@ -12,6 +12,7 @@ from common import (
     find_data_file,
     find_e1_path,
     is_timer_csv,
+    machine_label,
     median,
     median_ci,
     p5,
@@ -114,7 +115,7 @@ def main() -> None:
     )
     ax.set_xlabel("ciclos por acceso")
     ax.set_ylabel("muestras")
-    ax.set_title(f"E1 — latencia de caché ({args.machine_id})")
+    ax.set_title(f"E1 — latencia de caché ({machine_label(args.machine_id)})")
     ax.legend()
     ax.grid(alpha=0.25)
 
@@ -190,7 +191,9 @@ def main() -> None:
             )
         ax2.set_xlabel("ciclos del intervalo vacío")
         ax2.set_ylabel("muestras")
-        ax2.set_title(f"E1 — coste del temporizador rdtscp ({args.machine_id})")
+        ax2.set_title(
+            f"E1 — coste del temporizador rdtscp ({machine_label(args.machine_id)})"
+        )
         ax2.legend()
         ax2.grid(alpha=0.25)
         timer_out = args.timer_out or str(

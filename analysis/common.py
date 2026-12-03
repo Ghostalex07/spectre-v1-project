@@ -484,6 +484,42 @@ def require_matplotlib():
     return plt
 
 
+MACHINE_LABELS = {
+    "ryzen5pro5675u": "Zen 3 (5675U)",
+    "ryzen5pro4650g": "Zen 2 (4650G)",
+    "ryzen5pro5675u_final": "Zen 3 (5675U, legacy)",
+}
+
+VARIANT_LABELS = {
+    "baseline": "variante base",
+    "lfence": "lfence",
+    "mask": "máscara",
+}
+
+
+def machine_label(machine_id: str) -> str:
+    """Etiqueta legible y coherente con la memoria."""
+    return MACHINE_LABELS.get(machine_id, machine_id)
+
+
+def variant_label(variant: str) -> str:
+    return VARIANT_LABELS.get(variant, variant)
+
+
+def bytes_label(value: int | float) -> str:
+    """Formatea tamaños con las etiquetas de la memoria (4 KiB, 64 MiB)."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    for unit, scale in (("GiB", 1024**3), ("MiB", 1024**2), ("KiB", 1024)):
+        if number >= scale:
+            shown = number / scale
+            text = f"{shown:.0f}" if shown == int(shown) else f"{shown:.1f}"
+            return f"{text} {unit}"
+    return f"{number:.0f} B"
+
+
 def fmt_pct(value: float, digits: int = 1) -> str:
     return "n/a" if math.isnan(value) else f"{100 * value:.{digits}f}%"
 

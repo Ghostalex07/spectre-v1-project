@@ -92,7 +92,7 @@ def main() -> None:
     )
     ax.set_xscale("log", base=2)
     ax.set_yscale("log")
-    ax.set_xlabel("working set (MiB)")
+    ax.set_xlabel("tamaño del working set (MiB)")
     ax.set_ylabel("latencia por carga (ns)")
     ax.set_title("E1 jerárquico: latencia en ns, mediana y banda p5--p95")
     ax.grid(alpha=0.22)

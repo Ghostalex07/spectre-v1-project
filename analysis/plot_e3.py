@@ -17,6 +17,7 @@ from common import (
     fmt_num,
     fmt_pct,
     is_e3_legacy_csv,
+    machine_label,
     median,
     median_ci,
     p5,
@@ -25,6 +26,7 @@ from common import (
     require_matplotlib,
     to_float,
     to_int,
+    variant_label,
     wilson_ci,
 )
 
@@ -133,9 +135,9 @@ def main() -> None:
         color=["#4c78a8", "#f58518", "#54a24b"][: len(variants)],
     )
     ax.set_xticks(xs)
-    ax.set_xticklabels(variants)
+    ax.set_xticklabels([variant_label(variant) for variant in variants])
     ax.set_ylabel("ciclos por iteración (mediana, IC95 bootstrap)")
-    ax.set_title(f"E3 — sobrecoste ({args.machine_id})")
+    ax.set_title(f"E3 — sobrecoste ({machine_label(args.machine_id)})")
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
     overhead_out = f"{prefix}_overhead.png"
@@ -157,7 +159,7 @@ def main() -> None:
                 x_high = 100 * (stats[variant]["high"] - baseline) / baseline
             else:
                 x_low = x_high = x
-            ax.scatter([x], [100 * rate], s=70, label=variant)
+            ax.scatter([x], [100 * rate], s=70, label=variant_label(variant))
             ax.errorbar(
                 [x],
                 [100 * rate],
@@ -167,12 +169,17 @@ def main() -> None:
                 capsize=3,
             )
             ax.annotate(
-                variant, (x, 100 * rate), textcoords="offset points", xytext=(6, 4)
+                variant_label(variant),
+                (x, 100 * rate),
+                textcoords="offset points",
+                xytext=(6, 4),
             )
-        ax.set_xlabel("sobrecoste frente a baseline (%)")
+        ax.set_xlabel("sobrecoste frente a la variante base (%)")
         ax.set_ylabel("recuperación correcta (%)")
         ax.set_ylim(-2, 102)
-        ax.set_title(f"E3 — eficacia frente a sobrecoste ({args.machine_id})")
+        ax.set_title(
+            f"E3 — eficacia frente a sobrecoste ({machine_label(args.machine_id)})"
+        )
         ax.grid(alpha=0.25)
         fig.tight_layout()
         scatter_out = f"{prefix}_scatter.png"

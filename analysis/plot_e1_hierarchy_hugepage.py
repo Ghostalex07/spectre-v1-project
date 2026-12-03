@@ -23,6 +23,7 @@ from common import (
     DATA_DIR,
     FIGURES_DIR,
     find_data_file,
+    machine_label,
     median,
     read_rows,
     require_matplotlib,
@@ -44,6 +45,7 @@ KINDS = (
     ("4 KiB", "e1_hierarchy_{machine}.csv"),
     ("huge pages", "e1_hierarchy_hugepage_{machine}.csv"),
 )
+KIND_LABELS = {"4 KiB": "4 KiB", "huge pages": "páginas grandes (2 MiB)"}
 
 
 def machines_with_hugepage(data_dir: Path) -> list[str]:
@@ -160,12 +162,14 @@ def plot_machine(rows: list[dict], machine: str, out: Path) -> None:
             markersize=3,
             linewidth=1.6,
             color=colors[kind],
-            label=kind,
+            label=KIND_LABELS.get(kind, kind),
         )
     ax.set_xscale("log", base=2)
     ax.set_xlabel("tamaño del working set (MiB)")
     ax.set_ylabel("latencia por carga (ns)")
-    ax.set_title(f"E1 jerárquico — 4 KiB frente a huge pages ({machine})")
+    ax.set_title(
+        f"E1 jerárquico — 4 KiB frente a páginas grandes ({machine_label(machine)})"
+    )
     ax.grid(alpha=0.25, which="both")
     ax.legend()
     fig.tight_layout()

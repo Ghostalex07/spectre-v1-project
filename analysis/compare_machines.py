@@ -26,6 +26,7 @@ from common import (
     find_e1_path,
     fmt_num,
     fmt_pct,
+    machine_label,
     median,
     median_ci,
     p5,
@@ -35,6 +36,7 @@ from common import (
     require_matplotlib,
     to_float,
     to_int,
+    variant_label,
     wilson_ci,
 )
 
@@ -446,7 +448,7 @@ def plot_success(summaries: list[dict], out: Path) -> None:
             width=width,
             yerr=[errors_low, errors_high],
             capsize=3,
-            label=variant,
+            label=variant_label(variant),
             color=colors[variant],
         )
         for position, rate, ok in zip(positions, rates, present):
@@ -461,7 +463,9 @@ def plot_success(summaries: list[dict], out: Path) -> None:
                 )
 
     ax.set_xticks(xs)
-    ax.set_xticklabels(machines, rotation=15, ha="right")
+    ax.set_xticklabels(
+        [machine_label(machine) for machine in machines], rotation=15, ha="right"
+    )
     ax.set_ylabel("recuperación correcta (%)")
     ax.set_ylim(-2, 108)
     ax.set_title("E2 — recuperación por máquina y variante")
@@ -501,7 +505,7 @@ def plot_overhead(summaries: list[dict], out: Path) -> None:
             width=width,
             yerr=[errors_low, errors_high],
             capsize=3,
-            label=variant,
+            label=variant_label(variant),
             color=colors[variant],
         )
         for position, value in zip(positions, values):
@@ -517,8 +521,10 @@ def plot_overhead(summaries: list[dict], out: Path) -> None:
 
     ax.axhline(0, color="black", linewidth=0.8)
     ax.set_xticks(xs)
-    ax.set_xticklabels(machines, rotation=15, ha="right")
-    ax.set_ylabel("sobrecoste frente a baseline (%)")
+    ax.set_xticklabels(
+        [machine_label(machine) for machine in machines], rotation=15, ha="right"
+    )
+    ax.set_ylabel("sobrecoste frente a la variante base (%)")
     ax.set_title("E3 — sobrecoste de LFENCE y máscara por máquina")
     ax.legend()
     ax.grid(axis="y", alpha=0.25)
@@ -569,14 +575,14 @@ def plot_scatter(summaries: list[dict], out: Path) -> None:
                 color=colors[variant],
             )
             ax.annotate(
-                f"{machine}:{variant}",
+                f"{machine_label(machine)}: {variant_label(variant)}",
                 (x, y),
                 textcoords="offset points",
                 xytext=(6, 4),
                 fontsize=7,
             )
 
-    ax.set_xlabel("sobrecoste frente a baseline (%)")
+    ax.set_xlabel("sobrecoste frente a la variante base (%)")
     ax.set_ylabel("recuperación correcta (%)")
     ax.set_ylim(-2, 105)
     ax.set_title("Eficacia frente a sobrecoste por máquina y variante")

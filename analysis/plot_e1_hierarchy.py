@@ -28,6 +28,7 @@ from common import (
     csv_header,
     e1_hierarchy_paths,
     find_data_file,
+    machine_label,
     median,
     median_ci,
     p5,
@@ -523,7 +524,7 @@ def plot_series(series: list[dict], out: Path) -> None:
             markersize=3,
             linewidth=1.6,
             color=color,
-            label=item["machine_id"],
+            label=machine_label(item["machine_id"]),
         )
         ax.fill_between(
             sizes,
@@ -556,7 +557,7 @@ def plot_series(series: list[dict], out: Path) -> None:
         )
 
     ax.set_xscale("log", base=2)
-    ax.set_xlabel("working set (bytes)")
+    ax.set_xlabel("tamaño del working set (bytes)")
     ax.set_ylabel("ciclos por carga")
     ax.set_title("E1 jerárquico — latencia de pointer chasing")
     ax.xaxis.set_major_locator(LogLocator(base=2))

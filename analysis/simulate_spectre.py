@@ -22,6 +22,11 @@ ARRAY1_SIZE = 16
 ARRAY1 = list(range(1, ARRAY1_SIZE + 1))  # array1[0..15] = 1..16
 DEFAULT_SECRET = "Spectre V1 test secret 0123456789ABCDEF!"
 DEFAULT_OUT = "data/simulation/spectre_model.csv"
+VARIANT_LABELS = {
+    "baseline": "variante base",
+    "lfence": "lfence",
+    "mask": "máscara",
+}
 
 
 class Predictor:
@@ -230,7 +235,7 @@ def write_figure(
         top = sorted(range(256), key=lambda i: scores[i], reverse=True)[:12]
         top = [i for i in top if scores[i] > 0]
         ax.bar([str(i) for i in top], [scores[i] for i in top], color="#4c78a8")
-        ax.set_title(variant)
+        ax.set_title(VARIANT_LABELS.get(variant, variant))
         ax.set_xlabel("línea de array2")
         ax.tick_params(axis="x", rotation=60, labelsize=7)
         ax.grid(axis="y", alpha=0.25)

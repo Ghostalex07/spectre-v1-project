@@ -13,7 +13,16 @@ import csv
 import math
 from pathlib import Path
 
-from common import DATA_DIR, FIGURES_DIR, e3_sweep_paths, fmt_num, require_matplotlib
+from common import (
+    DATA_DIR,
+    FIGURES_DIR,
+    bytes_label,
+    e3_sweep_paths,
+    fmt_num,
+    machine_label,
+    require_matplotlib,
+    variant_label,
+)
 from compare_extended import read_exclusions
 from compare_machines import discover_machines
 from plot_e3_sweep import latest_design_version, load_sweep, overhead_table
@@ -157,12 +166,12 @@ def plot_conditions(table: list[dict], out_dir: Path) -> None:
                     yerr=[low, high],
                     marker="o",
                     capsize=2,
-                    label=machine,
+                    label=machine_label(machine),
                     color=colors.get(machine),
                 )
-            ax.set_title(f"{variant} · {array} B")
-            ax.set_xlabel("W")
-            ax.set_ylabel("sobrecoste vs baseline (%)")
+            ax.set_title(f"{variant_label(variant)} · {bytes_label(array)}")
+            ax.set_xlabel("W (trabajo dependiente)")
+            ax.set_ylabel("sobrecoste frente a la variante base (%)")
             ax.grid(alpha=0.25)
             ax.legend(fontsize=7)
     fig.suptitle("E3 entre máquinas — W, mitigación y tamaño de array (inrange)")

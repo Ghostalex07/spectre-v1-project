@@ -9,6 +9,7 @@ from common import (
     FIGURES_DIR,
     find_e1_path,
     fmt_num,
+    machine_label,
     median,
     percentile,
     p5,
@@ -44,7 +45,7 @@ def main() -> None:
         ax.axvline(threshold, color="black", linestyle="--", linewidth=1)
         ax.set_yscale("log")
         ax.set_xlim(0, xmax)
-        ax.set_title(machine_id)
+        ax.set_title(machine_label(machine_id))
         ax.set_xlabel("ciclos TSC")
         ax.grid(alpha=0.2)
         ax.legend(fontsize=7)

@@ -10,10 +10,12 @@ from common import (
     FIGURES_DIR,
     e2_paths,
     fmt_pct,
+    machine_label,
     median,
     read_rows,
     require_matplotlib,
     to_int,
+    variant_label,
     wilson_ci,
 )
 
@@ -104,11 +106,20 @@ def main() -> None:
         ys = [100 * item["rate"] for item in points]
         lower = [100 * (item["rate"] - item["low"]) for item in points]
         upper = [100 * (item["high"] - item["rate"]) for item in points]
-        ax.errorbar(xs, ys, yerr=[lower, upper], marker="o", capsize=3, label=variant)
+        ax.errorbar(
+            xs,
+            ys,
+            yerr=[lower, upper],
+            marker="o",
+            capsize=3,
+            label=variant_label(variant),
+        )
     ax.set_xlabel("aciertos de entrenamiento por ataque (train)")
     ax.set_ylabel("recuperación correcta (%)")
     ax.set_ylim(-2, 102)
-    ax.set_title(f"E2 — recuperación vs entrenamiento ({args.machine_id})")
+    ax.set_title(
+        f"E2 — recuperación frente a entrenamiento ({machine_label(args.machine_id)})"
+    )
     ax.legend()
     ax.grid(alpha=0.25)
     fig.tight_layout()
@@ -129,11 +140,17 @@ def main() -> None:
         rates = [
             100 * sum(by_byte[variant][b]) / len(by_byte[variant][b]) for b in byte_ids
         ]
-        ax.plot(byte_ids, rates, marker="o", markersize=3, label=variant)
+        ax.plot(
+            byte_ids,
+            rates,
+            marker="o",
+            markersize=3,
+            label=variant_label(variant),
+        )
     ax.set_xlabel("byte del secreto")
     ax.set_ylabel("recuperación correcta (%)")
     ax.set_ylim(-2, 102)
-    ax.set_title(f"E2 — recuperación por byte ({args.machine_id})")
+    ax.set_title(f"E2 — recuperación por byte ({machine_label(args.machine_id)})")
     ax.legend()
     ax.grid(alpha=0.25)
     fig.tight_layout()

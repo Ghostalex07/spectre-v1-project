@@ -26,16 +26,19 @@ from common import (
     FIGURES_DIR,
     ROOT,
     block_statistics,
+    bytes_label,
     e3_design_version,
     e3_sweep_paths,
     fmt_num,
     is_e3_sweep_csv,
+    machine_label,
     median,
     paired_block_bootstrap,
     read_rows,
     require_matplotlib,
     to_float,
     to_int,
+    variant_label,
 )
 
 DERIVED_DIR = DATA_DIR / "derived"
@@ -412,7 +415,13 @@ def make_figures(
                     lows = [row["ci_low"] for row in selected]
                     highs = [row["ci_high"] for row in selected]
                     color = colors.get(variant)
-                    ax.plot(xs, ys, marker="o", label=variant, color=color)
+                    ax.plot(
+                        xs,
+                        ys,
+                        marker="o",
+                        label=variant_label(variant),
+                        color=color,
+                    )
                     finite = [
                         (x, low, high)
                         for x, low, high in zip(xs, lows, highs)
@@ -426,12 +435,14 @@ def make_figures(
                             color=color,
                             alpha=0.15,
                         )
-                ax.set_title(f"{mode} · {array_bytes} B")
+                ax.set_title(f"{mode} · {bytes_label(array_bytes)}")
                 ax.set_xlabel("W (trabajo dependiente)")
-                ax.set_ylabel("sobrecoste vs baseline (%)")
+                ax.set_ylabel("sobrecoste frente a la variante base (%)")
                 ax.grid(alpha=0.25)
                 ax.legend(fontsize=8)
-        fig.suptitle(f"E3 barrido — sobrecoste frente a W ({machine_id})")
+        fig.suptitle(
+            f"E3 barrido — sobrecoste frente a W ({machine_label(machine_id)})"
+        )
         fig.tight_layout()
         out = FIGURES_DIR / f"e3_sweep_{machine_id}_overhead_vs_work.png"
         fig.savefig(out, dpi=150)
@@ -463,14 +474,15 @@ def make_figures(
                 continue
             xs = [row["work_per_iter"] for row in rows]
             ys = [row["overhead_pct"] for row in rows]
-            ax.plot(xs, ys, marker="o", label=machine_id)
-        ax.set_title(variant)
+            ax.plot(xs, ys, marker="o", label=machine_label(machine_id))
+        ax.set_title(variant_label(variant))
         ax.set_xlabel("W (trabajo dependiente)")
-        ax.set_ylabel("sobrecoste vs baseline (%)")
+        ax.set_ylabel("sobrecoste frente a la variante base (%)")
         ax.grid(alpha=0.25)
         ax.legend(fontsize=7)
     fig.suptitle(
-        f"E3 barrido — {overlay_predictability}, array {overlay_array_bytes} B"
+        f"E3 barrido — {overlay_predictability}, "
+        f"array {bytes_label(overlay_array_bytes)}"
     )
     fig.tight_layout()
     out = FIGURES_DIR / "e3_sweep_overlay.png"
