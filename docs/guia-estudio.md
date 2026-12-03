@@ -490,7 +490,7 @@ p5–p95 describe cuánto varían las muestras; el IC95 de la mediana, cuánto p
 ### E. Incómodas y de alcance
 
 **P30. ¿Por qué no hay Intel?**
-Se dispuso de dos microarquitecturas AMD de generaciones distintas. Una máquina Intel habría permitido comparar fabricantes, pero no se completó una campaña con el mismo protocolo `[COMPLETAR por el grupo: motivo real]`; se declara como limitación y no se generaliza a Intel, a otras generaciones ni a cargas reales. §11 (limitación 1), §9.4.
+Se dispuso de dos microarquitecturas AMD de generaciones distintas. Una máquina Intel habría permitido comparar fabricantes, pero el grupo solo tenía equipos AMD, así que no hubo campaña Intel; se declara como limitación y no se generaliza a Intel, a otras generaciones ni a cargas reales. §11 (limitación 1), §9.4.
 
 **P31. Solo dos sesiones en la torre, ¿no es poco?**
 Sí, y se declara: muestran consistencia (desviación de L1d del 0,02 %), pero no permiten estimar la variabilidad entre arranques con la potencia de las tres sesiones del 5675U. Por eso no se calcula IC entre sesiones con menos de tres. §11 (limitación 13), `docs/limitations.md`.
@@ -534,7 +534,7 @@ Porque restarlo en silencio introduce un sesgo que el lector no puede auditar. S
 
 | Debilidad | Cómo defenderla (sin esconderla) | Qué haría falta para cerrarla |
 |---|---|---|
-| Solo dos microarquitecturas y un fabricante | Se comparan dos generaciones de AMD. El profesor sugirió aprovechar distintas generaciones «si disponéis»; no exigió un mínimo. Una campaña Intel habría añadido comparación de fabricante, pero no se completó `[COMPLETAR por el grupo: motivo real]`. | Tercera máquina, preferiblemente Intel, con el mismo protocolo y TSC medido. |
+| Solo dos microarquitecturas y un fabricante | Se comparan dos generaciones de AMD. El profesor sugirió aprovechar distintas generaciones «si disponéis»; no exigió un mínimo. Una campaña Intel habría añadido comparación de fabricante, pero el grupo solo tenía equipos AMD. | Tercera máquina, preferiblemente Intel, con el mismo protocolo y TSC medido. |
 | Dos sesiones en el 4650G | Consistencia altísima (L1d al 0,02 %), pero sin IC entre arranques. | Más arranques y sesiones. |
 | L1d = 4 ciclos es supuesto | Se declara en la tabla y en las limitaciones; la fila L1d solo fija la escala. | PMU o contadores de hardware para validar latencias. |
 | L3 de Zen 3 un 15 % por encima | Zen 2 coincide; la desviación se acota a tres causas posibles y no se elige una. | PMU, *huge pages* y control de frecuencia no núcleo. |
