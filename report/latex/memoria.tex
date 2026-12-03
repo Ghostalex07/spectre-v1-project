@@ -16,6 +16,10 @@
 
 \begin{document}
 \setlength{\emergencystretch}{2em}
+\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{0pt}
 \raggedbottom
 \addto\captionsspanish{\renewcommand{\abstractname}{Resumen.}}
 
@@ -57,7 +61,32 @@ El documento se organiza así: la Sec.~\ref{sec:adaptacion} explica cómo se ada
 \section{Adaptación de la propuesta}
 \label{sec:adaptacion}
 
-La propuesta inicial se mantuvo en su marco general, pero la experimentación se reorientó para responder a la observación del profesor de centrarse en la caché y en el impacto de las mitigaciones sobre el rendimiento, dejando el mecanismo de explotación en el análisis documental y la simulación conceptual. La pregunta se mantiene con un matiz: el coste se mide y la eficacia se argumenta. Reproducir el canal lateral pasa a análisis documental y modelo, con la prueba de concepto solo como anexo ilustrativo; evaluar eficacia y coste se separa en coste medido y eficacia argumentada con el ensamblador, el modelo y la literatura. E1 combina calibración, \emph{pointer chasing}, temporizador y TSC; E2 es modelo y documentación; E3 barre $W$, predictibilidad y tamaño de array. La hipótesis se divide en coste y eficacia; las variables de tasa de recuperación e iteraciones de entrenamiento se sustituyen por $W$, previsibilidad, tamaño de array y frecuencia del TSC. La evaluación pasa a ser sobrecoste por condición y máquina, con la eficacia argumentada, y el plan alternativo documenta el caso en que el coste cae en el ruido, como ocurrió cuando el IC de la máscara cruza cero (Sec.~\ref{sec:e3}). El entorno son dos AMD con Linux instalado directamente.
+La propuesta inicial se mantuvo en su marco general, pero la experimentación se reorientó para responder a la observación del profesor de centrarse en la caché y en el impacto de las mitigaciones sobre el rendimiento, dejando el mecanismo de explotación en el análisis documental y la simulación conceptual. La Tabla~\ref{tab:adaptacion} resume los cambios.
+
+\begin{table}[!ht]
+\centering
+\caption{Adaptación de la propuesta inicial.}
+\label{tab:adaptacion}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{4.1cm}}
+\hline
+Elemento & Decisión & Motivo \\
+\hline
+Pregunta & Se mantiene con matiz: coste medido; eficacia argumentada & Indicación del profesor de centrar la experimentación en caché y coste \\
+Reproducir el canal lateral & Análisis documental + modelo; PoC solo como anexo ilustrativo & Indicación del profesor \\
+Evaluar eficacia y coste & Coste medido; eficacia con ensamblador, modelo y literatura & No hay medida comparable de eficacia \\
+E1 & Calibración, \emph{pointer chasing}, temporizador y TSC & Parte experimental principal \\
+E2 & Modelo conceptual y análisis documental & Indicación del profesor: mecanismo desde el análisis documental y la simulación conceptual \\
+E3 & Sobrecoste con barrido de W, predictibilidad y array & Dependencia de la carga \\
+Hipótesis & \lfence{} más caro en todas las condiciones medidas; la eficacia no se contrasta experimentalmente & La parte de coste se confirma; la de eficacia queda fuera de la experimentación \\
+Variables & Salen tasa de recuperación e iteraciones de entrenamiento; entran $W$, previsibilidad, tamaño de array y frecuencia del TSC & Experimentación centrada en caché y coste \\
+Evaluación & De ``eficacia frente a sobrecoste por equipo'' a ``sobrecoste por condición y máquina, con la eficacia argumentada'' & Indicación del profesor \\
+Plan alternativo & Si el coste cae en el ruido, se documenta; el caso se dio: en algunas condiciones el IC de la máscara cruza cero (Sec.~\ref{sec:e3}) & Ausencia de diferencia no implica ausencia de efecto \\
+Entorno & Dos AMD con Linux instalado directamente & Aprovechar dos generaciones, según la observación del profesor \\
+\hline
+\end{tabular}
+\end{table}
 
 \section{Fundamentos}
 \label{sec:fundamentos}
@@ -245,7 +274,7 @@ Máquina & Umbral & Mediana acierto & Mediana fallo \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.72\linewidth]{e1_calibracion_comparada.png}
+\includegraphics[width=0.65\linewidth]{e1_calibracion_comparada.png}
 \caption{E1 calibración comparada. Los dos modos quedan separados y los valores aparecen en pasos discretos por la resolución del TSC.}
 \label{fig:calibracion}
 \end{figure}
@@ -281,7 +310,7 @@ La L3 del 5675U da 28,148 ciclos con el rango de 4--6 MiB; con un rango que lleg
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.72\linewidth]{e1_hierarchy_ns_comparada.png}
+\includegraphics[width=0.65\linewidth]{e1_hierarchy_ns_comparada.png}
 \caption{E1 jerárquico en nanosegundos: mediana y banda p5--p95 de Zen 2 y Zen 3. Las líneas verticales marcan 4 MiB (L3 por CCX en Zen 2) y 16 MiB (L3 de Zen 3).}
 \label{fig:hierarquia}
 \end{figure}
@@ -357,7 +386,7 @@ La diferencia máxima de sobrecoste entre sesiones válidas en las condiciones d
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.70\linewidth]{compare_e3_conditions.png}
+\includegraphics[width=0.62\linewidth]{compare_e3_conditions.png}
 \caption{Sobrecoste de E3 frente a $W$ por máquina, variante y tamaño de array.}
 \label{fig:e3}
 \end{figure}
@@ -402,6 +431,11 @@ El sobrecoste de \lfence{} tampoco es monótono con el tamaño del array: con $W
 
 En conjunto, el compromiso es claro. \lfence{} es una protección general —una barrera impide la ejecución especulativa de todo lo posterior— y fácil de aplicar, pero cara: de +8,33 a +648,45\,\% en las 64 condiciones. La máscara es barata —de $-$3,77 a +22,43\,\%—, pero local, porque hay que identificar y proteger cada acceso vulnerable, y frágil, porque el compilador la eliminaba al optimizar. La máscara eliminada por el compilador enseña que una mitigación en el código fuente no basta; por eso la variante final usa ensamblador en línea y se verifica con \texttt{objdump}. En estas dos máquinas y con este microbenchmark, \lfence{} cuesta más que la máscara y el coste depende de la carga; no se puede concluir que una mitigación sea eficaz frente a un atacante real, que una máquina sea ``segura'' o ``insegura'', ni generalizar a Intel, otras generaciones o cargas reales. Tampoco se puede afirmar que la máscara no tenga coste: en el 5675U tiene un coste apreciable y dependiente de $W$, y la diferencia con el 4650G no se explica con los datos disponibles.
 
+\subsection{Qué se puede y qué no se puede concluir}
+Se puede concluir que, en estas dos máquinas y con este microbenchmark, \lfence{} tiene un sobrecoste mayor que la máscara y que el coste depende de la carga. No se puede concluir que una mitigación sea eficaz frente a un atacante real, que una máquina sea ``segura'' o ``insegura'', ni que los resultados se generalicen a Intel, a otras generaciones o a cargas reales. Tampoco se puede afirmar que la máscara no tenga coste: en el 5675U tiene un coste apreciable y dependiente de $W$, y la diferencia con el 4650G no se explica con los datos disponibles.
+
+Los intervalos de confianza no incluyen la variación entre arranques: en el 5675U, para $W=0$ y 64 MiB, la mediana por sesión va de 346,5\,\% a 425,2\,\%. Las diferencias entre máquinas son entre dos sistemas completos (kernel, plataforma y TDP), no solo entre dos microarquitecturas. Los 16 MiB de L3 de Zen 3 son un dato documentado, no una medida de este trabajo.
+
 \section{Respuesta a las observaciones del profesor}
 \label{sec:respuesta}
 
@@ -419,13 +453,17 @@ En conjunto, el compromiso es claro. \lfence{} es una protección general —una
 \item \textbf{Dos microarquitecturas, un fabricante.} No hay Intel ni una tercera generación; la comparación es valiosa, pero limitada. Además, el 5675U es un portátil (15 W) con kernel 6.8 y el 4650G un sobremesa (65 W) con kernel 7.2, de modo que las diferencias de plataforma y de kernel no se separan de las de microarquitectura.
 \item \textbf{Resolución del TSC.} La resolución limita la medida directa de un acierto; la latencia por nivel se obtiene con \emph{pointer chasing}.
 \item \textbf{Frecuencia y gobernador.} Las sesiones no están todas a la misma frecuencia; la validez se decide por L1d (Sec.~\ref{sec:maquinas}). Ambas máquinas usaron el gobernador \texttt{powersave}.
-\item \textbf{SMT, ruido y TLB.} El otro hilo hardware (SMT) se documenta, pero no siempre se aísla por completo, y hay ruido de sistema; el límite de 6 MiB se apoya en 2048 entradas de L2 DTLB (8 MiB) y no se generaliza a otras configuraciones.
+\item \textbf{SMT y ruido.} El otro hilo hardware (SMT) se documenta, pero no siempre se aísla por completo, y hay ruido de sistema.
+\item \textbf{TLB.} El límite de 6 MiB se apoya en 2048 entradas de L2 DTLB (8 MiB); no se generaliza a otras configuraciones.
 \item \textbf{Microbenchmarks.} E3 mide un bucle concreto, no una carga real; el sobrecoste no se extrapola sin más.
 \item \textbf{Eficacia de seguridad.} No se mide una tasa de recuperación comparable; la eficacia se argumenta, no se demuestra experimentalmente. Que el kernel informe ``Mitigation'' no implica ausencia de filtración \cite{linuxspectre}.
 \item \textbf{Sesiones, exclusiones y criterio a posteriori.} La sesión S1 del 5675U queda excluida por L1d (Sec.~\ref{sec:maquinas}); el criterio se fijó después de observarla y, con dos sesiones, la mediana es su punto medio, así que detectar una sesión anómala es limitado.
 \item \textbf{Potencia estadística.} Diferencias menores que la semianchura del IC no se distinguen de cero: para la máscara con 64 MiB va de 0,1 a 1,0\,\% en el 4650G y de 1,2 a 10,8\,\% en el 5675U; que el IC cruce cero no demuestra ausencia de coste.
 \item \textbf{Alineación y disposición del código.} Efectos de pocos puntos porcentuales pueden deberse a la colocación del código y de los datos en memoria, un sesgo de medida conocido \cite{mytkowicz2009}; no se aleatorizó la disposición entre variantes.
-\item \textbf{L3, máscara y CPUID.} La L3 del 5675U (52,91 ciclos) supera la media documentada de 46 y el mayor coste de la máscara frente al 4650G queda sin explicar; no consta que estas CPUs anuncien Fn8000\_0021\_EAX[2], y el alcance es Spectre V1 en un proceso.
+\item \textbf{L3 estimada por encima de la media documentada.} En el 5675U la estimación (52,91 ciclos) supera la media de 46 ciclos; no se ha identificado una causa única.
+\item \textbf{Diferencia de la máscara entre microarquitecturas.} El mayor coste de la máscara en el 5675U que en el 4650G queda sin explicar.
+\item \textbf{Bit CPUID de LFENCE.} No consta en las fichas de estas dos CPUs que anuncien Fn8000\_0021\_EAX[2]; no se comprueba aquí.
+\item \textbf{Alcance.} Spectre V1 en un proceso; fuera Meltdown, V2, ataques entre procesos y kernel.
 \end{enumerate}
 
 \section{Conclusiones}
