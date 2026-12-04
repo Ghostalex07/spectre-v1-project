@@ -372,6 +372,8 @@ $W$ & Array & Máquina & Base & $+$\lfence{} & $+$Máscara \\
 \end{tabular}
 \par\smallskip
 {\footnotesize $^{\dagger}$En el 5675U y 64 MiB, la huella de unos 11 MiB cabe en su L3: mide sobre todo L3, no memoria (Anexo~\ref{app:reuse}).}
+
+{\footnotesize En el 5675U, la base de cada mitigación procede de sus propias sesiones (la máscara de S2 se excluye), por lo que difiere ligeramente: se muestra la de la máscara; la diferencia es como mucho de 0,06 ns con 4 KiB y de hasta 2,69 ns con 64 MiB (condiciones afectadas). El tiempo añadido se calcula siempre frente a su propia base.}
 \end{table}
 
 Con $W=0$, el array grande eleva el sobrecoste de \lfence{} en el 4650G (Tabla~\ref{tab:e3}): la barrera impide solapar los fallos de caché y se pierde paralelismo de memoria (varios fallos de caché en curso a la vez si los accesos son independientes). Esto es consistente con el tiempo por iteración: con $W=0$, \texttt{inrange} y 64 MiB, \lfence{} tarda 128,5 ns por iteración, prácticamente la latencia de memoria de E1 (125,4 ns), de modo que cada iteración paga un fallo completo sin solapamiento. En el 5675U, la condición $W=0$ y 64 MiB está afectada por la reutilización de índices (Sec.~\ref{sec:e3reuse}), así que no se compara con el 4650G.
