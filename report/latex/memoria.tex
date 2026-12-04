@@ -75,7 +75,7 @@ Evaluar eficacia y coste & Coste medido; eficacia con ensamblador, modelo y lite
 E1 & Calibración, \emph{pointer chasing}, temporizador y TSC & Parte experimental principal \\
 E2 & Modelo conceptual y análisis documental & Indicación del profesor: mecanismo desde el análisis documental y la simulación conceptual \\
 E3 & Sobrecoste con barrido de W, predictibilidad y array & Dependencia de la carga \\
-Hipótesis & \lfence{} más caro que la máscara condición a condición en las 128 condiciones medidas (incluidas las afectadas; IC95 disjuntos en 125 de 128); la eficacia no se evalúa de forma sistemática en hardware (solo hay una PoC ilustrativa, Anexo~\ref{app:poc}) & La parte de coste se confirma; la de eficacia queda fuera de la experimentación \\
+Hipótesis & \lfence{} más caro que la máscara condición a condición (128/128; IC95 disjuntos en 125); eficacia sin evaluación sistemática en hardware (PoC ilustrativa, Anexo~\ref{app:poc}) & La parte de coste se confirma; la de eficacia queda fuera de la experimentación \\
 Variables & Salen tasa de recuperación e iteraciones de entrenamiento; entran $W$, previsibilidad, tamaño de array y frecuencia del TSC & Experimentación centrada en caché y coste \\
 Evaluación & De ``eficacia frente a sobrecoste por equipo'' a ``sobrecoste por condición y máquina, con la eficacia argumentada'' & Indicación del profesor \\
 Plan alternativo & El plan original (documentar que la filtración no se observa en algún equipo) deja de aplicarse porque la filtración no se evalúa de forma sistemática en hardware: solo hay una PoC ilustrativa (una ejecución de 40 bytes en el 5675U, Anexo~\ref{app:poc}); se reformula como documentar los resultados que no confirman lo esperado (IC de la máscara que cruza cero, reutilización de índices) & Ausencia de diferencia no implica ausencia de efecto \\
@@ -376,7 +376,7 @@ La máscara cuesta más en el 5675U que en el 4650G en las condiciones con 4 KiB
 
 La diferencia máxima de sobrecoste entre sesiones válidas en las condiciones de la Tabla~\ref{tab:e3} es 4,06 puntos porcentuales (4650G, \lfence) y 78,72 puntos (5675U, \lfence, $W=0$, 64 MiB); para la máscara, 2,92 y 6,01 puntos. Esa variación entre arranques no está incluida en los IC de las tablas.
 
-\begin{figure}[t]
+\begin{figure}[!tbp]
 \centering
 \includegraphics[width=\linewidth]{compare_e3_conditions.png}
 \caption{Sobrecoste de E3 frente a $W$ por máquina, variante y tamaño de array. En los paneles del 5675U con 64 MiB, la huella de unos 11 MiB cabe en su L3: miden sobre todo L3, no memoria (Anexo~\ref{app:reuse}).}
