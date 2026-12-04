@@ -29,11 +29,11 @@ Cada afirmación lleva una etiqueta de evidencia. No las mezcles al hablar:
 | 5 | Modelo conceptual | Un predictor de 2 bits y una caché simulada reproducen la lógica: base filtra, LFENCE y máscara no. | 16 posiciones de `array1`; 1 byte recuperado (modelo) |
 | 6 | Metodología | Dos máquinas nativas, protocolo por sesiones, barrido E3 y estadística por bloques. | 64 condiciones; 15 bloques × 3 repeticiones; TSC con 20 intervalos de 1 s |
 | 7 | Resultados E1 | Calibración hit/miss, mesetas por nivel, resolución del TSC y conversión a ns y ciclos de núcleo. | umbral 138 / 222; L1d 3,49 / 2,13 ciclos TSC; paso 10,02 ns |
-| 8 | Resultados E3 | LFENCE cuesta mucho más que la máscara en las 128 condiciones medidas (incluidas las afectadas por la reutilización de índices), pero la máscara no es gratis y depende de W y del array. | +208,78 % vs +7,39 %; +553,09 % vs +1,55 % |
-| 9 | Discusión | L3 por CCX frente a L3 unificada; LFENCE frente a máscara; el compilador; qué se puede concluir. | L3 doc. 39 / 46 ciclos; medido 40,79 / 52,91 (rango propio); 1–3 MiB: 40,79 / 48,66; +4,6 % / +5,8 % |
+| 8 | Resultados E3 | LFENCE cuesta mucho más que la máscara en las 128 condiciones medidas (comparación condición a condición, incluidas las afectadas por la reutilización de índices), pero la máscara no es gratis y depende de W y del array. | +208,78 % vs +7,39 %; +553,09 % vs +1,55 %; 96/128 no afectadas: +10,78 a +648,45 %; IC disjuntos 125/128 |
+| 9 | Discusión | L3 por CCX frente a L3 unificada; LFENCE frente a máscara; el compilador; qué se puede concluir. | L3 doc. 39 / 46 ciclos; medido 40,79 / 52,91 (rango propio); 1–3 MiB: 40,79 / 48,66; +4,6 % / +5,8 %; +8,7 % de 1–3 a 4–6 MiB en el 5675U |
 | 10 | Respuesta al profesor | Se responden los seis puntos de la validación, incluido «Mitigation» y los resultados negativos. | 6 puntos; 0/N como cota; 1 sesión excluida |
 | 11 | Limitaciones | Quince limitaciones declaradas: cobertura, TSC, gobernador, TLB, eficacia, supuestos. | 15 puntos; 2 sesiones en la torre; L1d = 4 supuesto |
-| 12 | Conclusiones | Hipótesis principal confirmada con matices; no se demuestra eficacia. | +7,39 % y +22,43 % de máscara en el 5675U; LFENCE no monótono |
+| 12 | Conclusiones | Hipótesis principal confirmada con matices; no se demuestra eficacia. | +7,39 % y +22,43 % de máscara en el 5675U; LFENCE no monótono; W = 4–32 mantiene la diferencia en ns |
 | 13 | Trabajo futuro | Tercera microarquitectura, más sesiones, huge pages, PMU, más compiladores. | 3.ª µarch (ideal Intel); `madvise(MADV_HUGEPAGE)`; PMU |
 | A–C | Anexos | PoC ilustrativa, reproducción y ética. | 5 comandos `make`; sin `sudo`; sin desactivar mitigaciones |
 
@@ -339,7 +339,7 @@ La meseta de L1d es una latencia fija en ciclos de núcleo; medida en ciclos TSC
 | L3 (1–3 MiB) | 35,60 / 9,64 / 40,79 | 25,89 / 11,28 / 48,66 | Mismo rango en ambas: comparación principal (+17,0 %) |
 | Memoria | 463,03 / 125,38 / 530,49 | 274,75 / 119,68 / 516,47 | Incluye TLB y *page walks*, no DRAM pura |
 
-Lectura: en **ns** las dos memorias son casi iguales (~120–125 ns) y la L2 también (~2,8–2,9 ns); la diferencia grande está en L3. La comparación principal usa el mismo rango de 1–3 MiB en ambas máquinas: 9,64 frente a 11,28 ns, un 17,0 % más en Zen 3. La comparación con el rango propio de cada máquina (1–3 frente a 4–6 MiB) da 9,64 frente a 12,26 ns, un 27 % más, pero mezcla tamaños distintos, así que es secundaria. La meseta de 1–3 MiB se calcula con el mismo método en ambas máquinas (mediana de las muestras crudas de la ventana, P23), así que los dos valores son comparables.
+Lectura: en **ns** las dos memorias son casi iguales (~120–125 ns) y la L2 también (~2,8–2,9 ns); la diferencia grande está en L3. La comparación principal usa el mismo rango de 1–3 MiB en ambas máquinas: 9,64 frente a 11,28 ns, un 17,0 % más en Zen 3. La comparación con el rango propio de cada máquina (1–3 frente a 4–6 MiB) da 9,64 frente a 12,26 ns, un 27 % más, pero mezcla tamaños distintos, así que es secundaria; en el 5675U pasar de 1–3 a 4–6 MiB sube de 48,66 a 52,91 ciclos (+8,7 %), un efecto que depende del tamaño y es compatible con la explicación del ≈5 % residual (TLB), sin demostrarla. La meseta de 1–3 MiB se calcula con el mismo método en ambas máquinas (mediana de las muestras crudas de la ventana, P23), así que los dos valores son comparables.
 
 ### 4.2 L3: documentada frente a medida
 
@@ -365,7 +365,7 @@ Lectura: en **ns** las dos memorias son casi iguales (~120–125 ns) y la L2 tam
 | 64 | 64 MiB | 5675U | +13,80 [11,74; 16,38] | +0,97 [−1,22; 2,91] |
 | 64 | 64 MiB | 4650G | +22,34 [22,10; 22,73] | +0,96 [0,81; 1,20] |
 
-Tres ideas que resumen la tabla: LFENCE es mucho más caro —en la selección va de +13,80 % a +553,09 %, mientras que la máscara va de +0,07 % a +22,43 %; en W = 0 la diferencia es de decenas a cientos de veces el sobrecoste de la máscara, según la condición—; la máscara **no** es gratis en Zen 3 (+22,43 % en W = 8 con 4 KiB); y el orden entre máquinas cambia con W, array y variante.
+Tres ideas que resumen la tabla: LFENCE es mucho más caro —en la selección va de +13,80 % a +553,09 %, mientras que la máscara va de +0,07 % a +22,43 %; en W = 0 la diferencia es de decenas a cientos de veces el sobrecoste de la máscara, según la condición—; la máscara **no** es gratis en Zen 3 (+22,43 % en W = 8 con 4 KiB); y el orden entre máquinas cambia con W, array y variante. La comparación es condición a condición: en las 128 condiciones medidas los IC95 de LFENCE y de la máscara son disjuntos en 125 de 128; las tres con solape son del 5675U con 64 MiB y W = 64 (`random_p1`, `random_p10`, `random_p50`), es decir, afectadas por la reutilización de índices. En tiempo absoluto (inrange, 4 KiB), la diferencia Zen 2/Zen 3 se mantiene con W = 4–32 (W = 8: 0,90 frente a 0,39 ns; W = 16: 1,01 frente a 0,42 ns), con W = 0–2 ambas añaden décimas de ns o menos (dentro del ruido) y con W = 64 son similares (0,94 frente a 0,97 ns).
 
 ### 4.4 Frecuencias, TSC y resolución
 
@@ -533,7 +533,7 @@ Que desaparece el salto condicional y el ejemplo deja de ser representativo del 
 Porque restarlo en silencio introduce un sesgo que el lector no puede auditar. Se publica como distribución aparte (300.000 muestras) y se compara con la meseta de L1d; en accesos pequeños puede ser del mismo orden. `docs/metrics.md`, `docs/limitations.md`.
 
 **P44. ¿Funcionó la PoC en hardware?**
-Sí, de forma ilustrativa y solo en el Ryzen 5 PRO 5675U: el 4650G no se probó. Fue una sola ejecución (`run` 0) de 40 bytes, con entrenamiento 5, umbral 80 y `-O2`; recuperó 40/40 bytes en la variante base y 0/40 con LFENCE y 0/40 con la máscara. Con la máscara, el valor más rápido (`guess`) fue siempre 1, la línea del índice acotado, como predice el modelo (Tabla 2). Los CSV están en `data/ryzen5pro5675u/e2_ryzen5pro5675u_{baseline,lfence,mask}.csv`. No es una prueba de eficacia: una ejecución sin repetición no permite estimar una tasa ni un IC. Anexo B.
+Sí, de forma ilustrativa y solo en el Ryzen 5 PRO 5675U: el 4650G no se probó. Fue una sola ejecución (`run` 0) de 40 bytes, con entrenamiento 5, umbral 80 y `-O2`; recuperó 40/40 bytes en la variante base y 0/40 con LFENCE y 0/40 con la máscara. Con la máscara, el valor más rápido (`guess`) fue siempre 1, la línea del índice acotado, como predice el modelo (Tabla 2). El secreto (`src/spectre.h`) es el texto ASCII `Spectre V1 test secret 0123456789ABCDEF!`, que no contiene el byte 1, así que ese `guess` = 1 no puede contar como acierto. El umbral de 80 ciclos TSC es un valor fijo del script, no derivado de E1; queda entre las medianas de acierto (46) y fallo (276) del 5675U en la Tabla de calibración y es más estricto que el umbral calibrado (138). El modelo y la PoC son independientes: el modelo es determinista y la PoC es una medida; que coincidan (40/40, 0/40, 0/40) es una comprobación cualitativa, no una validación. Los CSV están en `data/ryzen5pro5675u/e2_ryzen5pro5675u_{baseline,lfence,mask}.csv`. No es una prueba de eficacia: una ejecución sin repetición no permite estimar una tasa ni un IC; habría que repetirla (p. ej., 30 ejecuciones) en ambas máquinas. Anexo B.
 
 ---
 
@@ -549,7 +549,7 @@ Sí, de forma ilustrativa y solo en el Ryzen 5 PRO 5675U: el 4650G no se probó.
 | Frecuencia no controlada (`powersave`) | La validez se decide por L1d bajo carga, no por el log en reposo. | Gobernador fijo con privilegios y turbo desactivado. |
 | TLB mezclado con caché | Ventana de L3 limitada a 6 MiB y advertido en cada lectura de la curva. | *Huge pages* garantizadas y contadores de *page walk*. |
 | Microbenchmark, no carga real | El sobrecoste es una cota para ese bucle; no se extrapola. | Medir una aplicación real instrumentada. |
-| No se mide eficacia | Se argumenta con ensamblador, modelo y literatura; se declara como limitación. | Campaña E2 con R ≥ 50 y comparación entre máquinas. |
+| No se mide eficacia | Se argumenta con ensamblador, modelo y literatura; se declara como limitación. | Campaña E2 con R ≥ 50 y comparación entre máquinas; repetir la PoC (p. ej., 30 ejecuciones) en ambas para estimar una tasa con IC. |
 | El modelo no predice magnitudes | Es un modelo lógico, no de tiempos; se usa para explicar y comparar variantes. | Modelo temporal calibrado con PMU. |
 | L2 del 5675U: 6,72 (sesión canónica) frente a 6,47 (mediana de las tres sesiones) | La Tabla 4 usa una sesión canónica por máquina para que la comparación sea reproducible; no es el agregado de las tres sesiones válidas del 5675U. Si preguntan, el agregado 6,47 está en las tablas extendidas; la tabla principal prioriza una sesión comparable. | Fijar y documentar el criterio de agregación por nivel. |
 

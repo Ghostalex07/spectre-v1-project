@@ -491,6 +491,195 @@ def summary(
     return out
 
 
+def revision_checks(rows: list[dict[str, str]], cost: list[dict]) -> list[dict]:
+    """Cifras de la revisión 11: rangos, IC disjuntos y coste por W.
+
+    La condición se identifica por máquina, W, predictibilidad y tamaño de
+    array; hay 128 en total. Las 32 del 5675U con 64 MiB están afectadas por
+    la reutilización de índices, así que quedan 96 no afectadas.
+    """
+    out: list[dict] = []
+
+    def add(metric: str, machine: str, value: float, unit: str, note: str = "") -> None:
+        out.append(
+            {
+                "section": "R11",
+                "metric": metric,
+                "machine_id": machine,
+                "value": f"{value:.4f}",
+                "unit": unit,
+                "note": note,
+            }
+        )
+
+    conditions = {
+        (
+            row["machine_id"],
+            to_int(row["work_per_iter"]),
+            row["predictability_mode"],
+            to_int(row["array_bytes"]),
+        )
+        for row in rows
+    }
+    affected = {
+        key for key in conditions if key[0] == "ryzen5pro5675u" and key[3] == 67108864
+    }
+    add("conditions_total", "-", float(len(conditions)), "condiciones", "")
+    add(
+        "conditions_unaffected",
+        "-",
+        float(len(conditions - affected)),
+        "condiciones",
+        "",
+    )
+    add(
+        "conditions_affected", "-", float(len(affected)), "condiciones", "5675U, 64 MiB"
+    )
+
+    by_key: dict[tuple, dict[str, str]] = {}
+    for row in rows:
+        key = (
+            row["machine_id"],
+            to_int(row["work_per_iter"]),
+            row["predictability_mode"],
+            to_int(row["array_bytes"]),
+            row["variant"],
+        )
+        by_key[key] = row
+
+    unaffected_lfence = [
+        row
+        for row in rows
+        if row["variant"] == "lfence"
+        and (
+            row["machine_id"],
+            to_int(row["work_per_iter"]),
+            row["predictability_mode"],
+            to_int(row["array_bytes"]),
+        )
+        not in affected
+    ]
+    low = min(unaffected_lfence, key=lambda row: to_float(row["overhead_pct"]))
+    high = max(unaffected_lfence, key=lambda row: to_float(row["overhead_pct"]))
+    add(
+        "lfence_unaffected_min",
+        low["machine_id"],
+        to_float(low["overhead_pct"]),
+        "%",
+        f"W={low['work_per_iter']}, {low['predictability_mode']}, "
+        f"{to_int(low['array_bytes']) // 1024} KiB",
+    )
+    add(
+        "lfence_unaffected_max",
+        high["machine_id"],
+        to_float(high["overhead_pct"]),
+        "%",
+        f"W={high['work_per_iter']}, {high['predictability_mode']}, "
+        f"{to_int(high['array_bytes']) // 1024**2} MiB",
+    )
+    small = [
+        row
+        for row in unaffected_lfence
+        if row["machine_id"] == "ryzen5pro5675u" and to_int(row["array_bytes"]) == 4096
+    ]
+    small_low = min(small, key=lambda row: to_float(row["overhead_pct"]))
+    add(
+        "lfence_unaffected_min_5675u_4KiB",
+        "ryzen5pro5675u",
+        to_float(small_low["overhead_pct"]),
+        "%",
+        f"W={small_low['work_per_iter']}, {small_low['predictability_mode']}",
+    )
+
+    disjoint = 0
+    overlaps: list[tuple] = []
+    for key, row in by_key.items():
+        if row["variant"] != "lfence":
+            continue
+        mask = by_key[key[:-1] + ("mask",)]
+        if to_float(row["ci_low"]) > to_float(mask["ci_high"]):
+            disjoint += 1
+        else:
+            overlaps.append(key)
+    add(
+        "ci_disjoint",
+        "-",
+        float(disjoint),
+        "condiciones",
+        "ci_low de LFENCE > ci_high de máscara",
+    )
+    add("ci_overlap", "-", float(len(overlaps)), "condiciones", "")
+    for machine, work, pred, array_bytes, _ in sorted(overlaps):
+        add(
+            "ci_overlap_condition",
+            machine,
+            float(work),
+            "W",
+            f"{pred}, {array_bytes // 1024**2} MiB",
+        )
+
+    # Coste absoluto de la máscara con inrange y 4 KiB para cada W.
+    for work in (0, 1, 2, 4, 8, 16, 32, 64):
+        for row in cost:
+            if (
+                to_int(row["work_per_iter"]) == work
+                and row["predictability_mode"] == "inrange"
+                and to_int(row["array_bytes"]) == 4096
+                and row["variant"] == "mask"
+            ):
+                add(
+                    "mask_added_ns_per_iter",
+                    row["machine_id"],
+                    to_float(row["added_ns_per_iter"]),
+                    "ns/iter",
+                    f"W={work}, inrange, 4 KiB",
+                )
+
+    l3_common = l3_plateau("ryzen5pro5675u")
+    l3_own_ns = 12.26
+    for row in read_rows(DERIVED_DIR / "e1_plateaus.csv"):
+        if (
+            row["machine_id"] == "ryzen5pro5675u"
+            and row["level"] == "L3"
+            and row["status"] == "ok"
+            and row["session_id"] == l3_session("ryzen5pro5675u")
+        ):
+            l3_own_ns = to_float(row["ns"])
+    add(
+        "l3_5675u_own_range_ns",
+        "ryzen5pro5675u",
+        l3_own_ns,
+        "ns",
+        "ventana 4--6 MiB",
+    )
+    add(
+        "l3_5675u_1_3_minus_own_pct",
+        "ryzen5pro5675u",
+        (l3_own_ns / l3_common - 1.0) * 100.0,
+        "%",
+        "4--6 MiB frente a 1--3 MiB",
+    )
+
+    print("verificación R11:")
+    print(
+        f"  condiciones: {len(conditions)} ({len(conditions - affected)} no afectadas, {len(affected)} afectadas)"
+    )
+    print(
+        f"  LFENCE no afectado: {to_float(low['overhead_pct']):.4f} a {to_float(high['overhead_pct']):.4f} %"
+    )
+    print(f"  LFENCE mínimo 5675U 4 KiB: {to_float(small_low['overhead_pct']):.4f} %")
+    print(
+        f"  IC disjuntos: {disjoint} de {disjoint + len(overlaps)}; solapes: {len(overlaps)}"
+    )
+    for machine, work, pred, array_bytes, _ in sorted(overlaps):
+        print(f"    solape: {machine}, W={work}, {pred}, {array_bytes // 1024**2} MiB")
+    print(
+        f"  L3 5675U 4--6 frente a 1--3 MiB: {l3_own_ns:.4f} frente a {l3_common:.4f} ns "
+        f"({(l3_own_ns / l3_common - 1.0) * 100.0:.4f} %)"
+    )
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", default=str(DERIVED_DIR))
@@ -582,7 +771,7 @@ def main() -> None:
     write_csv(
         derived / "revision_summary.csv",
         ["section", "metric", "machine_id", "value", "unit", "note"],
-        summary(rows, cost, tsc),
+        summary(rows, cost, tsc) + revision_checks(rows, cost),
     )
     print(f"escrito {derived / 'e3_cost_absolute.csv'}")
     print(f"escrito {derived / 'e3_session_variability.csv'}")
