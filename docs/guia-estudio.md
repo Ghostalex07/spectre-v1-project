@@ -33,7 +33,7 @@ Cada afirmación lleva una etiqueta de evidencia. No las mezcles al hablar:
 | 9 | Discusión | L3 por CCX frente a L3 unificada; LFENCE frente a máscara; el compilador; qué se puede concluir. | L3 doc. 39 / 46 ciclos; medido 40,79 / 52,91 (rango propio); 1–3 MiB: 40,79 / 48,66; +4,6 % / +5,8 %; +8,7 % de 1–3 a 4–6 MiB en el 5675U |
 | 10 | Respuesta al profesor | Se responden los seis puntos de la validación, incluido «Mitigation» y los resultados negativos. | 6 puntos; 0/N como cota; 1 sesión excluida |
 | 11 | Limitaciones | Quince limitaciones declaradas: cobertura, TSC, gobernador, TLB, eficacia, supuestos. | 15 puntos; 2 sesiones en la torre; L1d = 4 supuesto |
-| 12 | Conclusiones | Hipótesis principal confirmada con matices; no se demuestra eficacia. | +7,39 % y +22,43 % de máscara en el 5675U; LFENCE no monótono; W = 4–32 mantiene la diferencia en ns |
+| 12 | Conclusiones | Hipótesis principal confirmada con matices; no se demuestra eficacia. | +7,39 % y +22,43 % de máscara en el 5675U; LFENCE no monótono; W = 4–16 mantiene la diferencia en ns y se estrecha con W = 32 |
 | 13 | Trabajo futuro | Tercera microarquitectura, más sesiones, huge pages, PMU, más compiladores. | 3.ª µarch (ideal Intel); `madvise(MADV_HUGEPAGE)`; PMU |
 | A–C | Anexos | PoC ilustrativa, reproducción y ética. | 5 comandos `make`; sin `sudo`; sin desactivar mitigaciones |
 
