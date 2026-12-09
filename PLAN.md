@@ -16,8 +16,16 @@ Actualizado el 2026-12-01.
       **E2 se cubre con análisis documental y simulación conceptual**.
 - [x] Campaña multi-máquina con dos microarquitecturas: Ryzen 5 PRO 5675U
       (Zen 3) y Ryzen 5 PRO 4650G (Zen 2).
-- [ ] Tercera microarquitectura (opcional; el mínimo 2–3 ya se cumple).
-- [ ] Informe y defensa final.
+- [x] Informe (memoria y presentación) y entrega empaquetada.
+- [ ] Defensa final.
+
+Trabajo futuro (no forma parte de la entrega):
+
+- [ ] Tercera microarquitectura, preferiblemente Intel (opcional; el mínimo
+      2–3 ya se cumple).
+- [ ] Campaña E3 v2.
+- [ ] Contadores PMU.
+- [ ] Repetición de la PoC para estimar una tasa con IC.
 
 Los datos de referencia están en `data/ryzen5pro5675u/`, con cuatro sesiones en
 arranques distintos; A y B son el resultado principal de E3 (15 bloques y
@@ -145,7 +153,7 @@ spectre-v1/
 suficiente diversidad de microarquitecturas. La comprobación del PoC es
 opcional: el proyecto no se bloquea si una máquina no filtra.
 
-- [ ] Cada integrante ejecuta y guarda la salida de:
+- [x] Cada integrante ejecuta y guarda la salida de:
 
   ```bash
   lscpu
@@ -158,14 +166,15 @@ opcional: el proyecto no se bloquea si una máquina no filtra.
   cat /sys/devices/system/cpu/vulnerabilities/spectre_v1
   ```
 
-- [ ] Construir `docs/machines.md` con una fila por equipo: CPU, familia, modelo,
+- [x] Construir `docs/machines.md` con una fila por equipo: CPU, familia, modelo,
   stepping, microcódigo, núcleos/hilos, L1/L2/L3, kernel, GCC y si es VM.
-- [ ] Confirmar que hay al menos 2–3 microarquitecturas distintas. Si no, decidir
+- [x] Confirmar que hay al menos 2–3 microarquitecturas distintas. Si no, decidir
   el plan alternativo antes de continuar.
 - [ ] (Opcional) Compilar el `spectre.c` original **sin `_mm_lfence()`** y
   ejecutarlo en cada máquina. Registrar si recupera el secreto o no. Si no
   filtra, no es un fallo del proyecto: es un resultado que se documenta.
-- [ ] Confirmar que cada máquina puede ejecutar E1 y E3 (compilador, `taskset`,
+  *Trabajo futuro (opcional).*
+- [x] Confirmar que cada máquina puede ejecutar E1 y E3 (compilador, `taskset`,
   permisos y entorno nativo).
 
 **Verificación:** existe una tabla de equipos completa, hay 2–3
@@ -176,18 +185,18 @@ La fuga en hardware no es un criterio de aceptación.
 
 **Objetivo:** tener una base común, compilable y con salida CSV, antes de medir.
 
-- [ ] Crear la estructura de carpetas y el `Makefile`.
-- [ ] Implementar `src/common.h`:
+- [x] Crear la estructura de carpetas y el `Makefile`.
+- [x] Implementar `src/common.h`:
   - `rdtscp` con ordenación suficiente.
   - `clflush`, `mfence`, `lfence`.
   - lectura `volatile`.
   - escritura de CSV.
-- [ ] Implementar `src/spectre.h` con los arrays víctima, el secreto y las tres
+- [x] Implementar `src/spectre.h` con los arrays víctima, el secreto y las tres
   variantes de la función vulnerable.
-- [ ] Crear `scripts/collect_env.sh` para guardar la ficha del equipo junto a los
+- [x] Crear `scripts/collect_env.sh` para guardar la ficha del equipo junto a los
   datos.
-- [ ] Fijar el esquema CSV común (ver sección 6).
-- [ ] Compilar con `-O2` como configuración principal y `-O0` como control.
+- [x] Fijar el esquema CSV común (ver sección 6).
+- [x] Compilar con `-O2` como configuración principal y `-O0` como control.
 
 **Verificación:** `make` compila E1, E2 y E3; una ejecución de humo genera una
 línea CSV válida.
@@ -198,19 +207,19 @@ línea CSV válida.
 acierto/fallo. Esta fase es el núcleo experimental de caracterización, no solo
 un preparativo de E2.
 
-- [ ] Implementar `src/e1_cache.c` con un buffer grande y medidas de acceso en
+- [x] Implementar `src/e1_cache.c` con un buffer grande y medidas de acceso en
   caliente y en frío usando `clflush` + `rdtscp`.
-- [ ] Aleatorizar direcciones y fijar el proceso a un núcleo físico.
-- [ ] Tomar 10.000 muestras por modo y máquina.
-- [ ] Generar histogramas y calcular mediana, p5 y p95.
-- [ ] Elegir el umbral en el valle entre los dos modos y guardarlo en
+- [x] Aleatorizar direcciones y fijar el proceso a un núcleo físico.
+- [x] Tomar 10.000 muestras por modo y máquina.
+- [x] Generar histogramas y calcular mediana, p5 y p95.
+- [x] Elegir el umbral en el valle entre los dos modos y guardarlo en
   `docs/thresholds.md`.
-- [ ] No usar el valor 80 del PoC original: es específico de Intel.
+- [x] No usar el valor 80 del PoC original: es específico de Intel.
 - [x] Implementar E1 jerárquico (`src/e1_hierarchy.c`): pointer chasing con
   Sattolo, barrido 4 KiB–256 MiB, sesiones y CSV con semilla y `hugepage`.
 - [x] Medir el coste del temporizador (`src/e1_timer.c`) y publicarlo aparte.
-- [ ] Ejecutar E1 calibración + jerarquía + temporizador en cada máquina de la
-  campaña (PENDIENTE).
+- [x] Ejecutar E1 calibración + jerarquía + temporizador en cada máquina de la
+  campaña.
 
 **Verificación:** los histogramas muestran dos modos separados, el umbral
 clasifica correctamente la mayoría de accesos y se documenta la relación con la
@@ -222,16 +231,16 @@ jerarquía de caché y la frecuencia de la CPU.
 concreta filtre. La experimentación principal de esta fase es documental y
 conceptual; la PoC en hardware queda como validación opcional.
 
-- [ ] Analizar el paper de Kocher, el PoC original y el ensamblador de
+- [x] Analizar el paper de Kocher, el PoC original y el ensamblador de
   `victim_function`.
-- [ ] Construir la línea temporal: entrenamiento → malpredicción → acceso
+- [x] Construir la línea temporal: entrenamiento → malpredicción → acceso
   transitorio → rastro en caché → Flush+Reload.
-- [ ] Implementar `analysis/simulate_spectre.py` con un modelo explícito de
+- [x] Implementar `analysis/simulate_spectre.py` con un modelo explícito de
   predictor de 2 bits, caché y variantes `baseline`, `lfence`, `mask`.
-- [ ] Documentar los supuestos y límites del modelo en `docs/simulation.md`.
-- [ ] Generar `data/simulation/spectre_model.csv` y
+- [x] Documentar los supuestos y límites del modelo en `docs/simulation.md`.
+- [x] Generar `data/simulation/spectre_model.csv` y
   `figures/simulation_spectre.png`.
-- [ ] (Opcional) Validar en hardware con `src/e2_spectre.c`, manteniendo el
+- [x] (Opcional) Validar en hardware con `src/e2_spectre.c`, manteniendo el
   umbral por máquina y el número fijo de intentos. Si se hace, va en un anexo.
 
 **Verificación:** el modelo es reproducible, muestra que `baseline` recupera el
@@ -255,17 +264,17 @@ Variantes:
 
 Tareas:
 
-- [ ] Implementar las tres variantes en `src/spectre.h`.
-- [ ] Verificar el ensamblador de cada una con `objdump -d`.
-- [ ] Implementar el bucle de sobrecoste: 10 millones de iteraciones, mezcla de
+- [x] Implementar las tres variantes en `src/spectre.h`.
+- [x] Verificar el ensamblador de cada una con `objdump -d`.
+- [x] Implementar el bucle de sobrecoste: 10 millones de iteraciones, mezcla de
   índices válidos, 30 repeticiones, mediana y p95 de ciclos/iteración.
-- [ ] Reportar ciclos absolutos y porcentaje relativo frente a la base.
-- [ ] Comparar 2–3 microarquitecturas; si solo hay una, aplicar el plan
+- [x] Reportar ciclos absolutos y porcentaje relativo frente a la base.
+- [x] Comparar 2–3 microarquitecturas; si solo hay una, aplicar el plan
   alternativo y declararlo como limitación.
-- [ ] Justificar la eficacia con el ensamblador de cada variante: en `lfence`,
+- [x] Justificar la eficacia con el ensamblador de cada variante: en `lfence`,
   la barrera; en `mask`, la dependencia de datos que impide un índice fuera de
   rango. No usar una tasa de recuperación como resultado principal de E3.
-- [ ] (Anexo opcional) Si se ejecutó E2 en hardware, comentar la observación sin
+- [x] (Anexo opcional) Si se ejecutó E2 en hardware, comentar la observación sin
   mezclarla con la conclusión de sobrecoste.
 
 **Verificación:** el sobrecoste es medible y comparable entre variantes y
@@ -275,17 +284,17 @@ imposibilidad.
 
 ### Fase 5 — Campaña y análisis (1 semana)
 
-- [ ] Ejecutar `scripts/run_all.sh` en todas las máquinas.
-- [ ] Mergear los CSV por `machine_id`.
-- [ ] Generar figuras:
+- [x] Ejecutar `scripts/run_all.sh` en todas las máquinas.
+- [x] Mergear los CSV por `machine_id`.
+- [x] Generar figuras:
   - histogramas de E1;
   - sobrecoste de E3 por variante y máquina;
   - comparación de sobrecoste entre microarquitecturas;
   - simulación conceptual de E2;
   - anexo ilustrativo de E2 en hardware, separado de E3 y sin valor de resultado.
-- [ ] Calcular intervalos de confianza por bootstrap y cotas superiores para
+- [x] Calcular intervalos de confianza por bootstrap y cotas superiores para
   resultados `0/N`.
-- [ ] Discutir: ¿se cumple la hipótesis de coste? ¿LFENCE costó más que la
+- [x] Discutir: ¿se cumple la hipótesis de coste? ¿LFENCE costó más que la
   máscara? ¿Influyó la microarquitectura? ¿Qué explica el modelo? ¿Qué no se
   puede concluir de los datos?
 
