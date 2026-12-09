@@ -64,7 +64,6 @@ python3 analysis/simulate_spectre.py --attempts 200 --train 5 \
 | [`docs/onboarding.md`](docs/onboarding.md) | Primeros pasos y Fase 0 |
 | [`docs/campaign.md`](docs/campaign.md) | Campaña final por máquina: qué hace cada integrante |
 | [`docs/campaign-checklist.md`](docs/campaign-checklist.md) | Checklist para cerrar la campaña y abrir el PR |
-| [`docs/ai-prompt.md`](docs/ai-prompt.md) | Prompt para que la IA de cada compañero ejecute su campaña |
 | [`docs/manual.md`](docs/manual.md) | Manual completo del harness |
 | [`docs/simulation.md`](docs/simulation.md) | Modelo conceptual de E2 y sus límites |
 | [`docs/e2-anexo.md`](docs/e2-anexo.md) | PoC de E2 como anexo ilustrativo (no es resultado) |
