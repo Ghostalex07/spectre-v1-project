@@ -5,6 +5,8 @@ predicción de saltos y canales laterales en caché**.
 
 **Entregable final:** [`report/entrega/memoria.pdf`](report/entrega/memoria.pdf) (fuente LaTeX en `report/latex/`, paquete en `report/entrega/memoria-latex.zip`). La versión entregada corresponde a la etiqueta `entrega-memoria`.
 
+Presentación de la defensa: [`report/entrega/presentacion.pdf`](report/entrega/presentacion.pdf).
+
 El objetivo es explicar cómo la ejecución especulativa puede filtrar información
 a través de la caché y medir el **coste en rendimiento** de **LFENCE** y del
 **enmascarado de índices** en distintos procesadores.
