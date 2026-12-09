@@ -78,7 +78,7 @@ E3 & Sobrecoste con barrido de W, predictibilidad y array & Dependencia de la ca
 Hipótesis & \lfence{} más caro que la máscara condición a condición (128/128; IC95 disjuntos en 125); eficacia sin evaluación sistemática en hardware (PoC ilustrativa, Anexo~\ref{app:poc}) & La parte de coste se confirma; la de eficacia queda fuera de la experimentación \\
 Variables & Salen tasa de recuperación e iteraciones de entrenamiento; entran $W$, previsibilidad, tamaño de array y frecuencia del TSC & Experimentación centrada en caché y coste \\
 Evaluación & De ``eficacia frente a sobrecoste por equipo'' a ``sobrecoste por condición y máquina, con la eficacia argumentada'' & Indicación del profesor \\
-Plan alternativo & El plan original (documentar que la filtración no se observa en algún equipo) deja de aplicarse porque la filtración no se evalúa de forma sistemática en hardware: solo hay una PoC ilustrativa (una ejecución de 40 bytes en el 5675U, Anexo~\ref{app:poc}); se reformula como documentar los resultados que no confirman lo esperado (IC de la máscara que cruza cero, reutilización de índices) & Ausencia de diferencia no implica ausencia de efecto \\
+Plan alternativo & El plan original (documentar que la filtración no se observa en algún equipo) deja de aplicarse porque la filtración no se ha medido de forma sistemática en nuestras máquinas: solo hay una PoC ilustrativa (una ejecución de 40 bytes en el 5675U, Anexo~\ref{app:poc}); se reformula como documentar los resultados que no confirman lo esperado (IC de la máscara que cruza cero, reutilización de índices) & Ausencia de diferencia no implica ausencia de efecto \\
 Entorno & Dos AMD con Linux instalado directamente & Aprovechar dos generaciones, según la observación del profesor \\
 \hline
 \end{tabular}
@@ -438,9 +438,9 @@ Los intervalos de confianza son dentro de la sesión y no incluyen la variación
 \item \textbf{Foco microarquitectónico y compromiso rendimiento/seguridad.} El trabajo se centra en caché, TSC y coste de mitigaciones (Sec.~\ref{sec:disc-l3} y~\ref{sec:disc-cost}). Los compromisos de diseño se reúnen en la Sec.~\ref{sec:diseno}.
 \item \textbf{Procesadores de distintas generaciones.} Se comparan Zen 2 (4650G) y Zen 3 (5675U) (Sec.~\ref{sec:maquinas} y~\ref{sec:disc-l3}). No hay Intel, lo que se declara como limitación.
 \item \textbf{Estadística, reproducibilidad y límites.} Se usan medianas, IC bootstrap, bloques emparejados, sesiones y tablas de validez (Sec.~\ref{sec:estadistica} y Anexo~\ref{app:repro}). Scripts y datos están en el repositorio.
-\item \textbf{Ausencia de comportamiento observable.} La eficacia no se evalúa de forma sistemática en hardware, ya que solo hay una PoC ilustrativa (Anexo~\ref{app:poc}). Que el kernel informe ``Mitigation'' no implica ausencia de filtración. En nuestros propios datos, el IC de la máscara cruza cero en algunas condiciones y, con la potencia de la limitación~\ref{item:potencia}, eso no demuestra ausencia de coste (Sec.~\ref{sec:limitaciones}).
+\item \textbf{Ausencia de comportamiento observable.} La eficacia solo se ha comprobado con una PoC ilustrativa (Anexo~\ref{app:poc}). Que el kernel informe ``Mitigation'' no implica ausencia de filtración. En nuestros propios datos, el IC de la máscara cruza cero en algunas condiciones y, con la potencia de la limitación~\ref{item:potencia}, eso no demuestra ausencia de coste (Sec.~\ref{sec:limitaciones}).
 \item \textbf{Experimentación en caché y coste; mecanismo documental y simulación.} E1 y E3 son la parte experimental (Sec.~\ref{sec:e1} y~\ref{sec:e3}). E2 es modelo y documentación (Sec.~\ref{sec:modelo}).
-\item \textbf{Escenario con hipótesis no confirmadas.} La hipótesis de coste se confirma en lo principal, con matices (Sec.~\ref{sec:disc-cost}). La de eficacia no se evalúa de forma sistemática en hardware (Anexo~\ref{app:poc}).
+\item \textbf{Escenario con hipótesis no confirmadas.} La hipótesis de coste se confirma en lo principal, con matices (Sec.~\ref{sec:disc-cost}). La de eficacia no tiene una medida experimental propia (Anexo~\ref{app:poc}).
 \end{itemize}
 
 \section{Limitaciones}
@@ -472,7 +472,7 @@ La caracterización de la caché muestra que en Zen 2 la latencia de L3 sube a p
 
 En cuanto al coste, \lfence{} es más caro que el enmascarado condición a condición en las 128 condiciones medidas (IC95 disjuntos en 125), con un sobrecoste de +10,78 a +648,45\,\% en las condiciones no afectadas por la reutilización de índices (Sec.~\ref{sec:e3reuse}), frente a $-$3,77 a +22,43\,\% de la máscara. La máscara no es gratuita. Su coste depende de la microarquitectura y de $W$, y la diferencia entre Zen 2 y Zen 3 se mantiene en tiempo absoluto con $W=4$--$16$. Es barata pero local y frágil, porque el compilador puede eliminarla (Sec.~\ref{sec:disc-cost}).
 
-La eficacia no se evalúa de forma sistemática en hardware, ya que solo hay una PoC ilustrativa (Anexo~\ref{app:poc}), y que el kernel informe ``Mitigation'' no implica ausencia de filtración. Tampoco se puede concluir que una máquina sea segura o insegura ni generalizar a Intel, otras generaciones o cargas reales (Sec.~\ref{sec:limitaciones}).
+La eficacia no se ha medido de forma sistemática en nuestras máquinas, ya que solo hay una PoC ilustrativa (Anexo~\ref{app:poc}), y que el kernel informe ``Mitigation'' no implica ausencia de filtración. Tampoco se puede concluir que una máquina sea segura o insegura ni generalizar a Intel, otras generaciones o cargas reales (Sec.~\ref{sec:limitaciones}).
 
 \section{Trabajo futuro}
 \label{sec:futuro}
