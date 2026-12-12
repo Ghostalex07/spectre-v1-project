@@ -21,12 +21,17 @@ E3_TARGETS := $(BIN)/e3_baseline $(BIN)/e3_lfence $(BIN)/e3_mask
 E3_SWEEP_TARGET := $(BIN)/e3_sweep
 ASM_DIR := docs/asm
 
+# Navegador para generar la presentación 16:9 desde el HTML.
+CHROME ?= $(shell command -v google-chrome 2>/dev/null || command -v chromium 2>/dev/null || command -v chromium-browser 2>/dev/null || command -v brave-browser 2>/dev/null || echo google-chrome)
+PRESENTACION_HTML := report/presentacion/presentacion.html
+PRESENTACION_PDF := report/entrega/presentacion.pdf
+
 # Control a -O0. No se usa para la comparación principal, pero sirve para
 # comprobar que la vulnerabilidad no es un artefacto de la optimización.
 E2_O0_CFLAGS := -O0 -std=c11 -Wall -Wextra -Wno-unused-parameter -fno-if-conversion -fno-if-conversion2
 E2_O0_FLAGS_DEF := -DCOMPILE_FLAGS='"$(E2_O0_CFLAGS)"'
 
-.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria entrega print-cflags
+.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria presentacion entrega print-cflags
 
 all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer $(BIN)/tsc_freq \
 	$(BIN)/cpuid_lfence $(BIN)/core_freq $(E2_TARGETS) $(E2_O0_TARGETS) \
@@ -134,6 +139,12 @@ memoria:
 	cd report/latex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
 	cd report/latex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
 	@echo "PDF: report/latex/memoria.pdf"
+
+presentacion:
+	$(CHROME) --headless=new --no-sandbox --disable-gpu \
+		--no-pdf-header-footer --print-to-pdf=$(PRESENTACION_PDF) \
+		--no-margins "file://$(CURDIR)/$(PRESENTACION_HTML)"
+	@echo "PDF: $(PRESENTACION_PDF)"
 
 entrega:
 	python3 analysis/build_entrega.py
