@@ -131,7 +131,6 @@
     <p class="sub" style="margin-top:34px;max-width:980px">No medimos <em>si</em> se filtra —eso es difícil y engañoso—.
       Medimos <strong style="color:#fff">cuánto cuesta taparlo</strong>, y la respuesta es contraintuitiva.</p>
   </div>
-  <div class="foot">Spectre V1 · Kocher et al., IEEE S&amp;P 2019</div>
 </section>
 
 <!-- 3 · Mecanismo en 4 pasos -->
@@ -149,7 +148,6 @@
     <div class="step"><div class="n">4</div><div class="bar"></div><h4>Medir</h4>
       <p>Flush+Reload: la línea de <span class="mono">array2</span> que responde rápido revela el byte.</p></div>
   </div>
-  <div class="foot">El estado arquitectónico se restaura tras el <em>squash</em>; la huella en la caché, no.</div>
 </section>
 
 <!-- 4 · Mitigaciones -->
@@ -179,7 +177,6 @@
       </div>
     </div>
   </div>
-  <div class="foot">Se omite la guarda común <span class="mono">cmp/jb</span>. Listado completo en el Anexo D de la memoria.</div>
 </section>
 
 <!-- 5 · Pregunta, objetivos, alcance -->
@@ -191,7 +188,6 @@
     <div class="card"><div class="lab warm">Qué argumentamos</div><h3>E2 · mecanismo</h3><p>El funcionamiento, por análisis documental y un modelo conceptual. La PoC queda como anexo ilustrativo.</p></div>
     <div class="card"><div class="lab warm">Qué no afirmamos</div><h3>Eficacia real</h3><p>No demostramos la protección frente a un atacante: se argumenta con el ensamblador, el modelo y la literatura.</p></div>
   </div>
-  <div class="foot">Alcance: Spectre V1 en un proceso, Linux x86-64, mitigaciones de software. Fuera: Meltdown, V2, kernel, cross-process.</div>
 </section>
 
 <!-- 6 · Las dos máquinas -->
@@ -206,7 +202,6 @@
       <h3>L3 unificada: 1 CCX × 16 MiB</h3>
       <p>Más capacidad compartida por núcleo, a cambio de más latencia.<br><br>LFENCE serializante <strong>garantizado por hardware</strong> (CPUID 0x80000021, bit 2 = 1).<br><br><strong>TSC 2295,68 MHz · 3 válidas, 1 excluida</strong></p></div>
   </div>
-  <div class="foot">Ambas: 6 núcleos / 12 hilos · Linux nativo · GCC 11.4 · gobernador powersave · kernel con <span class="mono">spectre_v1 = Mitigation</span>.</div>
 </section>
 
 <!-- 7 · Metodología -->
@@ -218,7 +213,6 @@
     <div class="card"><div class="lab warm">E3 · mitigaciones</div><p>Base, LFENCE y máscara sobre el mismo bucle con comprobación de límites.<br><br>8 valores de trabajo W, 4 predictibilidades, 2 tamaños de array = <strong>64 condiciones por máquina</strong>.<br><br>200 000 iteraciones por medida.</p></div>
     <div class="card"><div class="lab warm">Estadística</div><p>Bloques con orden aleatorio y <strong>bootstrap emparejado por bloques</strong>: IC95.<br><br>Validez de sesión por la meseta de L1d (desviación ≤ 3 %).<br><br>Datos, scripts, tests y etiqueta en el repositorio.</p></div>
   </div>
-  <div class="foot">Reproducible: <span class="mono">make test · make figures · make memoria</span>.</div>
 </section>
 
 <!-- 8 · E1 jerarquía (gráfica) -->
@@ -253,7 +247,6 @@
     <rect x="165" y="302" width="826.3" height="24" fill="#16202c"/><text x="180" y="319" font-size="17" fill="#fff" font-weight="700">125,38 · Zen 2</text>
     <rect x="165" y="330" width="818.6" height="24" fill="#2f6fae"/><text x="180" y="347" font-size="17" fill="#fff" font-weight="700">119,68 · Zen 3</text>
   </svg>
-  <div class="foot">Latencia por carga en ns, escala logarítmica. Sesiones canónicas: 4650G S2, 5675U S4. La diferencia se concentra en la L3.</div>
 </section>
 
 <!-- 9 · L3 el diferenciador -->
@@ -269,7 +262,6 @@
     <div class="card"><h3 style="font-size:22px">Frente a las guías de AMD</h3><p>40,79 vs 39 ciclos (+4,6 %) y 48,66 vs 46 (+5,8 %): ambas ≈5 % por encima, con el mismo rango.</p></div>
     <div class="card"><h3 style="font-size:22px">El escalón coincide con la capacidad</h3><p>Zen 2 sale de la L3 entre 3 y 4 MiB; Zen 3 se mantiene hasta 8 MiB y salta entre 8 y 12 MiB.</p></div>
   </div>
-  <div class="foot">Más capacidad por núcleo (2,67 vs 1,33 MiB) a cambio de latencia: un compromiso de diseño.</div>
 </section>
 
 <!-- 10 · E3 gráfica -->
@@ -307,7 +299,6 @@
       <text x="237" y="290" font-size="15" fill="#6b707a" text-anchor="middle">trabajo por iteración W</text>
     </g>
   </svg>
-  <div class="foot">Sobrecoste frente a la variante base. IC95 por bootstrap emparejado (Tabla 6 de la memoria).</div>
 </section>
 
 <!-- 11 · E3 resultado global -->
@@ -323,7 +314,6 @@
     <div class="card"><h3>Un fallo de memoria serializado</h3><p>Con W=0 y 64 MiB, LFENCE en Zen 2 tarda 128,5 ns por iteración, casi la latencia de memoria de E1 (125,4 ns).</p></div>
     <div class="card"><h3>El coste no es fijo</h3><p>Depende del trabajo por iteración W y de la microarquitectura: la máscara llega a +22 % en Zen 3.</p></div>
   </div>
-  <div class="foot">La parte de coste de la hipótesis se confirma; la de eficacia se argumenta, no se mide de forma sistemática.</div>
 </section>
 
 <!-- 12 · El hallazgo honesto -->
@@ -340,7 +330,6 @@
       <div class="stat"><div class="big" style="color:#e8a06a;font-size:66px">346–425 %</div><div class="cap">Variación entre sesiones en esa condición (78,7 puntos)</div></div>
     </div>
   </div>
-  <div class="foot">Lo detectamos, lo documentamos y excluimos esas 32 condiciones. El diseño corregido (v2) está en el repositorio.</div>
 </section>
 
 <!-- 13 · Discusión diseño -->
@@ -352,7 +341,6 @@
     <div class="card"><div class="lab warm">Semántica de LFENCE</div><h3>Hardware o sistema</h3><p>Zen 3 garantiza la serialización en CPUID; Zen 2 depende de que el SO active un bit. La seguridad de la mitigación depende de la generación.</p></div>
     <div class="card"><div class="lab cool">Mitigación en software</div><h3>Barata pero local</h3><p>La máscara apenas cuesta, pero protege un solo acceso y el compilador la eliminó en C. LFENCE es general y robusta, pero llega a +648 %.</p></div>
   </div>
-  <div class="foot">El compromiso es ceder rendimiento a cambio de cobertura y robustez.</div>
 </section>
 
 <!-- 14 · Límites -->
@@ -366,7 +354,6 @@
     <tr><td class="k">Eficacia no medida</td><td>Solo una PoC ilustrativa: 40/40 sin mitigación y 0/40 con LFENCE o máscara, en una ejecución.</td></tr>
     <tr><td class="k">Ausencia ≠ imposibilidad</td><td>Que el kernel diga «Mitigation» o que un IC cruce cero no prueba que no haya filtración ni coste.</td></tr>
   </table>
-  <div class="foot">La memoria detalla 16 limitaciones (Sec. 10).</div>
 </section>
 
 <!-- 15 · Conclusiones -->
@@ -378,7 +365,6 @@
     <div class="step"><div class="n">2</div><div class="bar"></div><h4>Las mitigaciones no son gratis</h4><p>LFENCE de +10,78 a +648,45 %; la máscara de −3,77 a +22,43 %. El coste depende de W y de la microarquitectura.</p></div>
     <div class="step"><div class="n">3</div><div class="bar"></div><h4>La honestidad del método</h4><p>Detectamos un fallo propio de diseño, lo acotamos, y la conclusión se mantiene en 125 de 128 condiciones.</p></div>
   </div>
-  <div class="foot">Trabajo futuro: campaña E3 v2, una máquina Intel, contadores PMU y repetir la PoC para estimar una tasa con IC.</div>
 </section>
 
 <!-- 16 · Gracias -->
