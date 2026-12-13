@@ -74,14 +74,14 @@ La propuesta inicial se mantuvo en su marco general, pero la experimentación se
 Elemento & Decisión & Motivo \\
 \hline
 Pregunta & Se mantiene con matiz: coste medido; eficacia argumentada & Indicación del profesor de centrar la experimentación en caché y coste \\
-Reproducir el canal lateral & Análisis documental + modelo; PoC solo como anexo ilustrativo (Anexo~\ref{app:poc}) & Indicación del profesor \\
+Reproducir el canal lateral & Análisis documental + modelo; PoC solo como anexo ilustrativo (Anexo~\ref{app:poc}) & Indicación del profesor; una PoC aislada no da una tasa con IC \\
 Evaluar eficacia y coste & Coste medido; eficacia con ensamblador, modelo y literatura & No hay medida comparable de eficacia \\
 E1 & Calibración, \emph{pointer chasing}, temporizador y TSC & Parte experimental principal \\
-E2 & Modelo conceptual y análisis documental & Indicación del profesor: mecanismo desde el análisis documental y la simulación conceptual \\
+E2 & Modelo conceptual y análisis documental & Indicación del profesor; el mecanismo se ilustra mejor con un modelo determinista y la literatura que con medidas de hardware ruidosas \\
 E3 & Sobrecoste con barrido de W, predictibilidad y array & Dependencia de la carga \\
 Hipótesis & \lfence{} más caro que la máscara condición a condición (128/128; IC95 disjuntos en 125); eficacia sin evaluación sistemática en hardware (PoC ilustrativa, Anexo~\ref{app:poc}) & La parte de coste se confirma; la de eficacia queda fuera de la experimentación \\
 Variables & Salen tasa de recuperación e iteraciones de entrenamiento; entran $W$, predictibilidad, tamaño de array y frecuencia del TSC & Experimentación centrada en caché y coste \\
-Evaluación & De ``eficacia frente a sobrecoste por equipo'' a ``sobrecoste por condición y máquina, con la eficacia argumentada'' & Indicación del profesor \\
+Evaluación & De ``eficacia frente a sobrecoste por equipo'' a ``sobrecoste por condición y máquina, con la eficacia argumentada'' & Indicación del profesor; sin una medida de eficacia comparable, se evalúa el coste \\
 Plan alternativo & El plan original (documentar que la filtración no se observa en algún equipo) deja de aplicarse porque la filtración no se ha medido de forma sistemática en nuestras máquinas: solo hay una PoC ilustrativa (una ejecución de 40 bytes en el 5675U, Anexo~\ref{app:poc}); se reformula como documentar los resultados que no confirman lo esperado (IC de la máscara que cruza cero, reutilización de índices) & Ausencia de diferencia no implica ausencia de efecto \\
 Entorno & Dos AMD con Linux instalado directamente & Aprovechar dos generaciones, según la observación del profesor \\
 \hline
