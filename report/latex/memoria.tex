@@ -159,7 +159,7 @@ Con la máscara escrita en C dentro del \texttt{if}, el compilador deducía que 
 \section{Modelo conceptual}
 \label{sec:modelo}
 
-El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. Se entrena con un índice válido ($x=0$) y se ataca con $x=16$, fuera de rango. La Tabla~\ref{tab:modelo} recoge la traza de \texttt{simulate\_spectre.py --timeline} para el byte 83. En las dos primeras iteraciones el predictor aún no predice ``tomado'', en las tres siguientes sí, y en el ataque la condición real es falsa aunque la predicción sea ``tomada''.
+El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. Se entrena con un índice válido ($x=0$) y se ataca con $x=16$, fuera de rango. La Tabla~\ref{tab:modelo} recoge la traza del modelo para el byte 83. En las dos primeras iteraciones el predictor aún no predice ``tomado'', en las tres siguientes sí, y en el ataque la condición real es falsa aunque la predicción sea ``tomada''.
 
 \begin{table}[!htb]
 \centering
@@ -478,7 +478,7 @@ La eficacia no se ha medido de forma sistemática en nuestras máquinas, ya que 
 \section{Trabajo futuro}
 \label{sec:futuro}
 
-Añadir una tercera microarquitectura (preferiblemente Intel), más sesiones y arranques, \emph{huge pages} para separar TLB y caché, contadores PMU, otras versiones de compilador y opciones de optimización. En E1 falta repetir la campaña con \emph{huge pages} y registrar la frecuencia con \texttt{core\_freq}. En E3, ejecutar el diseño v2 (índices nuevos por bloque, líneas distintas por medida y expulsión antes de cada medida, columna \texttt{design\_version}), que ya está implementado, añadir arrays intermedios (1, 8 y 32 MiB) y medir aisladamente \texttt{cmp}/\texttt{sbb}/\texttt{and} en cada máquina para estudiar la diferencia de coste de la máscara entre Zen 2 y Zen 3. Queda pendiente también un bootstrap jerárquico que remuestree primero sesiones y luego bloques. En la PoC, repetirla (p. ej., 30 ejecuciones) en ambas máquinas para estimar una tasa de recuperación con IC.
+Añadir una tercera microarquitectura (preferiblemente Intel), más sesiones y arranques, \emph{huge pages} para separar TLB y caché, contadores PMU, otras versiones de compilador y opciones de optimización. En E1 falta repetir la campaña con \emph{huge pages} y registrar la frecuencia de núcleo durante la campaña. En E3, ejecutar el diseño v2 (índices nuevos por bloque, líneas distintas por medida y expulsión antes de cada medida), que ya está implementado, añadir arrays intermedios (1, 8 y 32 MiB) y medir aisladamente \texttt{cmp}/\texttt{sbb}/\texttt{and} en cada máquina para estudiar la diferencia de coste de la máscara entre Zen 2 y Zen 3. Queda pendiente también un bootstrap jerárquico que remuestree primero sesiones y luego bloques. En la PoC, repetirla (p. ej., 30 ejecuciones) en ambas máquinas para estimar una tasa de recuperación con IC.
 
 \bibliographystyle{splncs04}
 \bibliography{referencias}
