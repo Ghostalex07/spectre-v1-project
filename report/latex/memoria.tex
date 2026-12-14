@@ -9,6 +9,7 @@
 \renewcommand{\tablename}{Tabla}
 \usepackage{array}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{amsmath}
 \usepackage{url}
 \newcommand{\lfence}{\texttt{LFENCE}}
@@ -517,7 +518,7 @@ El diseño se ha corregido en el repositorio (v2: índices nuevos en cada bloque
 \label{app:asm}
 La variante base se compila con \texttt{-fno-if-conversion} y \texttt{-fno-if-conversion2} para que conserve el salto condicional en lugar de convertirlo en \texttt{cmov}. El Makefile compila \texttt{bin/e3\_sweep} con \texttt{-O2}, y las tres variantes conviven en ese mismo binario con las mismas opciones, esas dos incluidas; al aplicarse a todo el binario no hay mezcla entre variantes, y su único efecto es que la base conserve el salto condicional, sin alterar la máscara. La rutina \texttt{load\_mask} conserva la guarda \texttt{cmp} + \texttt{jb} y dentro ejecuta \texttt{cmp} + \texttt{sbb} + \texttt{and}, sin \lfence{}. \texttt{tests/test\_e3\_asm.py} comprueba automáticamente con \texttt{objdump} que \lfence{} y la secuencia \texttt{cmp}/\texttt{sbb}/\texttt{and} siguen en el binario. El cuerpo de las tres variantes está en la Fig.~\ref{fig:asm} y el listado completo, en la Fig.~\ref{fig:asmfull}.
 
-\begin{figure}[!h]
+\begin{figure}[H]
 \centering
 \footnotesize
 \begin{verbatim}
