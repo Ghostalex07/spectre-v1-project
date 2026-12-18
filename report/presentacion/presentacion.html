@@ -110,6 +110,9 @@
   .ccx{display:flex;gap:12px;margin:6px 0 18px}
   .ccx .blk{flex:1;text-align:center;font-size:17px;line-height:1.35;padding:12px 8px;border-radius:10px;background:#ece6d9;color:var(--ink)}
   .ccx .blk.wide{background:rgba(47,111,174,.14)}
+  .ideas{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;border-top:2px solid var(--ink);padding-top:14px}
+  .idea{font-size:16px;line-height:1.35;color:#4b535f}
+  .idea b{display:block;font-size:17px;color:var(--ink);margin-bottom:3px}
   .lims{margin-top:auto;display:grid;grid-template-columns:110px repeat(4,1fr);gap:16px;align-items:start;border-top:2px solid var(--ink);padding-top:18px}
   .limtitle{font-size:17px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--warm);padding-top:2px}
   .lim{font-size:16px;line-height:1.35;color:#4b535f}
@@ -190,6 +193,7 @@
     <tr><td class="k">Ataque con LFENCE</td><td>16</td><td>Sí</td><td>No</td><td>No</td><td>–</td></tr>
     <tr><td class="k">Ataque con máscara</td><td>16</td><td>Sí</td><td>No</td><td>Sí</td><td class="cool" style="font-weight:800">1 (inofensiva)</td></tr>
   </table>
+  <p style="margin-top:22px;color:#4b535f">Con 40 bytes secretos, el modelo recupera <strong style="color:var(--ink)">40/40 sin defensa</strong> y <strong style="color:var(--ink)">0/40 con cada una</strong>. La máscara no detiene la especulación: solo la vuelve inofensiva.</p>
 </section>
 
 <!-- 6 · Dos defensas -->
@@ -300,7 +304,7 @@
     <span><span class="dot" style="background:var(--cool)"></span>Máscara: de −4 % a +22 %</span>
   </div>
   <div style="font-size:17px;color:var(--muted);margin-top:6px">Sobrecoste frente a la versión sin defensa · ejemplo: array de 4 KiB, todos los índices en rango</div>
-  <svg viewBox="0 0 1060 300" style="width:100%;margin-top:10px" font-family="inherit">
+  <svg viewBox="0 0 1060 300" style="width:100%;margin-top:6px" font-family="inherit">
     <g transform="translate(0,0)">
       <text x="55" y="22" font-size="20" font-weight="700" fill="#16202c">Zen 2 · 4650G</text>
       <g stroke="#d8d0c0"><line x1="55" y1="40" x2="420" y2="40"/><line x1="55" y1="105.6" x2="420" y2="105.6"/><line x1="55" y1="171.3" x2="420" y2="171.3"/><line x1="55" y1="236.9" x2="420" y2="236.9"/></g>
@@ -324,6 +328,11 @@
       <text x="237" y="290" font-size="15" fill="#6b707a" text-anchor="middle">trabajo por iteración W</text>
     </g>
   </svg>
+  <div class="ideas">
+    <div class="idea"><b>El coste depende de la carga</b>Con W = 64, LFENCE baja a +34 % en Zen 2 y a +46 % en Zen 3.</div>
+    <div class="idea"><b>Y de los fallos de predicción</b>Con la mitad de índices fuera de rango, LFENCE baja a +29 % y +24 %.</div>
+    <div class="idea"><b>La máscara no cuesta siempre lo mismo</b>Con 4 KiB suele costar algo más en Zen 3: hasta +22 % frente a +10 %.</div>
+  </div>
 </section>
 
 <!-- 12 · Por qué LFENCE es tan caro -->
@@ -366,16 +375,7 @@
   </div>
 </section>
 
-<!-- 14 · Gracias -->
-<section class="slide dark">
-  <div class="kicker">Gracias</div>
-  <div class="fill" style="display:flex;flex-direction:column;justify-content:center">
-    <h1 style="font-size:72px">¿Preguntas?</h1>
-  </div>
-  <div class="foot">
-    Alejandro Blanco · Alejandro Gonzalo · Daniel del Molino
-  </div>
-</section>
+
 
 </body>
 </html>
