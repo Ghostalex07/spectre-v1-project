@@ -62,7 +62,7 @@ El cuerpo describe la adaptación de la propuesta (Sec.~\ref{sec:adaptacion}), e
 
 La propuesta inicial se mantuvo en su marco general, pero la experimentación se reorientó para responder a la observación del profesor de centrarse en la caché y en el impacto de las mitigaciones sobre el rendimiento, dejando el mecanismo de explotación en el análisis documental y la simulación conceptual. La Tabla~\ref{tab:adaptacion} detalla los cambios entre la propuesta inicial y el trabajo realizado.
 
-\begin{table}[!t]
+\begin{table}[H]
 \centering
 \caption{Adaptación de la propuesta inicial.}
 \label{tab:adaptacion}
@@ -97,7 +97,7 @@ if (x < array1_size) {
 \end{verbatim}
 El atacante entrena el predictor con valores válidos de $x$, de forma que el salto se predice ``tomado''. Después ejecuta con un $x$ fuera de rango. El procesador predice que la condición se cumple y ejecuta el cuerpo de forma especulativa, aunque la condición es falsa. El acceso a \texttt{array1[x]} se realiza transitoriamente y carga en caché una línea de \texttt{array2} que depende del byte secreto. El índice se multiplica por 512 para que cada valor posible del byte caiga en una línea de caché distinta. El estado arquitectónico se descarta, pero la línea permanece. Flush+Reload expulsa las líneas con \texttt{clflush}, ejecuta la víctima y mide el tiempo de recargar cada línea. La que tarda poco es la que se cargó \cite{yarom2014}. Se miden las 256 líneas candidatas y se elige la más rápida \cite{kocher2019}. La Fig.~\ref{fig:mecanismo} resume la secuencia.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \small
 \setlength{\fboxsep}{3pt}
@@ -135,7 +135,7 @@ Al revisar el programa compilado vimos que, con la máscara escrita en C dentro 
 
 El modelo representa un predictor de 2 bits, un \texttt{array1} de 16 posiciones, el secreto, la ejecución transitoria y el estado de la caché con Flush+Reload. Se entrena con un índice válido ($x=0$) y se ataca con $x=16$, fuera de rango. La Tabla~\ref{tab:modelo} recoge la traza del modelo para el byte 83. En las dos primeras iteraciones el predictor aún no predice ``tomado'', en las tres siguientes sí, y en el ataque la condición real es falsa aunque la predicción sea ``tomada''.
 
-\begin{table}[!htb]
+\begin{table}[H]
 \centering
 \caption{Traza del modelo para el byte 83 con el entrenamiento por defecto. ``Línea'' es la línea de caché cargada; en el ataque base coincide con el secreto.}
 \label{tab:modelo}
@@ -166,7 +166,7 @@ La Tabla~\ref{tab:maquinas} resume las dos plataformas, ambas con Linux instalad
 El tercer integrante usaba Windows y nuestro código está hecho para Linux, por lo que medimos en las dos máquinas con Linux.
 La validez se decide por la meseta de L1d del E1 jerárquico. Su latencia es fija en ciclos del núcleo, así que en ciclos TSC solo cambia si cambia la frecuencia del procesador durante la medida, y por eso sirve para detectarlo. Una sesión es válida si su meseta L1d no difiere más del 3\,\% de la mediana de su máquina. La sesión canónica es la última sesión válida y sirve de referencia en las tablas: S4 en el 5675U y S2 en el 4650G. Las demás sesiones válidas se usan como comprobación. El protocolo preveía reiniciar entre sesiones, pero no quedó registrado, así que no podemos comprobar que se hiciera.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{Máquinas utilizadas.}
 \label{tab:maquinas}
@@ -212,7 +212,7 @@ Se usan medianas e intervalos de confianza del 95\,\% (IC95), calculados remuest
 \subsection{Calibración}
 La resolución del TSC es el paso mínimo observable, 10,0 ns, que corresponden a 23 ciclos TSC en el 5675U (2295,68 MHz) y 37 en el 4650G (3693,04 MHz). La Tabla~\ref{tab:calibracion} resume el umbral y las medianas, que separan los dos grupos en cada máquina. La mediana de acierto es 46 ciclos TSC en el 5675U y 74 en el 4650G, unos 20 ns en ambos casos. Ese tiempo es sobre todo el coste del propio cronómetro, no la latencia de la caché (la L1d tarda $\approx$0,9 ns en E1 jerárquico). E1 temporizador lo confirma: medir sin ningún acceso en medio da también una mediana de 46 y 74 ciclos TSC en todas las sesiones válidas, lo mismo que un acierto. El acierto queda escondido bajo el coste del cronómetro. La mediana de fallo es de 276 y 481 ciclos, respectivamente (aproximadamente 120--130 ns). La diferencia en ciclos entre máquinas (46 frente a 74) solo refleja que el TSC va a distinta frecuencia; en ns es el mismo tiempo.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{Calibración de E1 (ciclos TSC).}
 \label{tab:calibracion}
@@ -227,9 +227,9 @@ Máquina & Umbral & Mediana acierto & Mediana fallo \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.82\linewidth]{e1_calibracion_comparada.png}
+\includegraphics[width=0.58\linewidth]{e1_calibracion_comparada.png}
 \caption{E1 calibración comparada. Los dos modos quedan separados y los valores aparecen en pasos discretos por la resolución del TSC. El eje Y es logarítmico y el X se recorta al percentil 99,5 de los fallos para que la zona densa sea legible. Entre corchetes, percentiles 5 y 95.}
 \label{fig:calibracion}
 \end{figure}
@@ -239,7 +239,7 @@ La Tabla~\ref{tab:mesetas} resume lo que tarda cada nivel en las dos máquinas, 
 
 Para pasar a ciclos del núcleo suponemos que la L1d tarda 4 ciclos, como indican las guías de AMD \cite{amd17h,amd19h}. Es un supuesto, pero razonable: con él, la frecuencia sale en 4,2--4,3 GHz, la velocidad turbo de estos procesadores \cite{amd4650g,amd5675u}, y la L2 en unos 12 ciclos, como dice la documentación. Si la L1d tardara 5 ciclos, el procesador iría a más de 5,3 GHz, algo imposible para estos modelos.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{Latencia de cada nivel (sesión canónica), en ns y en ciclos del núcleo suponiendo L1d = 4 ciclos. Los intervalos de confianza del 95\,\% quedan dentro de un $\pm$3\,\% de cada valor.}
 \label{tab:mesetas}
@@ -263,7 +263,7 @@ La diferencia importante está en la L3. Con el mismo tamaño de lista (1--3 MiB
 
 La Fig.~\ref{fig:hierarquia} muestra dónde se acaba la L3 en cada máquina. En Zen 2, el tiempo sube a partir de 4 MiB: cada núcleo solo ve rápida la L3 de su grupo (CCX), que es de 4 MiB, aunque la máquina tenga 8 en total. En Zen 3 se mantiene bajo hasta 8 MiB. A partir de ahí también influye el TLB, así que la curva no basta para confirmar los 16 MiB de L3, pero sí muestra que Zen 3 tiene una L3 útil mucho mayor.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.82\linewidth]{e1_hierarchy_ns_comparada.png}
 \caption{E1 jerárquico en nanosegundos: mediana y banda p5--p95 de Zen 2 y Zen 3. Las líneas verticales marcan 4 MiB (L3 por CCX en Zen 2) y 16 MiB (L3 de Zen 3).}
@@ -279,7 +279,7 @@ La resolución de E1 calibración basta para separar acierto y fallo, pero no pa
 
 La Tabla~\ref{tab:e3} muestra el sobrecoste para tres niveles de trabajo ($W=0$, 8 y 64) con todos los índices en rango, y la Fig.~\ref{fig:e3}, el barrido completo. Los resultados se resumen en tres ideas.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{Sobrecoste de E3 en porcentaje respecto a la variante base, para $W=0,8,64$ y todos los índices en rango. IC95 entre corchetes, calculado juntando los bloques de las sesiones válidas; refleja en parte la variación entre sesiones (ver Sec.~\ref{sec:estadistica}).}
 \label{tab:e3}
@@ -315,7 +315,7 @@ $W$ & Array & Máquina & \lfence{} & Máscara \\
 
 Los resultados del 5675U con 64 MiB van marcados con $\dagger$ porque, por un fallo de diseño, miden sobre todo la L3 (Sec.~\ref{sec:e3reuse}). Entre sesiones, el sobrecoste varía como mucho 4 puntos en \lfence{} del 4650G y 6 en la máscara; en \lfence{} del 5675U llega a 79 puntos, en la condición de 64 MiB y $W=0$.
 
-\begin{figure}[!tb]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.8\linewidth]{compare_e3_conditions.png}
 \caption{Sobrecoste de E3 frente a $W$ por máquina, variante y tamaño de array. En los paneles del 5675U con 64 MiB, los datos que realmente se usan caben en su L3. Las barras de error son IC95.}
@@ -406,7 +406,7 @@ La caché se organiza en niveles con latencias y capacidades crecientes. L1d es 
 El estado arquitectónico es lo que ve el programa: registros y memoria. El estado microarquitectónico incluye cachés, predictores y otros recursos internos. Spectre V1 explota que la recuperación arquitectónica no borra necesariamente el rastro microarquitectónico.
 
 \subsection{TSC y resolución temporal}
-\texttt{rdtscp} lee el contador de tiempo del procesador (\emph{Time Stamp Counter}, TSC) y espera a que terminen las instrucciones anteriores. El TSC avanza a un ritmo fijo que no tiene por qué coincidir con la frecuencia del núcleo en cada momento, por lo que los ciclos TSC de dos máquinas no son comparables sin pasarlos a nanosegundos. Su frecuencia se estimó contando sus ciclos durante intervalos de 1 s: 2295,68 MHz en el 5675U y 3693,04 MHz en el 4650G, que coinciden con la frecuencia base de cada modelo (2,3 y 3,7 GHz) \cite{amd5675u,amd4650g}. La conversión a nanosegundos es $t_{\mathrm{ns}} = \mathrm{ciclos}_{\mathrm{TSC}} / (\mathrm{MHz}/1000)$.
+\texttt{rdtscp} lee el contador de tiempo del procesador (\emph{Time Stamp Counter}, TSC) y espera a que terminen las instrucciones anteriores. El TSC avanza a un ritmo fijo que no tiene por qué coincidir con la frecuencia del núcleo en cada momento, por lo que los ciclos TSC de dos máquinas no son comparables sin pasarlos a nanosegundos. Su frecuencia se estimó contando sus ciclos durante intervalos de 1 s: 2295,68 MHz en el 5675U y 3693,04 MHz en el 4650G, que coinciden con la frecuencia base de cada modelo (2,3 y 3,7 GHz) \cite{amd5675u,amd4650g}.
 
 \section{Comprobación de las variantes}
 \label{app:asm}
