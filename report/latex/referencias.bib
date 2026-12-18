@@ -27,7 +27,7 @@
 }
 
 @inproceedings{kocher2019,
-  author    = {Kocher, Paul and Genkin, Daniel and Gruss, Daniel and Haas, Werner and
+  author    = {Kocher, Paul and Horn, Jann and Fogh, Anders and Genkin, Daniel and Gruss, Daniel and Haas, Werner and
                Hamburg, Mike and Lipp, Moritz and Mangard, Stefan and Prescher, Thomas and
                Schwarz, Michael and Yarom, Yuval},
   title     = {Spectre Attacks: Exploiting Speculative Execution},
@@ -65,8 +65,8 @@
 @misc{amd2018,
   author       = {{Advanced Micro Devices}},
   title        = {Software Techniques for Managing Speculation on {AMD} Processors},
-  year         = {2018},
-  note         = {Revision 1.24.18, PID 90343-A},
+  year         = {2022},
+  note         = {Revision 3.8.22},
   url          = {https://www.amd.com/content/dam/amd/en/documents/resources/software-techniques-for-managing-speculation.pdf}
 }
 
@@ -83,8 +83,7 @@
   institution = {Advanced Micro Devices},
   number      = {56305},
   year        = {2019},
-  url         = {https://kib.kiev.ua/x86docs/AMD/Optimization/56305_3.00_Software%20Optimization%20Guide%20for%20AMD%20Family%2017h%20Models%2030h%20and%20Greater%20Processors.pdf},
-  note        = {Revision 3.00.}
+  note        = {Revision 3.00. Copia archivada consultada en x86docs: \url{https://kib.kiev.ua/x86docs/AMD/Optimization/56305_3.00_Software%20Optimization%20Guide%20for%20AMD%20Family%2017h%20Models%2030h%20and%20Greater%20Processors.pdf}}
 }
 
 @techreport{amd19h,
@@ -93,7 +92,7 @@
   institution = {Advanced Micro Devices},
   number      = {56665},
   year        = {2020},
-  note        = {Revision 3.00. Copia consultada: \url{https://kib.kiev.ua/x86docs/AMD/Optimization/56665_3.00_Software%20Optimization%20Guide%20for%20AMD%20EPYC%E2%84%A2%207003%20Processors.pdf}}
+  note        = {Revision 3.00. Copia archivada consultada en x86docs: \url{https://kib.kiev.ua/x86docs/AMD/Optimization/56665_3.00_Software%20Optimization%20Guide%20for%20AMD%20EPYC%E2%84%A2%207003%20Processors.pdf}}
 }
 
 @misc{kocher2018,
@@ -134,4 +133,19 @@
   howpublished = {Linux Kernel Mailing List},
   note         = {Bit CPUID Fn8000\_0021\_EAX[2] ``LFENCE always serializing''; amd\_init() omits enabling DE\_CFG[1] when present},
   url          = {https://lkml.iu.edu/hypermail/linux/kernel/2301.2/01235.html}
+}
+
+@misc{amd5675u,
+  author       = {{Advanced Micro Devices}},
+  title        = {{AMD Ryzen 5 PRO 5675U}: especificaciones},
+  year         = {2026},
+  note         = {Consultado en diciembre de 2026},
+  url          = {https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen-pro/ryzen-pro-5000-series/amd-ryzen-5-pro-5675u.html}
+}
+@misc{amd4650g,
+  author       = {{Advanced Micro Devices}},
+  title        = {{AMD Ryzen 5 PRO 4650G}: especificaciones},
+  year         = {2026},
+  note         = {Consultado en diciembre de 2026},
+  url          = {https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen-pro/ryzen-pro-4000-series/amd-ryzen-5-pro-4650g.html}
 }

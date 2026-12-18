@@ -186,7 +186,7 @@ def plot_conditions(table: list[dict], out_dir: Path) -> None:
         ax.set_xlim(-0.5, 90)
         ax.tick_params(axis="x", labelbottom=True)
     fig.suptitle(
-        "E3 entre máquinas — W, mitigación y tamaño de array (inrange)",
+        "E3 entre máquinas — W, mitigación y tamaño de array (todos los índices en rango)",
         fontsize=8.5,
     )
     fig.tight_layout(w_pad=2.5)
