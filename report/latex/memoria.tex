@@ -317,13 +317,13 @@ $W$ & Array & Máquina & \lfence{} & Máscara \\
 {\footnotesize $^{\dagger}$En el 5675U y 64 MiB, los datos que realmente se usan ($\approx$11 MiB) caben en su L3.}
 \end{table}
 
-\textbf{\lfence{} es mucho más caro.} En el conjunto de las 64 condiciones, cuesta entre +11 y $\approx$+650\,\% en el 4650G y entre +8 y +486\,\% en el 5675U, frente a entre $-$4 y +22\,\% de la máscara. El caso más extremo es el array de 64 MiB sin trabajo extra, que se explica en la Sec.~\ref{sec:diseno}.
+\textbf{\lfence{} es mucho más caro.} En el conjunto de las 64 condiciones, cuesta entre +11 y $\approx$+650\,\% en el 4650G y entre +8 y +486\,\% en el 5675U, frente a entre $-$4 y +22\,\% de la máscara. Los valores más altos se dan con el array de 64 MiB y muy poco trabajo por iteración ($W=0$ o 1); la Sec.~\ref{sec:diseno} explica por qué.
 
 \textbf{El coste depende de la carga.} Cuanto más trabajo hace cada iteración ($W$), menos pesa la barrera en proporción: con $W=64$ y 4 KiB, \lfence{} baja a +34\,\% en el 4650G y a +46\,\% en el 5675U. También influye cuántos índices fallan la comprobación: con la mitad fuera de rango ($W=0$, 4 KiB), \lfence{} baja a +29\,\% y +24\,\%, porque la versión sin defensa ya pierde mucho tiempo en fallos de predicción.
 
-\textbf{La máscara cuesta poco, pero no siempre lo mismo.} Con 4 KiB suele costar algo más en el 5675U que en el 4650G (hasta +22 frente a +10\,\%), y no hemos encontrado el motivo. En algunas condiciones su intervalo de confianza incluye el cero, así que no se puede afirmar si cuesta algo.
+\textbf{La máscara cuesta poco, pero no siempre lo mismo.} Con 4 KiB suele costar algo más en el 5675U que en el 4650G (con todos los índices en rango, hasta +22 frente a +10\,\%), y no hemos encontrado el motivo. En algunas condiciones su intervalo de confianza incluye el cero, así que no se puede afirmar si cuesta algo.
 
-Los resultados del 5675U con 64 MiB van marcados con $\dagger$ porque, por un fallo de diseño, miden sobre todo la L3 (Sec.~\ref{sec:e3reuse}). Entre sesiones, el sobrecoste varía como mucho 4 puntos en \lfence{} del 4650G y 6 en la máscara; en \lfence{} del 5675U llega a 79 puntos, en la condición de 64 MiB y $W=0$.
+Los resultados del 5675U con 64 MiB van marcados con $\dagger$ porque, por un fallo de diseño, miden sobre todo la L3 (Sec.~\ref{sec:e3reuse}). En las condiciones de la Tabla~\ref{tab:e3}, el sobrecoste varía entre sesiones como mucho 4 puntos en \lfence{} del 4650G, 3 en su máscara y 6 en la máscara del 5675U; en \lfence{} del 5675U llega a 79 puntos, en la condición de 64 MiB y $W=0$.
 
 \begin{figure}[H]
 \centering
@@ -334,7 +334,7 @@ Los resultados del 5675U con 64 MiB van marcados con $\dagger$ porque, por un fa
 
 \subsection{Efecto de la reutilización de índices}
 \label{sec:e3reuse}
-En la versión de E3 que usamos, los índices de cada combinación se generaban una sola vez y se reutilizaban en todas sus medidas. Con el array de 64 MiB, esos índices solo tocan unos 11 MiB distintos. En el 5675U, esos 11 MiB caben en su L3 de 16 MiB: la primera medida de cada condición los trae de memoria y las siguientes los encuentran ya en la L3. Por eso la primera medida es mucho más lenta que el resto (hasta un 162\,\% más), y la condición de 64 MiB acaba midiendo sobre todo la L3 y no la memoria. En el 4650G no ocurre, porque 11 MiB no caben en los 4 MiB de L3 de cada grupo, y la primera medida apenas difiere del resto (menos de un 1\,\%).
+En la versión de E3 que usamos, los índices de cada combinación se generaban una sola vez y se reutilizaban en todas sus medidas. Con el array de 64 MiB, esos índices solo tocan unos 11 MiB distintos. En el 5675U, esos 11 MiB caben en su L3 de 16 MiB: la primera medida de cada condición los trae de memoria y las siguientes los encuentran ya en la L3. Por eso la primera medida puede ser mucho más lenta que el resto (con \lfence{}, $W=0$ y todos los índices en rango, hasta un 162\,\% más), y la condición de 64 MiB acaba midiendo sobre todo la L3 y no la memoria. En el 4650G no ocurre, porque 11 MiB no caben en los 4 MiB de L3 de cada grupo, y en esa misma condición la primera medida apenas difiere del resto (menos de un 1\,\%).
 
 Por eso no comparamos las dos máquinas con 64 MiB. Siguen siendo válidos los resultados con 4 KiB, todos los del 4650G y la conclusión de que \lfence{} cuesta más que la máscara en todas las condiciones. Hemos preparado una versión corregida, que genera índices nuevos en cada bloque, pero no hemos llegado a ejecutarla.
 
