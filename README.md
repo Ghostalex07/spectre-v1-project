@@ -3,7 +3,7 @@
 Repositorio de trabajo para el proyecto **Spectre V1: ejecución especulativa,
 predicción de saltos y canales laterales en caché**.
 
-**Entregable final:** [`report/entrega/memoria.pdf`](report/entrega/memoria.pdf) (fuente LaTeX en `report/latex/`, paquete en `report/entrega/memoria-latex.zip`). La versión entregada corresponde a la etiqueta `entrega-memoria-v8`.
+**Entregable final:** [`report/entrega/memoria.pdf`](report/entrega/memoria.pdf) (fuente LaTeX en `report/latex/`, paquete en `report/entrega/memoria-latex.zip`). La versión entregada corresponde a la etiqueta `entrega-memoria-v9`.
 
 Presentación de la defensa: [`report/entrega/presentacion.pdf`](report/entrega/presentacion.pdf).
 

@@ -171,12 +171,20 @@ def plot_conditions(table: list[dict], out_dir: Path) -> None:
                     label=machine_label(machine),
                     color=colors.get(machine),
                 )
-            ax.set_title(f"{variant_label(variant)} · {bytes_label(array)}", fontsize=8)
+            title_variant = "LFENCE" if variant == "lfence" else variant_label(variant)
+            ax.set_title(f"{title_variant} · {bytes_label(array)}", fontsize=8)
             ax.set_xlabel("W (trabajo dependiente)", fontsize=7.5)
             ax.set_ylabel("sobrecoste (%)", fontsize=7.5)
             ax.tick_params(axis="both", labelsize=7)
             ax.grid(alpha=0.25)
             ax.legend(fontsize=6.8)
+    tick_values = [0, 1, 2, 4, 8, 16, 32, 64]
+    for ax in axes.flat:
+        ax.set_xscale("symlog", linthresh=1)
+        ax.set_xticks(tick_values)
+        ax.set_xticklabels([str(value) for value in tick_values])
+        ax.set_xlim(-0.5, 90)
+        ax.tick_params(axis="x", labelbottom=True)
     fig.suptitle(
         "E3 entre máquinas — W, mitigación y tamaño de array (inrange)",
         fontsize=8.5,

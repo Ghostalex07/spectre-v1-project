@@ -8,7 +8,6 @@ import math
 from common import (
     FIGURES_DIR,
     find_e1_path,
-    fmt_num,
     machine_label,
     median,
     percentile,
@@ -22,6 +21,14 @@ from plot_e1 import suggest_threshold
 
 
 MACHINES = ("ryzen5pro5675u", "ryzen5pro4650g")
+
+
+def fmt_short(value: float) -> str:
+    """Número con coma decimal y sin ceros decimales innecesarios."""
+    if math.isnan(value):
+        return "n/a"
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
 
 
 def load_machine(machine_id: str) -> tuple[list[float], list[float], int]:
@@ -42,8 +49,8 @@ def main() -> None:
         hit, miss, threshold = load_machine(machine_id)
         xmax = percentile(miss, 99.5)
         bins = [xmax * i / 80 for i in range(81)]
-        ax.hist(hit, bins=bins, alpha=0.65, label="hit", color="#4c78a8")
-        ax.hist(miss, bins=bins, alpha=0.40, label="miss", color="#f58518")
+        ax.hist(hit, bins=bins, alpha=0.65, label="acierto", color="#4c78a8")
+        ax.hist(miss, bins=bins, alpha=0.40, label="fallo", color="#f58518")
         ax.axvline(threshold, color="black", linestyle="--", linewidth=1)
         ax.set_yscale("log")
         ax.set_xlim(0, xmax)
@@ -55,10 +62,10 @@ def main() -> None:
         ax.text(
             0.98,
             0.72,
-            f"umbral={threshold}\nhit={fmt_num(median(hit), 1)} "
-            f"[{fmt_num(p5(hit), 1)}, {fmt_num(p95(hit), 1)}]\n"
-            f"miss={fmt_num(median(miss), 1)} "
-            f"[{fmt_num(p5(miss), 1)}, {fmt_num(p95(miss), 1)}]",
+            f"umbral={fmt_short(threshold)}\nacierto={fmt_short(median(hit))} "
+            f"[{fmt_short(p5(hit))}; {fmt_short(p95(hit))}]\n"
+            f"fallo={fmt_short(median(miss))} "
+            f"[{fmt_short(p5(miss))}; {fmt_short(p95(miss))}]",
             transform=ax.transAxes,
             ha="right",
             va="top",
@@ -67,7 +74,7 @@ def main() -> None:
         )
     axes[0].set_ylabel("muestras (escala log)", fontsize=8)
     fig.suptitle(
-        "E1 calibración: separación hit/miss en las dos máquinas", fontsize=8.5
+        "E1 calibración: separación acierto/fallo en las dos máquinas", fontsize=8.5
     )
     fig.tight_layout()
     out = FIGURES_DIR / "e1_calibracion_comparada.png"
