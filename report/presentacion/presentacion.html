@@ -4,15 +4,9 @@
 <meta charset="utf-8">
 <title>Spectre V1 · Defensa</title>
 <!--
-  Presentación de defensa · Spectre V1 (versión alineada con la memoria final, 15 pp A4).
-  Fuente editable y autocontenida. Para generar el PDF 16:9:
-    make presentacion
-  o, directamente:
-    chromium --headless --no-pdf-header-footer --print-to-pdf=presentacion.pdf \
-      --no-margins presentacion.html
-  o abrir en Chrome → Imprimir → Guardar como PDF → sin márgenes, horizontal.
+  Presentación de defensa · Spectre V1 (alineada con la memoria final).
+  Para generar el PDF 16:9: make presentacion
   Cada <section class="slide"> es una diapositiva de 1280×720.
-  Los números provienen de data/derived/ del repo; las gráficas están dibujadas con esos valores.
 -->
 <style>
   :root{
@@ -99,12 +93,27 @@
   pre{background:var(--ink);color:#e6edf5;border-radius:12px;padding:26px 30px;font-size:21px;line-height:1.5;
       font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
   pre .c1{color:#e8a06a} pre .c2{color:#6fb0e8} pre .c3{color:#8f9aa8}
-  .mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+  .mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
   .pill{display:inline-block;font-size:16px;font-weight:700;padding:4px 12px;border-radius:999px;margin-right:8px}
   .pw{background:rgba(207,90,42,.14);color:var(--warm)}
   .pc{background:rgba(47,111,174,.14);color:var(--cool)}
   .legend{display:flex;gap:28px;font-size:19px;font-weight:600;margin-top:6px}
   .dot{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:middle}
+
+
+  /* añadidos */
+  .flow{display:flex;align-items:center;gap:10px;margin:6px 0 20px}
+  .flow .box{font-size:18px;font-weight:700;padding:8px 14px;border-radius:8px;background:#ece6d9;color:var(--ink);font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+  .flow .box.wall{background:var(--warm);color:#fff}
+  .flow .box.mask{background:var(--cool);color:#fff}
+  .flow .arr{font-size:22px;color:var(--muted)}
+  .ccx{display:flex;gap:12px;margin:6px 0 18px}
+  .ccx .blk{flex:1;text-align:center;font-size:17px;line-height:1.35;padding:12px 8px;border-radius:10px;background:#ece6d9;color:var(--ink)}
+  .ccx .blk.wide{background:rgba(47,111,174,.14)}
+  .lims{margin-top:auto;display:grid;grid-template-columns:110px repeat(4,1fr);gap:16px;align-items:start;border-top:2px solid var(--ink);padding-top:18px}
+  .limtitle{font-size:17px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--warm);padding-top:2px}
+  .lim{font-size:16px;line-height:1.35;color:#4b535f}
+  .lim b{display:block;font-size:17px;color:var(--ink);margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -122,105 +131,129 @@
   </div>
 </section>
 
-<!-- 2 · Gancho -->
-<section class="slide dark">
-  <div class="kicker">La idea en una frase</div>
-  <div class="fill" style="display:flex;flex-direction:column;justify-content:center">
-    <h1 style="font-size:54px;max-width:1050px">Un procesador que <span style="color:#e8a06a">acierta el salto</span>
-      puede filtrar un secreto que el programa <span style="color:#e8a06a">nunca llegó a leer</span>.</h1>
-    <p class="sub" style="margin-top:34px;max-width:980px">No medimos <em>si</em> se filtra (eso es difícil y engañoso).
-      Medimos <strong style="color:#fff">cuánto cuesta taparlo</strong>, y la respuesta es contraintuitiva.</p>
+<!-- 2 · Pregunta -->
+<section class="slide">
+  <div class="kicker">Pregunta de investigación</div>
+  <h2 style="max-width:1080px">¿Cómo filtra la especulación información a través de la caché y cuánto cuesta defenderse en dos procesadores distintos?</h2>
+  <div class="grid g3" style="margin-top:40px">
+    <div class="card"><div class="lab warm">Qué medimos</div><h3>La caché y el coste</h3><p>Cuánto tarda cada nivel de caché (E1) y cuánto ralentizan las dos defensas (E3), en dos generaciones de AMD.</p></div>
+    <div class="card"><div class="lab warm">Qué explicamos</div><h3>El mecanismo</h3><p>Cómo funciona el ataque, con la documentación y un modelo conceptual (E2).</p></div>
+    <div class="card"><div class="lab warm">Qué no afirmamos</div><h3>Que las defensas protejan</h3><p>No lo demostramos frente a un atacante real: lo argumentamos con la teoría, el modelo y una prueba ilustrativa.</p></div>
   </div>
 </section>
 
-<!-- 3 · Mecanismo en 4 pasos -->
+<!-- 3 · Por qué especula -->
+<section class="slide">
+  <div class="kicker">Fundamentos</div>
+  <h2>Por qué el procesador especula</h2>
+  <div class="sub">Esperar a saber si un <span class="mono">if</span> se cumple dejaría las unidades de ejecución paradas.</div>
+  <div class="steps" style="grid-template-columns:repeat(3,1fr)">
+    <div class="step"><div class="n">1</div><div class="bar"></div><h4>Predice</h4>
+      <p>El predictor de saltos apuesta por un camino según lo que ha pasado antes.</p></div>
+    <div class="step"><div class="n">2</div><div class="bar"></div><h4>Ejecuta por adelantado</h4>
+      <p>Las instrucciones de ese camino se ejecutan antes de saber si la apuesta es correcta.</p></div>
+    <div class="step"><div class="n">3</div><div class="bar"></div><h4>Si falla, deshace…</h4>
+      <p>Descarta los resultados y restaura registros y memoria. <strong>Pero lo que se cargó en la caché se queda.</strong></p></div>
+  </div>
+  <div class="card" style="margin-top:auto;border-left:5px solid var(--warm)">
+    <p style="color:var(--ink)"><strong>Estado arquitectónico</strong> (lo que ve el programa) se restaura. <strong>Estado microarquitectónico</strong> (caché, predictor) no siempre. Spectre vive en esa diferencia.</p>
+  </div>
+</section>
+
+<!-- 4 · Mecanismo en 4 pasos -->
 <section class="slide">
   <div class="kicker">Mecanismo · análisis documental</div>
   <h2>Spectre V1 en cuatro pasos</h2>
-  <div class="sub">Comprobación de límites mal predicha + canal lateral temporal.</div>
+  <div class="sub">Una comprobación de límites mal predicha y un cronómetro.</div>
   <div class="steps">
     <div class="step"><div class="n">1</div><div class="bar"></div><h4>Entrenar</h4>
-      <p>Índices válidos: el predictor aprende que <span class="mono">x &lt; size</span> se cumple.</p></div>
+      <p>Con índices válidos, el predictor aprende que <span class="mono">x &lt; size</span> se cumple.</p></div>
     <div class="step"><div class="n">2</div><div class="bar"></div><h4>Preparar</h4>
-      <p><span class="mono">clflush</span> del límite y del array de sondeo: la comprobación tarda y alarga la ventana.</p></div>
+      <p>Se expulsa de la caché el límite: la comprobación tarda más y la ventana especulativa se alarga.</p></div>
     <div class="step"><div class="n">3</div><div class="bar"></div><h4>Ejecución transitoria</h4>
-      <p>Índice fuera de rango: se lee el secreto y se carga <span class="mono">array2[secreto·512]</span> antes de resolver el salto.</p></div>
+      <p>Con un índice fuera de rango, se lee el secreto y se carga en caché una línea que depende de él.</p></div>
     <div class="step"><div class="n">4</div><div class="bar"></div><h4>Medir</h4>
-      <p>Flush+Reload: la línea de <span class="mono">array2</span> que responde rápido revela el byte.</p></div>
+      <p>Flush+Reload: la línea que responde rápido delata el valor del secreto.</p></div>
   </div>
 </section>
 
-<!-- 4 · Mitigaciones -->
+<!-- 5 · Modelo conceptual -->
 <section class="slide">
-  <div class="kicker">Mitigaciones · ensamblador real (GCC 11.4, −O2)</div>
-  <h2>Dos formas de neutralizar la ejecución transitoria</h2>
-  <div class="grid g2" style="margin-top:26px;align-items:start">
-    <pre><span class="c3">load_lfence:</span>
-.ok: <span class="c1">lfence</span>
-     movzx eax, BYTE PTR [rdi+rsi]
-     ret
+  <div class="kicker">Mecanismo · modelo conceptual</div>
+  <h2>El ataque, paso a paso en un modelo</h2>
+  <div class="sub">Predictor de 2 bits, un array de 16 posiciones y un secreto de valor 83.</div>
+  <table style="margin-top:22px">
+    <tr><th>Fase</th><th>x</th><th>Predicción</th><th>¿Se cumple?</th><th>Ejecuta por adelantado</th><th>Línea cargada</th></tr>
+    <tr><td class="k">Entrenamiento (×2)</td><td>0</td><td>No</td><td>Sí</td><td>No</td><td>–</td></tr>
+    <tr><td class="k">Entrenamiento (×3)</td><td>0</td><td>Sí</td><td>Sí</td><td>No</td><td>1</td></tr>
+    <tr><td class="k">Ataque sin defensa</td><td>16</td><td>Sí</td><td>No</td><td>Sí</td><td class="warm" style="font-weight:800">83 = secreto</td></tr>
+    <tr><td class="k">Ataque con LFENCE</td><td>16</td><td>Sí</td><td>No</td><td>No</td><td>–</td></tr>
+    <tr><td class="k">Ataque con máscara</td><td>16</td><td>Sí</td><td>No</td><td>Sí</td><td class="cool" style="font-weight:800">1 (inofensiva)</td></tr>
+  </table>
+</section>
 
-<span class="c3">load_mask:</span>
-.ok: <span class="c2">cmp</span>   rsi, rdx
-     <span class="c2">sbb</span>   rdx, rdx
-     <span class="c2">and</span>   rsi, rdx
-     movzx eax, BYTE PTR [rdi+rsi]
-     ret</pre>
-    <div>
-      <div style="margin-bottom:24px">
-        <span class="pill pw">LFENCE · barrera</span>
-        <p style="margin-top:14px;color:#4b535f">Ninguna instrucción posterior se despacha hasta que terminan las anteriores. Frena la especulación… y también el paralelismo de memoria.</p>
+<!-- 6 · Dos defensas -->
+<section class="slide">
+  <div class="kicker">Mitigaciones</div>
+  <h2>Dos formas de defenderse</h2>
+  <div class="grid g2" style="margin-top:30px">
+    <div class="card" style="border-top:5px solid var(--warm)">
+      <div class="lab warm">LFENCE · barrera</div>
+      <div class="flow">
+        <span class="box">¿x &lt; size?</span><span class="arr">→</span><span class="box wall">barrera</span><span class="arr">→</span><span class="box">leer</span>
       </div>
-      <div>
-        <span class="pill pc">Máscara · cmp/sbb/and</span>
-        <p style="margin-top:14px;color:#4b535f">No detiene la especulación: si el índice está fuera de rango lo convierte en 0, sin un salto que predecir. Escrita en C, el compilador la eliminaba: hay que verificarla en el binario.</p>
+      <h3>Nadie se adelanta</h3>
+      <p>Nada de lo que va detrás se ejecuta hasta que se resuelve la comprobación. Protege todo lo que viene después… y también frena lo que no hacía falta frenar.</p>
+    </div>
+    <div class="card" style="border-top:5px solid var(--cool)">
+      <div class="lab cool">Máscara de índice</div>
+      <div class="flow">
+        <span class="box">¿x &lt; size?</span><span class="arr">→</span><span class="box mask">x o 0</span><span class="arr">→</span><span class="box">leer</span>
       </div>
+      <h3>Se especula, pero sin peligro</h3>
+      <p>Si el índice está fuera de rango, se convierte en 0 antes de leer. Solo protege ese acceso, y hay que ponerla en cada uno.</p>
     </div>
   </div>
 </section>
 
-<!-- 5 · Pregunta, objetivos, alcance -->
-<section class="slide">
-  <div class="kicker">Pregunta de investigación</div>
-  <h2 style="max-width:1050px">¿Cómo filtra la especulación a través de la caché y cuánto cuestan sus mitigaciones en procesadores distintos?</h2>
-  <div class="grid g3">
-    <div class="card"><div class="lab warm">Qué medimos</div><h3>E1 · caché<br>E3 · coste</h3><p>Caracterización de la jerarquía y sobrecoste de las mitigaciones, de forma empírica.</p></div>
-    <div class="card"><div class="lab warm">Qué argumentamos</div><h3>E2 · mecanismo</h3><p>El funcionamiento, por análisis documental y un modelo conceptual. La PoC queda como anexo ilustrativo.</p></div>
-    <div class="card"><div class="lab warm">Qué no afirmamos</div><h3>Eficacia real</h3><p>No demostramos la protección frente a un atacante: se argumenta con el ensamblador, el modelo y la literatura.</p></div>
-  </div>
-</section>
-
-<!-- 6 · Las dos máquinas -->
+<!-- 7 · Plataformas -->
 <section class="slide">
   <div class="kicker">Plataformas</div>
   <h2>Dos generaciones de AMD, una decisión de diseño distinta</h2>
-  <div class="grid g2" style="margin-top:28px">
-    <div class="card"><div class="lab warm">Zen 2 · Ryzen 5 PRO 4650G</div>
-      <h3>L3 partida: 2 CCX × 4 MiB</h3>
-      <p>Cada núcleo solo ve rápida la L3 de su CCX.<br><br>LFENCE serializante por configuración del SO (DE_CFG[1]); la CPU no anuncia el bit en CPUID.<br><br><strong>TSC 3693,04 MHz · 2 sesiones válidas</strong></p></div>
-    <div class="card"><div class="lab cool">Zen 3 · Ryzen 5 PRO 5675U</div>
-      <h3>L3 unificada: 1 CCX × 16 MiB</h3>
-      <p>Más capacidad compartida por núcleo, a cambio de más latencia.<br><br>LFENCE serializante <strong>garantizado por hardware</strong> (CPUID 0x80000021, bit 2 = 1).<br><br><strong>TSC 2295,68 MHz · 3 válidas, 1 excluida</strong></p></div>
+  <div class="grid g2" style="margin-top:30px">
+    <div class="card"><div class="lab warm">Zen 2 · Ryzen 5 PRO 4650G (sobremesa)</div>
+      <div class="ccx"><div class="blk">3 núcleos<br><b>L3 4 MiB</b></div><div class="blk">3 núcleos<br><b>L3 4 MiB</b></div></div>
+      <h3>L3 partida en dos grupos</h3>
+      <p>Cada núcleo solo ve rápida la L3 de su grupo (CCX): 4 MiB.</p>
+      <p style="margin-top:12px">Que LFENCE frene la especulación lo activa Linux.</p></div>
+    <div class="card"><div class="lab cool">Zen 3 · Ryzen 5 PRO 5675U (portátil)</div>
+      <div class="ccx"><div class="blk wide">6 núcleos<br><b>L3 16 MiB</b></div></div>
+      <h3>L3 unificada</h3>
+      <p>Los seis núcleos comparten 16 MiB: cuatro veces más por grupo.</p>
+      <p style="margin-top:12px">Que LFENCE frene la especulación lo garantiza el propio procesador.</p></div>
   </div>
 </section>
 
-<!-- 7 · Metodología -->
+<!-- 8 · Cómo medimos -->
 <section class="slide">
   <div class="kicker">Metodología</div>
-  <h2>Dos experimentos y un tratamiento estadístico común</h2>
-  <div class="grid g3">
-    <div class="card"><div class="lab warm">E1 · caché</div><p><strong>Calibración</strong> con clflush + rdtscp: histogramas de acierto y fallo, umbral por máquina.<br><br><strong>Pointer chasing</strong> (permutación de Sattolo): mesetas de L1d, L2, L3 y memoria.<br><br>Resolución del TSC: 10,02 ns por tic.</p></div>
-    <div class="card"><div class="lab warm">E3 · mitigaciones</div><p>Base, LFENCE y máscara sobre el mismo bucle con comprobación de límites.<br><br>8 valores de trabajo W, 4 predictibilidades, 2 tamaños de array = <strong>64 condiciones por máquina</strong>.<br><br>200 000 iteraciones por medida.</p></div>
-    <div class="card"><div class="lab warm">Estadística</div><p>Bloques con orden aleatorio y <strong>bootstrap emparejado por bloques</strong>: IC95.<br><br>Validez de sesión por la meseta de L1d (desviación ≤ 3 %).<br><br>Datos, scripts, tests y etiqueta en el repositorio.</p></div>
+  <h2>Cómo medimos</h2>
+  <div class="grid g3" style="margin-top:30px">
+    <div class="card"><div class="lab warm">El cronómetro</div><h3>Contador de tiempo del procesador</h3>
+      <p>Avanza a ritmo fijo, pero a saltos de unos 10 ns. Medir “nada” ya cuesta lo mismo que un acierto de caché, así que medimos muchas operaciones seguidas y dividimos.</p></div>
+    <div class="card"><div class="lab warm">E1 · caché</div><h3>Una lista cada vez más grande</h3>
+      <p>Cada elemento indica dónde está el siguiente, en orden aleatorio: el procesador no puede adelantarse. Cuando la lista deja de caber en un nivel, el tiempo salta.</p></div>
+    <div class="card"><div class="lab warm">E3 · coste</div><h3>El mismo bucle, tres versiones</h3>
+      <p>Sin defensa, con LFENCE y con máscara, en 64 situaciones: trabajo por iteración (W), % de índices fuera de rango y tamaño del array.</p></div>
   </div>
 </section>
 
-<!-- 8 · E1 jerarquía (gráfica) -->
+<!-- 9 · E1 jerarquía -->
 <section class="slide">
   <div class="kicker">Resultados E1 · jerarquía de memoria</div>
   <h2>Casi iguales salvo en la L3</h2>
-  <svg viewBox="0 0 1060 430" style="width:100%;margin-top:14px" font-family="inherit">
-    <!-- gridlines log: 1,10,100 ns -->
+  <div class="sub">Latencia por acceso, en nanosegundos (escala logarítmica).</div>
+  <svg viewBox="0 0 1060 400" style="width:100%;margin-top:10px" font-family="inherit">
     <g stroke="#ccc3b0" stroke-width="1">
       <line x1="201" y1="30" x2="201" y2="360"/>
       <line x1="577" y1="30" x2="577" y2="360"/>
@@ -229,145 +262,111 @@
     <g font-size="17" fill="#6b707a" text-anchor="middle">
       <text x="201" y="388">1 ns</text><text x="577" y="388">10 ns</text><text x="953" y="388">100 ns</text>
     </g>
-    <!-- filas -->
     <g font-size="19" fill="#16202c" font-weight="700" text-anchor="end">
       <text x="150" y="66">L1d</text><text x="150" y="152">L2</text><text x="150" y="238">L3 · 1–3 MiB</text><text x="150" y="324">Memoria</text>
     </g>
-    <!-- barras: Zen2 (ink) arriba, Zen3 (cool) abajo en cada nivel; plot x0=165 -->
-    <!-- L1d -->
-    <rect x="165" y="44" width="28" height="24" fill="#16202c"/><text x="201" y="62" font-size="17" fill="#2a3340">0,95 · Zen 2</text>
-    <rect x="165" y="72" width="24.6" height="24" fill="#2f6fae"/><text x="198" y="90" font-size="17" fill="#2a3340">0,93 · Zen 3</text>
-    <!-- L2 -->
-    <rect x="165" y="130" width="203.4" height="24" fill="#16202c"/><text x="376" y="148" font-size="17" fill="#2a3340">2,78 · Zen 2</text>
-    <rect x="165" y="158" width="211.9" height="24" fill="#2f6fae"/><text x="385" y="176" font-size="17" fill="#2a3340">2,93 · Zen 3</text>
-    <!-- L3 -->
-    <rect x="165" y="216" width="406.4" height="24" fill="#16202c"/><text x="579" y="234" font-size="17" fill="#2a3340" font-weight="700">9,64 · Zen 2</text>
-    <rect x="165" y="244" width="432" height="24" fill="#2f6fae"/><text x="605" y="262" font-size="17" fill="#2a3340" font-weight="700">11,28 · Zen 3</text>
-    <!-- Memoria: etiquetas dentro de la barra -->
-    <rect x="165" y="302" width="826.3" height="24" fill="#16202c"/><text x="180" y="319" font-size="17" fill="#fff" font-weight="700">125,38 · Zen 2</text>
-    <rect x="165" y="330" width="818.6" height="24" fill="#2f6fae"/><text x="180" y="347" font-size="17" fill="#fff" font-weight="700">119,68 · Zen 3</text>
+    <rect x="165" y="44" width="28" height="24" fill="#16202c"/><text x="201" y="62" font-size="17" fill="#2a3340">0,9 · Zen 2</text>
+    <rect x="165" y="72" width="24.6" height="24" fill="#2f6fae"/><text x="198" y="90" font-size="17" fill="#2a3340">0,9 · Zen 3</text>
+    <rect x="165" y="130" width="203.4" height="24" fill="#16202c"/><text x="376" y="148" font-size="17" fill="#2a3340">2,8 · Zen 2</text>
+    <rect x="165" y="158" width="211.9" height="24" fill="#2f6fae"/><text x="385" y="176" font-size="17" fill="#2a3340">2,9 · Zen 3</text>
+    <rect x="165" y="216" width="406.4" height="24" fill="#16202c"/><text x="579" y="234" font-size="17" fill="#2a3340" font-weight="700">9,6 · Zen 2</text>
+    <rect x="165" y="244" width="432" height="24" fill="#2f6fae"/><text x="605" y="262" font-size="17" fill="#2a3340" font-weight="700">11,3 · Zen 3</text>
+    <rect x="165" y="302" width="826.3" height="24" fill="#16202c"/><text x="180" y="319" font-size="17" fill="#fff" font-weight="700">125,4 · Zen 2</text>
+    <rect x="165" y="330" width="818.6" height="24" fill="#2f6fae"/><text x="180" y="347" font-size="17" fill="#fff" font-weight="700">119,7 · Zen 3</text>
   </svg>
 </section>
 
-<!-- 9 · L3 el diferenciador -->
+<!-- 10 · L3 -->
 <section class="slide">
   <div class="kicker">Resultados E1 · L3</div>
   <h2>La L3 es lo que separa a las dos generaciones</h2>
   <div class="stats" style="margin-top:40px">
-    <div class="stat"><div class="big" style="color:var(--ink)">9,64 ns</div><div class="cap">Zen 2 · L3 de 4 MiB por CCX</div></div>
-    <div class="stat"><div class="big cool">11,28 ns</div><div class="cap">Zen 3 · L3 unificada de 16 MiB</div></div>
-    <div class="stat"><div class="big warm">+17 %</div><div class="cap">Zen 3 frente a Zen 2, mismo rango de 1–3 MiB y mismo método</div></div>
+    <div class="stat"><div class="big" style="color:var(--ink)">9,6 ns</div><div class="cap">Zen 2 · L3 de 4 MiB por grupo</div></div>
+    <div class="stat"><div class="big cool">11,3 ns</div><div class="cap">Zen 3 · L3 unificada de 16 MiB</div></div>
+    <div class="stat"><div class="big warm">+17 %</div><div class="cap">Zen 3 frente a Zen 2, con el mismo tamaño de lista (1–3 MiB)</div></div>
   </div>
-  <div class="grid g2" style="margin-top:30px">
-    <div class="card"><h3 style="font-size:22px">Frente a las guías de AMD</h3><p>40,79 vs 39 ciclos (+4,6 %) y 48,66 vs 46 (+5,8 %): ambas ≈5 % por encima, con el mismo rango.</p></div>
-    <div class="card"><h3 style="font-size:22px">El escalón coincide con la capacidad</h3><p>Zen 2 sale de la L3 entre 3 y 4 MiB; Zen 3 se mantiene hasta 8 MiB y salta entre 8 y 12 MiB.</p></div>
+  <div class="grid g2" style="margin-top:34px">
+    <div class="card"><h3 style="font-size:22px">Más capacidad, a cambio de latencia</h3><p>Zen 2 sale de su L3 entre 3 y 4 MiB; Zen 3 aguanta hasta 8 MiB. Una L3 más grande y compartida tarda algo más en responder.</p></div>
+    <div class="card"><h3 style="font-size:22px">Coherente con la documentación de AMD</h3><p>Ambas quedan en torno a un 5 % por encima de las latencias que publica AMD para cada generación.</p></div>
   </div>
 </section>
 
-<!-- 10 · E3 gráfica -->
+<!-- 11 · E3 coste -->
 <section class="slide">
   <div class="kicker">Resultados E3 · coste de las mitigaciones</div>
-  <h2>LFENCE cuesta un orden de magnitud más que la máscara</h2>
-  <div class="legend" style="margin:8px 0 2px">
-    <span><span class="dot" style="background:var(--warm)"></span>LFENCE</span>
-    <span><span class="dot" style="background:var(--cool)"></span>Máscara</span>
-    <span style="color:var(--muted);font-weight:400">· array 4 KiB, acceso en rango</span>
+  <h2>LFENCE cuesta mucho más que la máscara</h2>
+  <div class="legend" style="margin:6px 0 0">
+    <span><span class="dot" style="background:var(--warm)"></span>LFENCE: de +11 % a ≈+650 %</span>
+    <span><span class="dot" style="background:var(--cool)"></span>Máscara: de −4 % a +22 %</span>
   </div>
-  <svg viewBox="0 0 1060 340" style="width:100%" font-family="inherit">
-    <!-- Panel Zen2 -->
+  <div style="font-size:17px;color:var(--muted);margin-top:6px">Sobrecoste frente a la versión sin defensa · ejemplo: array de 4 KiB, todos los índices en rango</div>
+  <svg viewBox="0 0 1060 300" style="width:100%;margin-top:10px" font-family="inherit">
     <g transform="translate(0,0)">
       <text x="55" y="22" font-size="20" font-weight="700" fill="#16202c">Zen 2 · 4650G</text>
       <g stroke="#d8d0c0"><line x1="55" y1="40" x2="420" y2="40"/><line x1="55" y1="105.6" x2="420" y2="105.6"/><line x1="55" y1="171.3" x2="420" y2="171.3"/><line x1="55" y1="236.9" x2="420" y2="236.9"/></g>
       <g font-size="14" fill="#8a8578" text-anchor="end"><text x="50" y="45">300%</text><text x="50" y="110">200%</text><text x="50" y="176">100%</text><text x="50" y="242">0%</text></g>
       <polyline fill="none" stroke="#cf5a2a" stroke-width="3" points="55,120.5 107.1,88.6 159.3,57.2 211.4,54.6 263.6,87.2 315.7,132.7 367.9,180.4 420,214.2"/>
       <polyline fill="none" stroke="#2f6fae" stroke-width="3" points="55,236.8 107.1,235 159.3,235.3 211.4,232.2 263.6,230.3 315.7,233.6 367.9,235.2 420,235.5"/>
-      <text x="250" y="48" font-size="16" fill="#cf5a2a" font-weight="700">LFENCE +277,8 %</text>
-      <text x="300" y="224" font-size="16" fill="#2f6fae" font-weight="700">máscara +10,0 %</text>
+      <text x="250" y="48" font-size="16" fill="#cf5a2a" font-weight="700">LFENCE +278 %</text>
+      <text x="300" y="224" font-size="16" fill="#2f6fae" font-weight="700">máscara +10 %</text>
       <g font-size="14" fill="#8a8578" text-anchor="middle"><text x="55" y="262">0</text><text x="159" y="262">2</text><text x="264" y="262">8</text><text x="368" y="262">32</text><text x="420" y="262">64</text></g>
       <text x="237" y="290" font-size="15" fill="#6b707a" text-anchor="middle">trabajo por iteración W</text>
     </g>
-    <!-- Panel Zen3 -->
     <g transform="translate(585,0)">
       <text x="55" y="22" font-size="20" font-weight="700" fill="#16202c">Zen 3 · 5675U</text>
       <g stroke="#d8d0c0"><line x1="55" y1="40" x2="420" y2="40"/><line x1="55" y1="105.6" x2="420" y2="105.6"/><line x1="55" y1="171.3" x2="420" y2="171.3"/><line x1="55" y1="236.9" x2="420" y2="236.9"/></g>
       <g font-size="14" fill="#8a8578" text-anchor="end"><text x="50" y="45">300%</text><text x="50" y="110">200%</text><text x="50" y="176">100%</text><text x="50" y="242">0%</text></g>
       <polyline fill="none" stroke="#cf5a2a" stroke-width="3" points="55,99.9 107.1,99.7 159.3,72.9 211.4,69.5 263.6,105.9 315.7,150 367.9,179.9 420,206.8"/>
       <polyline fill="none" stroke="#2f6fae" stroke-width="3" points="55,232 107.1,237.4 159.3,236.3 211.4,224 263.6,222.2 315.7,228.9 367.9,234.3 420,235.5"/>
-      <text x="250" y="60" font-size="16" fill="#cf5a2a" font-weight="700">LFENCE +255,0 %</text>
-      <text x="220" y="200" font-size="16" fill="#2f6fae" font-weight="700">máscara +22,4 %</text>
+      <text x="250" y="60" font-size="16" fill="#cf5a2a" font-weight="700">LFENCE +255 %</text>
+      <text x="220" y="200" font-size="16" fill="#2f6fae" font-weight="700">máscara +22 %</text>
       <g font-size="14" fill="#8a8578" text-anchor="middle"><text x="55" y="262">0</text><text x="159" y="262">2</text><text x="264" y="262">8</text><text x="368" y="262">32</text><text x="420" y="262">64</text></g>
       <text x="237" y="290" font-size="15" fill="#6b707a" text-anchor="middle">trabajo por iteración W</text>
     </g>
   </svg>
 </section>
 
-<!-- 11 · E3 resultado global -->
-<section class="slide">
-  <div class="kicker">Resultados E3 · las 128 condiciones</div>
-  <h2>El resultado principal</h2>
-  <div class="stats" style="margin-top:30px">
-    <div class="stat"><div class="big warm">+10,78 → +648,45 %</div><div class="cap">LFENCE, en las 96 condiciones no afectadas por la reutilización de índices</div></div>
-    <div class="stat"><div class="big cool">−3,77 → +22,43 %</div><div class="cap">Máscara, en las 128 condiciones</div></div>
-  </div>
-  <div class="grid g3" style="margin-top:28px">
-    <div class="card"><h3>128 / 128</h3><p>LFENCE es más caro que la máscara condición a condición; IC95 disjuntos en 125.</p></div>
-    <div class="card"><h3>Un fallo de memoria serializado</h3><p>Con W=0 y 64 MiB, LFENCE en Zen 2 tarda 128,5 ns por iteración, casi la latencia de memoria de E1 (125,4 ns).</p></div>
-    <div class="card"><h3>El coste no es fijo</h3><p>Depende del trabajo por iteración W y de la microarquitectura: la máscara llega a +22 % en Zen 3.</p></div>
-  </div>
-</section>
-
-<!-- 12 · El hallazgo honesto -->
+<!-- 12 · Por qué LFENCE es tan caro -->
 <section class="slide dark">
-  <div class="kicker">Cuando un resultado no confirma la hipótesis</div>
-  <h2 style="color:#fff">Encontramos un fallo en nuestro propio diseño de E3</h2>
-  <div class="grid g2" style="margin-top:22px;align-items:center">
-    <div>
-      <p style="color:#c3c9d2">Los mismos índices se reutilizaban en todas las medidas de una condición. Con 64 MiB, las líneas tocadas ocupan unos <strong style="color:#fff">11 MiB</strong>.</p>
-      <p style="color:#c3c9d2;margin-top:18px">En Zen 2 no caben en la L3 de 4 MiB por CCX. En Zen 3 sí caben en sus 16 MiB: la condición de «memoria» acaba midiendo <strong style="color:#fff">sobre todo L3</strong>.</p>
-    </div>
-    <div>
-      <div class="stat" style="margin-bottom:24px"><div class="big" style="color:#e8a06a;font-size:66px">60,3 vs 119,7 ns</div><div class="cap">LFENCE por iteración en Zen 3 frente a su latencia de memoria</div></div>
-      <div class="stat"><div class="big" style="color:#e8a06a;font-size:66px">346–425 %</div><div class="cap">Variación entre sesiones en esa condición (78,7 puntos)</div></div>
-    </div>
+  <div class="kicker">Rendimiento frente a seguridad</div>
+  <h2>Por qué LFENCE es tan caro</h2>
+  <div class="sub">Zen 2, sin trabajo extra (W = 0) y array de 64 MiB: cada iteración va a memoria.</div>
+  <svg viewBox="0 0 1100 250" style="width:100%;margin-top:28px" font-family="inherit">
+    <g font-size="20" fill="#eee7d8" font-weight="700" text-anchor="end">
+      <text x="250" y="52">Sin defensa</text><text x="250" y="132">Un acceso a memoria</text><text x="250" y="212">Con LFENCE</text>
+    </g>
+    <rect x="270" y="28" width="121.6" height="36" rx="4" fill="#6fb0e8"/>
+    <text x="404" y="54" font-size="24" fill="#fff" font-weight="800">19,7 ns</text>
+    <rect x="270" y="108" width="773.9" height="36" rx="4" fill="#5b6675"/>
+    <text x="1032" y="134" font-size="24" fill="#c3c9d2" font-weight="800" text-anchor="end">125,4 ns</text>
+    <rect x="270" y="188" width="793" height="36" rx="4" fill="#e8a06a"/>
+    <text x="1055" y="214" font-size="24" fill="#16202c" font-weight="800" text-anchor="end">128,5 ns</text>
+  </svg>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card"><h3>Sin defensa: varios accesos a la vez</h3><p>El procesador lanza los siguientes accesos sin esperar al anterior. Por eso una iteración tarda mucho menos que un viaje a memoria.</p></div>
+    <div class="card"><h3>Con LFENCE: de uno en uno</h3><p>La barrera impide adelantarse: cada iteración paga un viaje completo. Ese es el rendimiento que se pierde al cerrar la ventana especulativa.</p></div>
   </div>
 </section>
 
-<!-- 13 · Discusión diseño -->
-<section class="slide">
-  <div class="kicker">Discusión · rendimiento frente a seguridad</div>
-  <h2>Las decisiones de diseño detrás de los resultados</h2>
-  <div class="grid g3">
-    <div class="card"><div class="lab warm">Organización de la L3</div><h3>Capacidad vs latencia</h3><p>Zen 3 unifica la L3: el doble por núcleo a cambio de +17 % de latencia. Para un atacante cambia qué datos quedan residentes.</p></div>
-    <div class="card"><div class="lab warm">Semántica de LFENCE</div><h3>Hardware o sistema</h3><p>Zen 3 garantiza la serialización en CPUID; Zen 2 depende de que el SO active un bit. La seguridad de la mitigación depende de la generación.</p></div>
-    <div class="card"><div class="lab cool">Mitigación en software</div><h3>Barata pero local</h3><p>La máscara apenas cuesta, pero protege un solo acceso y el compilador la eliminó en C. LFENCE es general y robusta, pero llega a +648 %.</p></div>
-  </div>
-</section>
-
-<!-- 14 · Límites -->
-<section class="slide">
-  <div class="kicker">Límites de las conclusiones</div>
-  <h2>Lo que no se puede concluir</h2>
-  <table>
-    <tr><th style="width:34%">Límite</th><th>Consecuencia</th></tr>
-    <tr><td class="k">Solo AMD, dos máquinas</td><td>No hay comparación entre fabricantes; sin Intel. Plataforma y kernel no se separan de la microarquitectura.</td></tr>
-    <tr><td class="k">Pocas sesiones</td><td>Los IC de E3 reflejan en parte la variación entre sesiones, pero con 2–3 no se estima bien.</td></tr>
-    <tr><td class="k">Eficacia no medida</td><td>Solo una PoC ilustrativa: 40/40 sin mitigación y 0/40 con LFENCE o máscara, en una ejecución.</td></tr>
-    <tr><td class="k">Ausencia ≠ imposibilidad</td><td>Que el kernel diga «Mitigation» o que un IC cruce cero no prueba que no haya filtración ni coste.</td></tr>
-  </table>
-</section>
-
-<!-- 15 · Conclusiones -->
+<!-- 13 · Límites y conclusiones -->
 <section class="slide">
   <div class="kicker">Conclusiones</div>
   <h2>Qué hemos aprendido</h2>
-  <div class="steps" style="grid-template-columns:repeat(3,1fr)">
-    <div class="step"><div class="n">1</div><div class="bar"></div><h4>La L3 marca la diferencia</h4><p>Separa Zen 2 y Zen 3: 9,64 vs 11,28 ns (+17 %), ambas ≈5 % por encima de las guías de AMD.</p></div>
-    <div class="step"><div class="n">2</div><div class="bar"></div><h4>Las mitigaciones no son gratis</h4><p>LFENCE de +10,78 a +648,45 %; la máscara de −3,77 a +22,43 %. El coste depende de W y de la microarquitectura.</p></div>
-    <div class="step"><div class="n">3</div><div class="bar"></div><h4>La honestidad del método</h4><p>Detectamos un fallo propio de diseño, lo acotamos, y la conclusión se mantiene en 125 de 128 condiciones.</p></div>
+  <div class="steps" style="grid-template-columns:repeat(3,1fr);margin-top:24px">
+    <div class="step"><div class="n">1</div><div class="bar"></div><h4>La L3 marca la diferencia</h4><p>Zen 3 gana capacidad (16 frente a 4 MiB por grupo) a cambio de un 17 % más de latencia.</p></div>
+    <div class="step"><div class="n">2</div><div class="bar"></div><h4>La seguridad tiene precio</h4><p>LFENCE de +11 % a ≈+650 %; la máscara de −4 % a +22 %. Depende de la carga y de la microarquitectura.</p></div>
+    <div class="step"><div class="n">3</div><div class="bar"></div><h4>Barata no es lo mismo que segura</h4><p>La máscara apenas cuesta, pero es local: hay que ponerla en cada acceso. LFENCE es general, pero cara.</p></div>
+  </div>
+  <div class="lims">
+    <div class="limtitle">Límites</div>
+    <div class="lim"><b>Solo AMD, dos máquinas</b>sin Intel; plataforma y kernel no se separan</div>
+    <div class="lim"><b>Eficacia no medida</b>una sola prueba ilustrativa; sin tasa ni estadística</div>
+    <div class="lim"><b>Un fallo de diseño en E3</b>índices reutilizados: en Zen 3, el caso de 64 MiB midió sobre todo L3</div>
+    <div class="lim"><b>No observar ≠ imposible</b>que no veamos filtración no prueba que no pueda haberla</div>
   </div>
 </section>
 
-<!-- 16 · Gracias -->
+<!-- 14 · Gracias -->
 <section class="slide dark">
   <div class="kicker">Gracias</div>
   <div class="fill" style="display:flex;flex-direction:column;justify-content:center">
