@@ -117,6 +117,12 @@
   .limtitle{font-size:17px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--warm);padding-top:2px}
   .lim{font-size:16px;line-height:1.35;color:#4b535f}
   .lim b{display:block;font-size:17px;color:var(--ink);margin-bottom:4px}
+  /* diapositivas con poco contenido: se centra en vertical y el texto crece */
+  .slide.mid > .grid, .slide.mid > .steps{margin-top:auto !important;margin-bottom:auto}
+  .slide.mid .card p, .slide.mid .step p{font-size:22px}
+  .slide.mid .card h3{font-size:28px}
+  .slide.mid .step h4{font-size:26px}
+  .slide.mid .card .lab{font-size:17px}
 </style>
 </head>
 <body>
@@ -135,7 +141,7 @@
 </section>
 
 <!-- 2 · Pregunta -->
-<section class="slide">
+<section class="slide mid">
   <div class="kicker">Pregunta de investigación</div>
   <h2 style="max-width:1080px">¿Cómo filtra la especulación información a través de la caché y cuánto cuesta defenderse en dos procesadores distintos?</h2>
   <div class="grid g3" style="margin-top:40px">
@@ -164,7 +170,7 @@
 </section>
 
 <!-- 4 · Mecanismo en 4 pasos -->
-<section class="slide">
+<section class="slide mid">
   <div class="kicker">Mecanismo · análisis documental</div>
   <h2>Spectre V1 en cuatro pasos</h2>
   <div class="sub">Una comprobación de límites mal predicha y un cronómetro.</div>
@@ -187,8 +193,8 @@
   <div class="sub">Predictor de 2 bits, un array de 16 posiciones y un secreto de valor 83.</div>
   <table style="margin-top:22px">
     <tr><th>Fase</th><th>x</th><th>Predicción</th><th>¿Se cumple?</th><th>Ejecuta por adelantado</th><th>Línea cargada</th></tr>
-    <tr><td class="k">Entrenamiento (×2)</td><td>0</td><td>No</td><td>Sí</td><td>No</td><td>–</td></tr>
-    <tr><td class="k">Entrenamiento (×3)</td><td>0</td><td>Sí</td><td>Sí</td><td>No</td><td>1</td></tr>
+    <tr><td class="k">Entrenamiento (2 veces)</td><td>0</td><td>No</td><td>Sí</td><td>No</td><td>–</td></tr>
+    <tr><td class="k">Entrenamiento (3 veces)</td><td>0</td><td>Sí</td><td>Sí</td><td>No</td><td>1</td></tr>
     <tr><td class="k">Ataque sin defensa</td><td>16</td><td>Sí</td><td>No</td><td>Sí</td><td class="warm" style="font-weight:800">83 = secreto</td></tr>
     <tr><td class="k">Ataque con LFENCE</td><td>16</td><td>Sí</td><td>No</td><td>No</td><td>–</td></tr>
     <tr><td class="k">Ataque con máscara</td><td>16</td><td>Sí</td><td>No</td><td>Sí</td><td class="cool" style="font-weight:800">1 (inofensiva)</td></tr>
@@ -197,7 +203,7 @@
 </section>
 
 <!-- 6 · Dos defensas -->
-<section class="slide">
+<section class="slide mid">
   <div class="kicker">Mitigaciones</div>
   <h2>Dos formas de defenderse</h2>
   <div class="grid g2" style="margin-top:30px">
@@ -221,7 +227,7 @@
 </section>
 
 <!-- 7 · Plataformas -->
-<section class="slide">
+<section class="slide mid">
   <div class="kicker">Plataformas</div>
   <h2>Dos generaciones de AMD, una decisión de diseño distinta</h2>
   <div class="grid g2" style="margin-top:30px">
@@ -229,7 +235,7 @@
       <div class="ccx"><div class="blk">3 núcleos<br><b>L3 4 MiB</b></div><div class="blk">3 núcleos<br><b>L3 4 MiB</b></div></div>
       <h3>L3 partida en dos grupos</h3>
       <p>Cada núcleo solo ve rápida la L3 de su grupo (CCX): 4 MiB.</p>
-      <p style="margin-top:12px">Que LFENCE frene la especulación lo activa Linux.</p></div>
+      <p style="margin-top:12px">Que LFENCE frene la especulación depende de Linux (no pudimos comprobarlo).</p></div>
     <div class="card"><div class="lab cool">Zen 3 · Ryzen 5 PRO 5675U (portátil)</div>
       <div class="ccx"><div class="blk wide">6 núcleos<br><b>L3 16 MiB</b></div></div>
       <h3>L3 unificada</h3>
@@ -239,7 +245,7 @@
 </section>
 
 <!-- 8 · Cómo medimos -->
-<section class="slide">
+<section class="slide mid">
   <div class="kicker">Metodología</div>
   <h2>Cómo medimos</h2>
   <div class="grid g3" style="margin-top:30px">
@@ -290,7 +296,7 @@
     <div class="stat"><div class="big warm">+17 %</div><div class="cap">Zen 3 frente a Zen 2, con el mismo tamaño de lista (1–3 MiB)</div></div>
   </div>
   <div class="grid g2" style="margin-top:34px">
-    <div class="card"><h3 style="font-size:22px">Más capacidad, a cambio de latencia</h3><p>Zen 2 sale de su L3 entre 3 y 4 MiB; Zen 3 aguanta hasta 8 MiB. Una L3 más grande y compartida tarda algo más en responder.</p></div>
+    <div class="card"><h3 style="font-size:22px">Más capacidad, a cambio de latencia</h3><p>En Zen 2 el tiempo sube a partir de 4 MiB; en Zen 3 se mantiene bajo hasta 8 MiB. Una L3 más grande y compartida tarda algo más en responder.</p></div>
     <div class="card"><h3 style="font-size:22px">Coherente con la documentación de AMD</h3><p>Ambas quedan en torno a un 5 % por encima de las latencias que publica AMD para cada generación.</p></div>
   </div>
 </section>
@@ -300,7 +306,7 @@
   <div class="kicker">Resultados E3 · coste de las mitigaciones</div>
   <h2>LFENCE cuesta mucho más que la máscara</h2>
   <div class="legend" style="margin:6px 0 0">
-    <span><span class="dot" style="background:var(--warm)"></span>LFENCE: de +11 % a ≈+650 %</span>
+    <span><span class="dot" style="background:var(--warm)"></span>LFENCE: de +11 % a unos +650 %</span>
     <span><span class="dot" style="background:var(--cool)"></span>Máscara: de −4 % a +22 %</span>
   </div>
   <div style="font-size:17px;color:var(--muted);margin-top:6px">Sobrecoste frente a la versión sin defensa · ejemplo: array de 4 KiB, todos los índices en rango</div>
@@ -331,7 +337,7 @@
   <div class="ideas">
     <div class="idea"><b>El coste depende de la carga</b>Con W = 64, LFENCE baja a +34 % en Zen 2 y a +46 % en Zen 3.</div>
     <div class="idea"><b>Y de los fallos de predicción</b>Con la mitad de índices fuera de rango, LFENCE baja a +29 % y +24 %.</div>
-    <div class="idea"><b>La máscara no cuesta siempre lo mismo</b>Con 4 KiB suele costar algo más en Zen 3: hasta +22 % frente a +10 %.</div>
+    <div class="idea"><b>La máscara no cuesta siempre lo mismo</b>Con 4 KiB y todos los índices en rango, cuesta más en Zen 3: hasta +22&nbsp;% frente a +10&nbsp;%.</div>
   </div>
 </section>
 
@@ -363,7 +369,7 @@
   <h2>Qué hemos aprendido</h2>
   <div class="steps" style="grid-template-columns:repeat(3,1fr);margin-top:24px">
     <div class="step"><div class="n">1</div><div class="bar"></div><h4>La L3 marca la diferencia</h4><p>Zen 3 gana capacidad (16 frente a 4 MiB por grupo) a cambio de un 17 % más de latencia.</p></div>
-    <div class="step"><div class="n">2</div><div class="bar"></div><h4>La seguridad tiene precio</h4><p>LFENCE de +11 % a ≈+650 %; la máscara de −4 % a +22 %. Depende de la carga y de la microarquitectura.</p></div>
+    <div class="step"><div class="n">2</div><div class="bar"></div><h4>La seguridad tiene precio</h4><p>LFENCE de +11 % a unos +650 %; la máscara de −4 % a +22 %. Depende de la carga y de la microarquitectura.</p></div>
     <div class="step"><div class="n">3</div><div class="bar"></div><h4>Barata no es lo mismo que segura</h4><p>La máscara apenas cuesta, pero es local: hay que ponerla en cada acceso. LFENCE es general, pero cara.</p></div>
   </div>
   <div class="lims">
