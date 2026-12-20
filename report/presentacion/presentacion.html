@@ -113,7 +113,7 @@
   .ideas{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;border-top:2px solid var(--ink);padding-top:14px}
   .idea{font-size:16px;line-height:1.35;color:#4b535f}
   .idea b{display:block;font-size:17px;color:var(--ink);margin-bottom:3px}
-  .lims{margin-top:auto;display:grid;grid-template-columns:110px repeat(3,1fr);gap:16px;align-items:start;border-top:2px solid var(--ink);padding-top:18px}
+  .lims{margin-top:auto;display:grid;grid-template-columns:110px repeat(4,1fr);gap:16px;align-items:start;border-top:2px solid var(--ink);padding-top:18px}
   .limtitle{font-size:17px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--warm);padding-top:2px}
   .lim{font-size:16px;line-height:1.35;color:#4b535f}
   .lim b{display:block;font-size:17px;color:var(--ink);margin-bottom:4px}
@@ -369,7 +369,7 @@
   <h2>Qué hemos aprendido</h2>
   <div class="steps" style="grid-template-columns:repeat(3,1fr);margin-top:24px">
     <div class="step"><div class="n">1</div><div class="bar"></div><h4>La L3 marca la diferencia</h4><p>Zen 3 gana capacidad (16 frente a 4 MiB por grupo) a cambio de un 17 % más de latencia.</p></div>
-    <div class="step"><div class="n">2</div><div class="bar"></div><h4>La seguridad tiene precio</h4><p>LFENCE de +11 % a unos +650 %; la máscara de −4 % a +22 %. Depende de la carga y de la microarquitectura.</p></div>
+    <div class="step"><div class="n">2</div><div class="bar"></div><h4>La seguridad tiene precio</h4><p>LFENCE, más cara que la máscara: se confirma la hipótesis. LFENCE de +11&nbsp;% a unos +650&nbsp;%; la máscara de −4&nbsp;% a +22&nbsp;%.</p></div>
     <div class="step"><div class="n">3</div><div class="bar"></div><h4>Barata no es lo mismo que segura</h4><p>La máscara apenas cuesta, pero es local: hay que ponerla en cada acceso. LFENCE es general, pero cara.</p></div>
   </div>
   <div class="lims">
@@ -377,6 +377,7 @@
     <div class="lim"><b>Solo AMD, dos máquinas</b>sin Intel; plataforma y kernel no se separan</div>
     <div class="lim"><b>Eficacia no medida</b>una sola prueba ilustrativa; sin tasa ni estadística</div>
     <div class="lim"><b>No observar ≠ imposible</b>que no veamos filtración no prueba que no pueda haberla</div>
+    <div class="lim"><b>Lo que no esperábamos</b>la máscara no es gratis y en Zen 3 suele costar más, sin causa clara</div>
   </div>
 </section>
 
