@@ -13,3 +13,16 @@ Derivado: `data/derived/ampliacion/e3_v1_vs_v2.csv`; figuras `figures/ampliacion
 Conclusión: v2 confirma que el coste de LFENCE con 64 MiB es X % (mediana) y el de la máscara Y % (mediana); no se reproduce el efecto de primera medida de v1 hasta +162 %.
 
 <!-- fin fase 1 -->
+
+<!-- fase 2 -->
+## Fase 2
+
+Sesión: `20261221-174638-f2`. Derivado: `data/derived/ampliacion/f2_core_freq_summary.csv`.
+
+- Frecuencia del núcleo before: mediana 4.309 GHz (10 repeticiones); after: 4.325 GHz (10 repeticiones).
+- TSC: 2295.654 MHz. L1d a 4 KiB: 2.14 ciclos TSC = 4.02 ciclos de núcleo.
+- Diferencia before-after: 0.0157 GHz (throttling apreciable: no).
+
+Conclusión: frecuencia real 4.32 GHz; L1d = 4.0 ciclos; el supuesto de 4 ciclos se confirma: sí.
+
+<!-- fin fase 2 -->

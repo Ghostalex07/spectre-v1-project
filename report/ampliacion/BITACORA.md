@@ -39,3 +39,12 @@
 20261221-174448-f2_end
 2026-12-21T18:46:17+01:00 INICIO análisis fase 2 :: python3 analysis/ampliacion.py phase2
 2026-12-21T18:46:33+01:00 corrección: ensure_env ya no contamina SESSION_ID; se reinicia fase 2
+2026-12-21T18:46:38+01:00 fase 2: frecuencia real del núcleo
+2026-12-21T18:46:38+01:00 entorno recogido para 20261221-174638-f2
+2026-12-21T18:46:39+01:00 snapshot frecuencia f2_20261221-174638-f2_before
+2026-12-21T18:48:03+01:00 snapshot frecuencia f2_20261221-174638-f2_end
+2026-12-21T18:48:03+01:00 INICIO análisis fase 2 :: python3 analysis/ampliacion.py phase2
+2026-12-21T18:48:03+01:00 OK análisis fase 2
+2026-12-21T18:48:03+01:00 gate: make test
+2026-12-21T18:48:04+01:00 gate: make validate
+2026-12-21T18:48:04+01:00 gate OK
