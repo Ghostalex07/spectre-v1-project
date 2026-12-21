@@ -1,0 +1,5 @@
+array_kib,variant,free_overhead_pct,fixed_overhead_pct,diff_pp
+4,lfence,126.13,118.05,-8.08
+4,mask,5.99,0.20,-5.79
+65536,lfence,202.94,196.31,-6.63
+65536,mask,2.47,5.64,3.18

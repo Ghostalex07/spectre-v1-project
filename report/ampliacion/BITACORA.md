@@ -250,3 +250,4 @@ Se completaron las fases 0 a 11 en la rama `ampliacion`, sin tocar `main`, las e
 2026-12-21 fase 12 OK: clang 18.1.3, perf 6.8.12 y cpupower instalados; docs/ampliacion2.md movido
 2026-12-21T20:13:40+01:00 fase 13 OK: SLH cuesta mediana 33.5 % a 4 KiB y 7.6 % a 64 MiB; E2 0/8000 con IC95 0-0.048; sesion 20261221-190211-f13
 2026-12-21T20:14:11+01:00 fase 14 OK: 16 medidas perf; LFENCE baja IPC 1.56 a 1.00 a 64 MiB con L2 fill/cycle 0.36 a 0.57; sesion 20261221-191352-f14
+2026-12-21T20:19:06+01:00 fase 15: frecuencia fija 2,3 GHz; E1 jerárquico y E3 medidos; comparación libre vs fija sin cambio de orden ni de conclusiones

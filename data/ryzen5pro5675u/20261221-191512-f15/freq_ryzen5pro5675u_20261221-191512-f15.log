@@ -1,0 +1,4 @@
+2026-12-21T20:15:18+01:00 phase=before cpu=1 cpu_mhz=2269.573 scaling_cur_freq_khz=2270683 governor=performance power=AC:online=1;BAT0:status=Full platform_profile=balanced
+2026-12-21T20:17:04+01:00 phase=after cpu=1 cpu_mhz=2270.193 scaling_cur_freq_khz=2269400 governor=performance power=AC:online=1;BAT0:status=Full platform_profile=balanced
+2026-12-21T20:17:04+01:00 phase=before cpu=1 cpu_mhz=2271.786 scaling_cur_freq_khz=2269402 governor=performance power=AC:online=1;BAT0:status=Full platform_profile=balanced
+2026-12-21T20:18:43+01:00 phase=after cpu=1 cpu_mhz=2269.199 scaling_cur_freq_khz=2266073 governor=performance power=AC:online=1;BAT0:status=Full platform_profile=balanced

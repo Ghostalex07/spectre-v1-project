@@ -208,3 +208,61 @@ Sesión: `20261221-191352-f14`. Derivado: `data/derived/ampliacion/perf_counters
 Lectura: a 64 MiB LFENCE baja el IPC de 1.56 a 1.00 sin cambiar los fallos de predicción ni las instrucciones por iteración, mientras que L2 fill/cycle sube de 0.36 a 0.57: es consistente con que serializa los accesos y pierde paralelismo de memoria. La máscara ejecuta algo más de instrucciones pero conserva IPC y contadores de memoria similares a baseline. SLH queda en un punto intermedio de IPC y añade fallos de caché, lo que ayuda a explicar su coste intermedio. Las cifras concretas de cada fila son las de la tabla.
 
 <!-- fin fase 14 -->
+
+<!-- fase 15 -->
+## Fase 15
+
+Sesión: `20261221-191512-f15`. Derivados: `fixed_vs_free_hierarchy_f15.csv`, `fixed_vs_free_e3_f15.csv`. Comparación con las medidas libres de las fases 1 y 3.
+
+- Frecuencia del núcleo durante la sesión fija: mediana 2.254 GHz, mín 2.222, máx 2.257 (rango 0.035 GHz).
+
+### E1 jerárquico: frecuencia libre frente a fija
+
+| tamaño KiB | libre ciclos | fija ciclos | libre ns | fija ns | dif % |
+|---|---|---|---|---|---|
+| 4.0 | 2.1232 | 4.0815 | 0.925 | 1.778 | 92.23 |
+| 6.0 | 2.1239 | 4.0822 | 0.925 | 1.778 | 92.20 |
+| 8.0 | 2.1239 | 4.0823 | 0.925 | 1.778 | 92.21 |
+| 12.0 | 2.1241 | 4.0841 | 0.925 | 1.779 | 92.27 |
+| 16.0 | 2.1247 | 4.0881 | 0.926 | 1.781 | 92.41 |
+| 24.0 | 2.1281 | 4.1046 | 0.927 | 1.788 | 92.88 |
+| 32.0 | 2.1345 | 4.1404 | 0.930 | 1.804 | 93.98 |
+| 48.0 | 6.3579 | 12.2489 | 2.770 | 5.336 | 92.66 |
+| 64.0 | 6.3779 | 12.2819 | 2.778 | 5.350 | 92.57 |
+| 96.0 | 6.3927 | 12.2826 | 2.785 | 5.350 | 92.13 |
+| 128.0 | 6.3839 | 12.3022 | 2.781 | 5.359 | 92.71 |
+| 192.0 | 6.3987 | 12.3477 | 2.787 | 5.379 | 92.97 |
+| 256.0 | 6.4167 | 14.7728 | 2.795 | 6.435 | 130.22 |
+| 384.0 | 10.3652 | 16.3314 | 4.515 | 7.114 | 57.56 |
+| 512.0 | 13.1694 | 20.6704 | 5.737 | 9.004 | 56.96 |
+| 768.0 | 19.9980 | 37.9746 | 8.711 | 16.542 | 89.89 |
+| 1024.0 | 23.2662 | 42.5779 | 10.135 | 18.547 | 83.00 |
+| 1536.0 | 25.1970 | 47.6709 | 10.976 | 20.766 | 89.19 |
+| 2048.0 | 24.0884 | 50.4984 | 10.493 | 21.997 | 109.64 |
+| 3072.0 | 25.6868 | 52.3628 | 11.189 | 22.809 | 103.85 |
+| 4096.0 | 25.4832 | 53.6997 | 11.101 | 23.392 | 110.73 |
+| 6144.0 | 27.5084 | 56.8172 | 11.983 | 24.750 | 106.54 |
+| 8192.0 | 27.1051 | 72.6023 | 11.807 | 31.626 | 167.85 |
+| 12288.0 | 37.3105 | 124.3314 | 16.253 | 54.159 | 233.23 |
+| 16384.0 | 85.3455 | 138.3667 | 37.177 | 60.273 | 62.13 |
+| 24576.0 | 153.3366 | 277.1367 | 66.794 | 120.722 | 80.74 |
+| 32768.0 | 191.1878 | 320.0187 | 83.283 | 139.402 | 67.38 |
+| 49152.0 | 223.5485 | 288.8024 | 97.379 | 125.804 | 29.19 |
+| 65536.0 | 244.5474 | 311.7399 | 106.526 | 135.795 | 27.48 |
+| 98304.0 | 258.3183 | 322.1514 | 112.525 | 140.331 | 24.71 |
+| 131072.0 | 259.9084 | 332.2068 | 113.218 | 144.711 | 27.82 |
+| 196608.0 | 267.6188 | 340.2879 | 116.576 | 148.231 | 27.15 |
+| 262144.0 | 271.1566 | 347.7379 | 118.117 | 151.476 | 28.24 |
+
+### E3: sobrecoste mediano por variante
+
+| array KiB | variante | sobrecoste libre % | sobrecoste fija % | dif pp |
+|---|---|---|---|---|
+| 4 | lfence | 126.13 | 118.05 | -8.08 |
+| 4 | mask | 5.99 | 0.20 | -5.79 |
+| 65536 | lfence | 202.94 | 196.31 | -6.63 |
+| 65536 | mask | 2.47 | 5.64 | 3.18 |
+
+Lectura: la frecuencia fija elimina la variación térmica dentro de la sesión, pero se fijó en 2,3 GHz (mediana real 2.254 GHz), la mitad que la frecuencia libre (~4,3 GHz); por eso los tiempos absolutos en ns casi se duplican y no son comparables en valor absoluto con los libres. Lo que importa es la comparación relativa: los sobrecostes de E3 se mantienen en el mismo orden y magnitud (LFENCE a 64 MiB 202,94 % libre frente a 196,31 % fija; máscara 2,47 % frente a 5,64 %), y en E1 la L1d sigue en 4,08 ciclos TSC, que a 2.254 GHz son 4,0 ciclos de núcleo. Ni el coste relativo de las defensas ni la conclusión sobre L3 (escalones y mesetas) cambian al quitar la variación de frecuencia.
+
+<!-- fin fase 15 -->

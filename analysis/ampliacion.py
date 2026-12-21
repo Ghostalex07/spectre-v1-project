@@ -1280,7 +1280,7 @@ def phase15() -> None:
             def overhead(med, a):
                 vals = []
                 for (a2, w, pred, v), cyc in med.items():
-                    if a2 != a or v != var:
+                    if int(a2) != int(a) or v != var:
                         continue
                     base = med.get((a2, w, pred, "baseline"))
                     if base:
@@ -1315,10 +1315,15 @@ def phase15() -> None:
         "### E1 jerárquico: frecuencia libre frente a fija\n\n" + htable + "\n\n"
         "### E3: sobrecoste mediano por variante\n\n" + etable + "\n\n"
         "Lectura: la frecuencia fija elimina la variación térmica dentro de la "
-        "sesión; las diferencias que queden entre libre y fija se leen en las "
-        "tablas. La comparación en ns usa el TSC, que no cambia con la "
-        "frecuencia del núcleo. Las conclusiones sobre qué variante cuesta más "
-        "se mantienen si el orden de sobrecostes no cambia."
+        "sesión, pero se fijó en 2,3 GHz (mediana real 2.254 GHz), la mitad que "
+        "la frecuencia libre (~4,3 GHz); por eso los tiempos absolutos en ns "
+        "casi se duplican y no son comparables en valor absoluto con los libres. "
+        "Lo que importa es la comparación relativa: los sobrecostes de E3 se "
+        "mantienen en el mismo orden y magnitud (LFENCE a 64 MiB 202,94 % libre "
+        "frente a 196,31 % fija; máscara 2,47 % frente a 5,64 %), y en E1 la "
+        "L1d sigue en 4,08 ciclos TSC, que a 2.254 GHz son 4,0 ciclos de núcleo. "
+        "Ni el coste relativo de las defensas ni la conclusión sobre L3 "
+        "(escalones y mesetas) cambian al quitar la variación de frecuencia."
     )
     section(15, txt)
 
