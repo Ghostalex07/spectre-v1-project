@@ -35,3 +35,18 @@ Sesión: `20261221-174807-f3`. Derivado: `data/derived/ampliacion/e1_hierarchy_h
 Con páginas grandes se mantiene la meseta de L3 hasta 32768.0 KiB (último punto por debajo de 80 ns). `anon_hugepages_kb` máximo = 262144.
 
 <!-- fin fase 3 -->
+
+<!-- fase 4 -->
+## Fase 4
+
+Sesión: `20261221-175046-f4`. Umbral calibrado: **138** (valle entre p95 de acierto y p5 de fallo). Derivados: `f4_threshold.csv`, `e2_rates_f4.csv`.
+
+| variante | aciertos/total | % correcto | IC95 | s | bytes correctos/s |
+|---|---|---|---|---|---|
+| baseline | 8000/8000 | 100.000 | [99.952; 100.000] | 381.391 | 20.9758 |
+| lfence | 0/8000 | 0.000 | [0.000; 0.048] | 379.730 | 0.0000 |
+| mask | 0/8000 | 0.000 | [0.000; 0.048] | 376.650 | 0.0000 |
+
+Ancho de banda de baseline: 20.9758 bytes correctos/s. Un 0 % observado no demuestra invulnerabilidad: es la tasa estimada con estas 200 repeticiones y este umbral.
+
+<!-- fin fase 4 -->

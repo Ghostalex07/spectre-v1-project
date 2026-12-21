@@ -59,3 +59,27 @@
 2026-12-21T18:50:42+01:00 gate: make test
 2026-12-21T18:50:43+01:00 gate: make validate
 2026-12-21T18:50:43+01:00 gate OK
+2026-12-21T18:50:43+01:00 commit fase 3
+2026-12-21T18:50:46+01:00 fase 3 OK: L3 frente a TLB con páginas grandes
+2026-12-21T18:50:46+01:00 fase 4: E2 real, tasa y ancho de banda
+2026-12-21T18:50:46+01:00 entorno recogido para 20261221-175046-f4
+2026-12-21T18:50:47+01:00 snapshot frecuencia f4_20261221-175046-f4_before
+2026-12-21T18:50:48+01:00 umbral calibrado fase 4: T=138
+2026-12-21T18:50:49+01:00 snapshot frecuencia f4_baseline_before
+2026-12-21T18:56:45+01:00 fase 4: E2 real, tasa y ancho de banda
+2026-12-21T18:56:45+01:00 snapshot frecuencia f4_20261221-175046-f4_before
+2026-12-21T18:56:47+01:00 umbral calibrado fase 4: T=138
+2026-12-21T18:56:47+01:00 snapshot frecuencia f4_baseline_before
+2026-12-21T19:03:09+01:00 E2 fase4 baseline T=138 elapsed=381.391s
+2026-12-21T19:03:09+01:00 snapshot frecuencia f4_baseline_after
+2026-12-21T19:03:10+01:00 snapshot frecuencia f4_lfence_before
+2026-12-21T19:09:30+01:00 E2 fase4 lfence T=138 elapsed=379.730s
+2026-12-21T19:09:30+01:00 snapshot frecuencia f4_lfence_after
+2026-12-21T19:09:31+01:00 snapshot frecuencia f4_mask_before
+2026-12-21T19:15:47+01:00 E2 fase4 mask T=138 elapsed=376.650s
+2026-12-21T19:15:48+01:00 snapshot frecuencia f4_mask_after
+2026-12-21T19:15:48+01:00 INICIO análisis fase 4 :: python3 analysis/ampliacion.py phase4
+2026-12-21T19:15:48+01:00 OK análisis fase 4
+2026-12-21T19:15:48+01:00 gate: make test
+2026-12-21T19:15:49+01:00 gate: make validate
+2026-12-21T19:15:49+01:00 gate OK

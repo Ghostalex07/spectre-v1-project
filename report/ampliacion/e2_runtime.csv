@@ -1,0 +1,4 @@
+phase,variant,train,threshold,tag,runs,bytes,elapsed_s
+f4,baseline,5,138,f4,200,40,381.391
+f4,lfence,5,138,f4,200,40,379.730
+f4,mask,5,138,f4,200,40,376.650
