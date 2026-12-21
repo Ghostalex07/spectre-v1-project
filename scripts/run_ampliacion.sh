@@ -53,7 +53,7 @@ ensure_env() {
   local sid="$1"
   if [ ! -f "data/$MACHINE/$sid/env_${MACHINE}.txt" ]; then
     SESSION_ID="$sid" ./scripts/collect_env.sh "$MACHINE" >>"$LOGDIR/ampliacion-$(date -u +%Y%m%d).log" 2>&1
-    log "entorno recogido para $sid"
+    log "entorno recogido para $sid" >&2
   fi
 }
 

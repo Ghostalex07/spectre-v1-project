@@ -27,3 +27,15 @@
 2026-12-21T18:44:44+01:00 gate: make test
 2026-12-21T18:44:45+01:00 gate: make validate
 2026-12-21T18:44:45+01:00 gate OK
+2026-12-21T18:44:45+01:00 commit fase 1
+2026-12-21T18:44:48+01:00 fase 1 OK: E3 v2 en tres sesiones, comparativa con v1
+2026-12-21T18:44:48+01:00 fase 2: frecuencia real del núcleo
+2026-12-21T18:44:48+01:00 entorno recogido para 20261221-174448-f2
+2026-12-21T18:44:48+01:00 entorno recogido para 2026-12-21T18:44:48+01:00 entorno recogido para 20261221-174448-f2
+20261221-174448-f2
+2026-12-21T18:44:49+01:00 snapshot frecuencia f2_2026-12-21T18:44:48+01:00 entorno recogido para 20261221-174448-f2
+20261221-174448-f2_before
+2026-12-21T18:46:17+01:00 snapshot frecuencia f2_2026-12-21T18:44:48+01:00 entorno recogido para 20261221-174448-f2
+20261221-174448-f2_end
+2026-12-21T18:46:17+01:00 INICIO análisis fase 2 :: python3 analysis/ampliacion.py phase2
+2026-12-21T18:46:33+01:00 corrección: ensure_env ya no contamina SESSION_ID; se reinicia fase 2
