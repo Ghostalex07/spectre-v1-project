@@ -12,3 +12,4 @@ fase 10 estado=ok 2026-12-21T19:43:16+01:00 frecuencia durante la campaña y var
 fase 11 estado=ok 2026-12-21T19:43:20+01:00 informe extendido de la ampliación
 fase 12 estado=ok 2026-12-21 clang, perf y cpupower disponibles
 fase 13 estado=ok 2026-12-21T20:13:40+01:00 SLH de Clang: coste E3 y eficacia E2
+fase 14 estado=ok 2026-12-21T20:14:11+01:00 contadores de hardware con perf

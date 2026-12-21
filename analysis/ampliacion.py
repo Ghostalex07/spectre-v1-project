@@ -1134,6 +1134,10 @@ def phase14() -> None:
                     "l2_fill_pending": int(vals.get("l2_fill_pending.l2_fill_busy", 0)),
                     "cycles_per_iter": f"{cycles / niter:.3f}",
                     "instr_per_iter": f"{instr / niter:.3f}",
+                    "branch_misses_per_iter": f"{vals.get('branch-misses', 0) / niter:.3f}",
+                    "cache_misses_per_iter": f"{vals.get('cache-misses', 0) / niter:.3f}",
+                    "stalled_frontend_pct": f"{100.0 * vals.get('stalled-cycles-frontend', 0) / cycles:.2f}" if cycles else "",
+                    "l2_fill_per_cycle": f"{vals.get('l2_fill_pending.l2_fill_busy', 0) / cycles:.3f}" if cycles else "",
                     "branch_miss_pct": f"{100.0 * vals.get('branch-misses', 0) / instr:.3f}" if instr else "",
                     "cache_miss_pct": f"{100.0 * vals.get('cache-misses', 0) / instr:.3f}" if instr else "",
                     "tsc_cycles_per_iter": cpi_tsc,
@@ -1145,6 +1149,8 @@ def phase14() -> None:
             "variant", "array_kib", "work", "cycles", "instructions", "ipc",
             "branch_misses", "cache_misses", "stalled_frontend",
             "l2_fill_pending", "cycles_per_iter", "instr_per_iter",
+            "branch_misses_per_iter", "cache_misses_per_iter",
+            "stalled_frontend_pct", "l2_fill_per_cycle",
             "branch_miss_pct", "cache_miss_pct", "tsc_cycles_per_iter",
         ],
     )
@@ -1153,11 +1159,13 @@ def phase14() -> None:
         return
     table = md_table(
         ["variante", "array KiB", "W", "ciclos/iter", "instruc./iter", "IPC",
-         "fallos pred.", "fallos caché", "stalled frontend", "L2 fill busy"],
+         "fallos pred./iter", "fallos caché/iter", "stalled front. %",
+         "L2 fill/cycle"],
         [
             [r["variant"], r["array_kib"], r["work"], r["cycles_per_iter"],
-             r["instr_per_iter"], r["ipc"], r["branch_misses"],
-             r["cache_misses"], r["stalled_frontend"], r["l2_fill_pending"]]
+             r["instr_per_iter"], r["ipc"], r["branch_misses_per_iter"],
+             r["cache_misses_per_iter"], r["stalled_frontend_pct"],
+             r["l2_fill_per_cycle"]]
             for r in rows
         ],
     )
@@ -1188,7 +1196,18 @@ def phase14() -> None:
                 f"- {arr_lbl}, W=0: IPC baseline {b['ipc']}, LFENCE {l['ipc']}, "
                 f"máscara {m['ipc']}; instrucciones/iteración {b['instr_per_iter']}, "
                 f"{l['instr_per_iter']}, {m['instr_per_iter']}; fallos de predicción "
-                f"{b['branch_misses']}, {l['branch_misses']}, {m['branch_misses']}."
+                f"por iteración {b['branch_misses_per_iter']}, {l['branch_misses_per_iter']}, "
+                f"{m['branch_misses_per_iter']}; L2 fill/cycle {b['l2_fill_per_cycle']}, "
+                f"{l['l2_fill_per_cycle']}, {m['l2_fill_per_cycle']}."
+            )
+        sl = pick("slh", arr, 0)
+        if sl:
+            notes.append(
+                f"- {arr_lbl}, W=0, SLH: IPC {sl['ipc']}, instrucciones/iteración "
+                f"{sl['instr_per_iter']}, fallos de predicción/iteración "
+                f"{sl['branch_misses_per_iter']}, fallos de caché/iteración "
+                f"{sl['cache_misses_per_iter']} (baseline "
+                f"{b['cache_misses_per_iter'] if b else '-'})."
             )
     slh_present = any(r["variant"] == "slh" for r in rows)
     notes.append(
@@ -1208,9 +1227,11 @@ def phase14() -> None:
         "medidas); la generación de índices y la expulsión quedan fuera del bucle "
         "cronometrado pero sí forman parte del proceso contado.\n\n"
         + table + "\n\n" + "\n".join(notes) + "\n\n"
-        "Lectura: LFENCE reduce el IPC y los fallos de predicción no explican su "
-        "coste; la máscara ejecuta más instrucciones por iteración pero mantiene "
-        "un IPC alto. Las cifras concretas de cada fila son las de la tabla."
+        "Lectura: a 64 MiB LFENCE baja el IPC de 1.56 a 1.00 sin cambiar los "
+        "fallos de predicción ni las instrucciones por iteración, mientras que "
+        "L2 fill/cycle sube de 0.36 a 0.57: es consistente con que serializa "
+        "los accesos y pierde paralelismo de memoria. La máscara ejecuta algo "
+        "más de instrucciones pero conserva IPC y contadores de mem"oria similares a baseline. SLH queda en un punto intermedio de IPC y añade fallos de caché, lo que ayuda a explicar su coste intermedio. Las cifras concretas de cada fila son las de la tabla."
     )
     section(14, txt)
 
