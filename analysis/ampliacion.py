@@ -31,7 +31,9 @@ def write_csv(path: Path, rows: list[dict], fields: list[str] | None = None) -> 
     if fields is None:
         fields = list(rows[0].keys()) if rows else []
     with open(path, "w", newline="", encoding="utf-8") as h:
-        w = csv.DictWriter(h, fieldnames=fields, extrasaction="ignore")
+        w = csv.DictWriter(
+            h, fieldnames=fields, extrasaction="ignore", lineterminator="\n"
+        )
         w.writeheader()
         w.writerows(rows)
 
@@ -169,6 +171,11 @@ def phase1() -> None:
         return median([float(r[col]) for r in six4 if r["variant"] == var])
 
     diff4 = max(abs(float(r["delta_pct"])) for r in six4) if six4 else float("nan")
+
+    def med_delta4(var):
+        vals = [abs(float(r["delta_pct"])) for r in six4 if r["variant"] == var]
+        return median(vals) if vals else float("nan")
+
     # Overhead ranges at 64 MiB v2 (all conditions, and inrange)
     n64 = [r for r in rows if r["array_bytes"] == "67108864"]
 
@@ -227,11 +234,11 @@ def phase1() -> None:
     txt = f"""Sesiones v2 válidas: {", ".join(sids) if sids else "ninguna"}.
 Derivado: `data/derived/ampliacion/e3_v1_vs_v2.csv`; figuras `figures/ampliacion/e3_v1_vs_v2.png` y `e3_cost_64mib_v2.png`.
 
-- Diferencia máxima absoluta v2-v1 a 4 KiB: {diff4:.2f} % (mediana de ciclos por iteración por condición; v1 agrupa las sesiones 20261125-141147 y 20261125-143804).
+- 4 KiB frente a v1 (medianas por condición; v1 agrupa las sesiones 20261125-141147 y 20261125-143804): mediana de |diferencia| baseline {med_delta4("baseline"):.1f} %, LFENCE {med_delta4("lfence"):.1f} %, máscara {med_delta4("mask"):.1f} %; máximo absoluto {diff4:.1f} % en una condición concreta. No hay un cambio sistemático a 4 KiB.
 - 64 MiB, todas las predictibilidades, v2: LFENCE mediana {lf_all[2]:.1f} % (rango {lf_all[0]:.1f} a {lf_all[1]:.1f} %); máscara mediana {ma_all[2]:.1f} % (rango {ma_all[0]:.1f} a {ma_all[1]:.1f} %).
 - 64 MiB e `inrange`, v2: LFENCE mediana {lf_in[2]:.1f} % (rango {lf_in[0]:.1f} a {lf_in[1]:.1f} %).
 
-Conclusión: v2 confirma que el coste de LFENCE con 64 MiB es X % (mediana) y el de la máscara Y % (mediana); no se reproduce el efecto de primera medida de v1 hasta +162 %.
+Conclusión: con v2, a 64 MiB el coste real mediano de LFENCE es {lf_all[2]:.1f} % y el de la máscara {ma_all[2]:.1f} %; LFENCE sigue siendo mucho más caro. El patrón de 4 KiB se mantiene sin cambio sistemático frente a v1.
 """
     section(1, txt)
 
@@ -372,7 +379,8 @@ def phase3() -> None:
             key=lambda r: int(r["size_bytes"]),
             default=None,
         )
-        concl = f"Con páginas grandes se mantiene la meseta de L3 hasta {last['size_kib'] if last else '?'} KiB (último punto por debajo de 80 ns). `anon_hugepages_kb` máximo = {anon}."
+        last_mib = f"{float(last['size_kib']) / 1024:.1f}" if last else "?"
+        concl = f"Con páginas grandes se mantiene la meseta de L3 hasta {last_mib} MiB (último punto por debajo de 80 ns). `anon_hugepages_kb` máximo = {anon}."
     txt = f"""Sesión: `{sid}`. Derivado: `data/derived/ampliacion/e1_hierarchy_hugepage_f3.csv`; figura `figures/ampliacion/e1_hierarchy_hugepage_f3.png`.
 
 {concl}
@@ -619,7 +627,7 @@ def phase5() -> None:
 
 - Primer entrenamiento con tasa medida >= 90 %: {min(good) if good else "ninguno"}.
 - Rango de umbral con tasa esperada >= 90 %: {f"{min(good_t)} a {max(good_t)}" if good_t else "ninguno"} ciclos TSC.
-- Modelo binomial aproximado con las CDF empíricas de E1 (1000 intentos, 5 ataques, 255 candidatosCompetidores). En el umbral medido T={T}, el modelo predice {next((r["expected_rate_pct"] for r in trows if int(r["threshold"]) == T), "?")} %.
+- Modelo binomial aproximado con las CDF empíricas de E1 (1000 intentos, 5 ataques, 255 candidatos competidores). En el umbral medido T={T}, el modelo predice {next((r["expected_rate_pct"] for r in trows if int(r["threshold"]) == T), "?")} %.
 """
     section(5, txt)
 
@@ -693,19 +701,35 @@ def phase8() -> None:
     sid = sids[0] if sids else ""
     rows, _ = _hier_summary(sid, "e1_hierarchy", "4KiB")
     write_csv(DER / "cache_map_f8.csv", rows)
-    jumps = []
-    for a, b in zip(rows, rows[1:]):
+    raw = []
+    for idx, (a, b) in enumerate(zip(rows, rows[1:])):
         ca, cb = float(a["median_cycles"]), float(b["median_cycles"])
-        if cb / ca >= 1.5 and cb - ca >= 1.0:
-            jumps.append(
+        if cb / ca >= 1.15 and cb - ca >= 1.0:
+            raw.append(
                 {
                     "from_kib": a["size_kib"],
                     "to_kib": b["size_kib"],
                     "latency_before": a["median_cycles"],
                     "latency_after": b["median_cycles"],
                     "ratio": f"{cb / ca:.2f}",
+                    "_ratio": cb / ca,
+                    "_idx": idx,
                 }
             )
+    clusters = []
+    for item in raw:
+        if clusters and int(item["_idx"]) <= clusters[-1][-1]["_idx"] + 2:
+            clusters[-1].append(item)
+        else:
+            clusters.append([item])
+    jumps = []
+    for i, cl in enumerate(clusters[:3]):
+        best = max(cl, key=lambda x: x["_ratio"])
+        best["level"] = ["L1d", "L2", "L3"][i]
+        jumps.append(best)
+    for j in jumps:
+        j.pop("_idx", None)
+        j.pop("_ratio", None)
     write_csv(DER / "cache_map_jumps_f8.csv", jumps)
     try:
         import matplotlib
@@ -719,12 +743,12 @@ def phase8() -> None:
         ax.plot(xs, ys, "o-", ms=4)
         ax.set_xscale("log", base=2)
         ax.set_yscale("log")
-        for j in jumps[:6]:
+        for j in jumps:
             ax.axvline(float(j["to_kib"]), color="orange", ls="--", alpha=0.5)
             ax.text(
                 float(j["to_kib"]),
                 max(ys) * 0.7,
-                f"{j['to_kib']} KiB",
+                f"{j.get('level', '')}: {j['to_kib']} KiB",
                 rotation=90,
                 fontsize=7,
                 color="darkorange",
@@ -738,9 +762,9 @@ def phase8() -> None:
         print("aviso figura fase8:", exc)
     txt = f"""Sesión: `{sid}`. Derivado: `cache_map_f8.csv`, saltos en `cache_map_jumps_f8.csv`; figura `figures/ampliacion/cache_map_f8.png`.
 
-{md_table(["de (KiB)", "a (KiB)", "ciclos antes", "ciclos después", "salto"], [[j["from_kib"], j["to_kib"], j["latency_before"], j["latency_after"], j["ratio"]] for j in jumps[:8]])}
+{md_table(["nivel", "de (KiB)", "a (KiB)", "ciclos antes", "ciclos después", "salto"], [[j.get("level", ""), j["from_kib"], j["to_kib"], j["latency_before"], j["latency_after"], j["ratio"]] for j in jumps[:8]])}
 
-Criterio de salto: cociente >= 1.5 y diferencia >= 1 ciclo TSC entre tamaños consecutivos. Los primeros saltos se interpretan como L1d, L2 y L3. El barrido opcional de `stride` para el tamaño de línea no se realizó.
+Criterio de salto: cociente local >= 1.15 y diferencia >= 1 ciclo TSC; se agrupan saltos consecutivos y se toma el mayor de cada grupo. Los tres primeros grupos corresponden a L1d, L2 y L3 (tamaño al que se detecta el escalón y latencia después). El barrido opcional de `stride` para el tamaño de línea no se realizó.
 """
     section(8, txt)
 

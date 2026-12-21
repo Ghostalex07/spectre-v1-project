@@ -6,11 +6,11 @@
 Sesiones v2 válidas: 20261221-174101-e3v2, 20261221-174215-e3v2, 20261221-174328-e3v2.
 Derivado: `data/derived/ampliacion/e3_v1_vs_v2.csv`; figuras `figures/ampliacion/e3_v1_vs_v2.png` y `e3_cost_64mib_v2.png`.
 
-- Diferencia máxima absoluta v2-v1 a 4 KiB: 27.51 % (mediana de ciclos por iteración por condición; v1 agrupa las sesiones 20261125-141147 y 20261125-143804).
+- 4 KiB frente a v1 (medianas por condición; v1 agrupa las sesiones 20261125-141147 y 20261125-143804): mediana de |diferencia| baseline 2.6 %, LFENCE 0.2 %, máscara 6.9 %; máximo absoluto 27.5 % en una condición concreta. No hay un cambio sistemático a 4 KiB.
 - 64 MiB, todas las predictibilidades, v2: LFENCE mediana 202.9 % (rango 10.4 a 836.6 %); máscara mediana 2.5 % (rango -10.6 a 10.2 %).
 - 64 MiB e `inrange`, v2: LFENCE mediana 298.3 % (rango 16.7 a 836.6 %).
 
-Conclusión: v2 confirma que el coste de LFENCE con 64 MiB es X % (mediana) y el de la máscara Y % (mediana); no se reproduce el efecto de primera medida de v1 hasta +162 %.
+Conclusión: con v2, a 64 MiB el coste real mediano de LFENCE es 202.9 % y el de la máscara 2.5 %; LFENCE sigue siendo mucho más caro. El patrón de 4 KiB se mantiene sin cambio sistemático frente a v1.
 
 <!-- fin fase 1 -->
 
@@ -32,7 +32,7 @@ Conclusión: frecuencia real 4.32 GHz; L1d = 4.0 ciclos; el supuesto de 4 ciclos
 
 Sesión: `20261221-174807-f3`. Derivado: `data/derived/ampliacion/e1_hierarchy_hugepage_f3.csv`; figura `figures/ampliacion/e1_hierarchy_hugepage_f3.png`.
 
-Con páginas grandes se mantiene la meseta de L3 hasta 32768.0 KiB (último punto por debajo de 80 ns). `anon_hugepages_kb` máximo = 262144.
+Con páginas grandes se mantiene la meseta de L3 hasta 32.0 MiB (último punto por debajo de 80 ns). `anon_hugepages_kb` máximo = 262144.
 
 <!-- fin fase 3 -->
 
@@ -99,11 +99,13 @@ Nota: en `-O2` la máscara naïve de E2 compila a `cmovae`; en E3 el bucle `load
 
 Sesión: `20261221-181619-f8`. Derivado: `cache_map_f8.csv`, saltos en `cache_map_jumps_f8.csv`; figura `figures/ampliacion/cache_map_f8.png`.
 
-| de (KiB) | a (KiB) | ciclos antes | ciclos después | salto |
-|---|---|---|---|---|
-| 32.0 | 40.0 | 2.1280 | 6.2996 | 2.96 |
+| nivel | de (KiB) | a (KiB) | ciclos antes | ciclos después | salto |
+|---|---|---|---|---|---|
+| L1d | 32.0 | 40.0 | 2.1280 | 6.2996 | 2.96 |
+| L2 | 512.0 | 640.0 | 12.2205 | 16.4220 | 1.34 |
+| L3 | 16384.0 | 20480.0 | 90.5986 | 126.0510 | 1.39 |
 
-Criterio de salto: cociente >= 1.5 y diferencia >= 1 ciclo TSC entre tamaños consecutivos. Los primeros saltos se interpretan como L1d, L2 y L3. El barrido opcional de `stride` para el tamaño de línea no se realizó.
+Criterio de salto: cociente local >= 1.15 y diferencia >= 1 ciclo TSC; se agrupan saltos consecutivos y se toma el mayor de cada grupo. Los tres primeros grupos corresponden a L1d, L2 y L3 (tamaño al que se detecta el escalón y latencia después). El barrido opcional de `stride` para el tamaño de línea no se realizó.
 
 <!-- fin fase 8 -->
 

@@ -174,3 +174,4 @@
 2026-12-21T19:17:08+01:00 commit fase 11
 2026-12-21T19:17:10+01:00 fase 11 OK: informe extendido de la ampliación
 2026-12-21T19:17:10+01:00 AMPLIACIÓN COMPLETADA: fases 0 a 11
+2026-12-21T19:18:15+01:00 corrección: umbral de fase 5 sin CR, textos de fases 1/3/8 y detección de saltos; se reanudan 5, 10 y 11

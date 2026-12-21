@@ -253,7 +253,7 @@ fi
 if ! phase_done 5; then
   log "fase 5: E2 según entrenamiento y umbral"
   sid="$(session_file 4)"
-  T="$(awk -F, 'NR==2{print $NF}' "$DER/f4_threshold.csv")"
+  T="$(awk -F, 'NR==2{print $NF}' "$DER/f4_threshold.csv" | tr -d '\r')"
   for t in 1 2 3 5 8 16 32; do
     snapshot_freq "f5_train${t}_before"
     elapsed="$(SESSION_ID="$sid" E2_TAG="train${t}" TRAIN="$t" RUNS=100 THRESHOLD="$T" timed ./scripts/run_e2.sh "$MACHINE" baseline)"

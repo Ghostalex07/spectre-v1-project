@@ -1,2 +1,4 @@
-from_kib,to_kib,latency_before,latency_after,ratio
-32.0,40.0,2.1280,6.2996,2.96
+from_kib,to_kib,latency_before,latency_after,ratio,level
+32.0,40.0,2.1280,6.2996,2.96,L1d
+512.0,640.0,12.2205,16.4220,1.34,L2
+16384.0,20480.0,90.5986,126.0510,1.39,L3
