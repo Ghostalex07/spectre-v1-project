@@ -117,3 +117,13 @@ Sesiones v2: 20261221-174101-e3v2, 20261221-174215-e3v2, 20261221-174328-e3v2. D
 - Se usan las tres sesiones v2 agregadas por mediana; los mapas permiten comparar el patrón W × predictibilidad a 4 KiB y 64 MiB.
 
 <!-- fin fase 9 -->
+
+<!-- fase 10 -->
+## Fase 10
+
+Derivado: `thermal_freq_f10.csv`; figura `figures/ampliacion/frecuencia_termica_f10.png`.
+
+- Instantáneas de frecuencia: 41. Rango de la mediana entre instantáneas: 4.274 a 4.328 GHz (variación 1.27 %).
+- Implicación: una variación de frecuencia del núcleo de este orden cambia proporcionalmente el coste en ciclos de núcleo de una misma instrucción; las comparaciones en ns entre sesiones deben apoyarse en la frecuencia before/after registrada en cada sesión. El TSC no cambia.
+
+<!-- fin fase 10 -->

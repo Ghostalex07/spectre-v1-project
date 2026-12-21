@@ -7,3 +7,4 @@ fase 5 estado=ok 2026-12-21T19:16:05+01:00 E2: barrido de entrenamientos y model
 fase 6 estado=ok 2026-12-21T19:16:08+01:00 SLH/Clang: disponibilidad documentada
 fase 7 estado=ok 2026-12-21T19:16:19+01:00 estudio de compilador gcc -O0/-O2/-O3
 fase 8 estado=ok 2026-12-21T19:16:58+01:00 mapa fino de caché y detección de saltos
+fase 9 estado=ok 2026-12-21T19:17:03+01:00 heatmaps 2D de coste E3 v2
