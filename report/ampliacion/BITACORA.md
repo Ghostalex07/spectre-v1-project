@@ -7,3 +7,23 @@
 2026-12-21T18:40:57+01:00 gate: make test
 2026-12-21T18:40:57+01:00 gate: make validate
 2026-12-21T18:40:58+01:00 gate OK
+2026-12-21T18:40:58+01:00 commit fase 0
+2026-12-21T18:41:01+01:00 fase 0 OK: preparación, guion maestro y aviso en AGENTS
+2026-12-21T18:41:01+01:00 fase 1: E3 v2 (3 sesiones)
+2026-12-21T18:41:01+01:00 entorno recogido para 20261221-174101-e3v2
+2026-12-21T18:41:02+01:00 snapshot frecuencia f1_20261221-174101-e3v2_before
+2026-12-21T18:42:15+01:00 snapshot frecuencia f1_20261221-174101-e3v2_after
+2026-12-21T18:42:15+01:00 sesión E3 v2 válida: 20261221-174101-e3v2
+2026-12-21T18:42:15+01:00 entorno recogido para 20261221-174215-e3v2
+2026-12-21T18:42:16+01:00 snapshot frecuencia f1_20261221-174215-e3v2_before
+2026-12-21T18:43:28+01:00 snapshot frecuencia f1_20261221-174215-e3v2_after
+2026-12-21T18:43:28+01:00 sesión E3 v2 válida: 20261221-174215-e3v2
+2026-12-21T18:43:29+01:00 entorno recogido para 20261221-174328-e3v2
+2026-12-21T18:43:29+01:00 snapshot frecuencia f1_20261221-174328-e3v2_before
+2026-12-21T18:44:43+01:00 snapshot frecuencia f1_20261221-174328-e3v2_after
+2026-12-21T18:44:43+01:00 sesión E3 v2 válida: 20261221-174328-e3v2
+2026-12-21T18:44:43+01:00 INICIO análisis fase 1 :: python3 analysis/ampliacion.py phase1
+2026-12-21T18:44:44+01:00 OK análisis fase 1
+2026-12-21T18:44:44+01:00 gate: make test
+2026-12-21T18:44:45+01:00 gate: make validate
+2026-12-21T18:44:45+01:00 gate OK
