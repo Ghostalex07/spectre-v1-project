@@ -24,17 +24,25 @@ TRAIN="${TRAIN:-${5:-5}}"
 RUNS="${RUNS:-${6:-50}}"
 BYTES="${BYTES:-${7:-40}}"
 OPT="${OPT:-O2}"
-OUT_DIR="$(machine_dir "$MACHINE_ID")"
-ensure_machine_dir "$MACHINE_ID"
+if [ -n "${SESSION_ID:-}" ]; then
+  OUT_DIR="$(data_out_dir "$MACHINE_ID")"
+else
+  OUT_DIR="$(machine_dir "$MACHINE_ID")"
+fi
+mkdir -p "$OUT_DIR"
+TAG_SUFFIX=""
+if [ -n "${E2_TAG:-}" ]; then
+  TAG_SUFFIX="_${E2_TAG}"
+fi
 
 case "$OPT" in
   O2)
     BIN="$ROOT/bin/e2_${VARIANT}"
-    OUT="$OUT_DIR/e2_${MACHINE_ID}_${VARIANT}.csv"
+    OUT="$OUT_DIR/e2_${MACHINE_ID}_${VARIANT}${TAG_SUFFIX}.csv"
     ;;
   O0)
     BIN="$ROOT/bin/e2_${VARIANT}_O0"
-    OUT="$OUT_DIR/e2_${MACHINE_ID}_${VARIANT}_O0.csv"
+    OUT="$OUT_DIR/e2_${MACHINE_ID}_${VARIANT}_O0${TAG_SUFFIX}.csv"
     ;;
   *)
     die "OPT no válido: $OPT (usa O2 u O0)"
