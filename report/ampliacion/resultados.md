@@ -127,3 +127,10 @@ Derivado: `thermal_freq_f10.csv`; figura `figures/ampliacion/frecuencia_termica_
 - Implicación: una variación de frecuencia del núcleo de este orden cambia proporcionalmente el coste en ciclos de núcleo de una misma instrucción; las comparaciones en ns entre sesiones deben apoyarse en la frecuencia before/after registrada en cada sesión. El TSC no cambia.
 
 <!-- fin fase 10 -->
+
+<!-- fase 11 -->
+## Fase 11
+
+Generado `report/ampliacion/resumen.md` a partir de los derivados y secciones de fases anteriores.
+
+<!-- fin fase 11 -->
