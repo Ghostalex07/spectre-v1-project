@@ -121,3 +121,17 @@
 2026-12-21T19:16:05+01:00 gate: make test
 2026-12-21T19:16:06+01:00 gate: make validate
 2026-12-21T19:16:06+01:00 gate OK
+2026-12-21T19:16:06+01:00 commit fase 6
+2026-12-21T19:16:08+01:00 fase 6 OK: SLH/Clang: disponibilidad documentada
+2026-12-21T19:16:08+01:00 fase 7: estudio de compilador
+2026-12-21T19:16:09+01:00 entorno recogido para 20261221-181608-f7
+2026-12-21T19:16:09+01:00 snapshot frecuencia f7_20261221-181608-f7_before
+2026-12-21T19:16:11+01:00 compilado y medido E3 gcc -O0
+2026-12-21T19:16:13+01:00 compilado y medido E3 gcc -O2
+2026-12-21T19:16:14+01:00 compilado y medido E3 gcc -O3
+2026-12-21T19:16:15+01:00 snapshot frecuencia f7_20261221-181608-f7_after
+2026-12-21T19:16:15+01:00 INICIO análisis fase 7 :: python3 analysis/ampliacion.py phase7
+2026-12-21T19:16:15+01:00 OK análisis fase 7
+2026-12-21T19:16:15+01:00 gate: make test
+2026-12-21T19:16:16+01:00 gate: make validate
+2026-12-21T19:16:16+01:00 gate OK

@@ -1,0 +1,4 @@
+compiler,opt,mask_present,median_overhead_pct,min_overhead_pct,max_overhead_pct,asm_file
+gcc,-O0,si,6.73,-25.45,17.25,data/derived/ampliacion/asm_e3_sweep_gcc_O0.txt
+gcc,-O2,si,1.10,-12.64,29.41,data/derived/ampliacion/asm_e3_sweep_gcc_O2.txt
+gcc,-O3,si,-0.00,-13.01,28.66,data/derived/ampliacion/asm_e3_sweep_gcc_O3.txt

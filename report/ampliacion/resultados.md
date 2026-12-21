@@ -78,3 +78,18 @@ Sesión: `20261221-175046-f4`. Derivados: `e2_train_sweep_f5.csv`, `e2_threshold
 Clang no está instalado en esta máquina (`command -v clang` vacío). No se instala nada; la variante SLH y su coste se saltan. Queda como trabajo futuro.
 
 <!-- fin fase 6 -->
+
+<!-- fase 7 -->
+## Fase 7
+
+Sesión: `20261221-181608-f7`. Derivado: `compiler_study_f7.csv`; listados objdump en `data/derived/ampliacion/asm_e3_sweep_gcc_*.txt`.
+
+| compilador | optimización | máscara presente | sobrecoste mediano % | mín % | máx % |
+|---|---|---|---|---|---|
+| gcc | -O0 | si | 6.73 | -25.45 | 17.25 |
+| gcc | -O2 | si | 1.10 | -12.64 | 29.41 |
+| gcc | -O3 | si | -0.00 | -13.01 | 28.66 |
+
+Nota: en `-O2` la máscara naïve de E2 compila a `cmovae`; en E3 el bucle `load_mask` usa ensamblador en línea para conservar `cmp/sbb/and`. Aquí se comprueba la variante E3 con gcc en tres niveles de optimización; no se dispone de Clang.
+
+<!-- fin fase 7 -->
