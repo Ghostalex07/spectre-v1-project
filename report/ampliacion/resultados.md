@@ -179,30 +179,32 @@ Eficacia E2 (umbral 138, 1000 intentos por byte, 200 repeticiones de 40 bytes, 8
 
 Sesión: `20261221-191352-f14`. Derivado: `data/derived/ampliacion/perf_counters_f14.csv`. Cada medida es `perf stat` sobre una ejecución de E3 con 1 bloque, 5 repeticiones y 200.000 iteraciones por repetición (1.000.000 iteraciones medidas); la generación de índices y la expulsión quedan fuera del bucle cronometrado pero sí forman parte del proceso contado.
 
-| variante | array KiB | W | ciclos/iter | instruc./iter | IPC | fallos pred. | fallos caché | stalled frontend | L2 fill busy |
+| variante | array KiB | W | ciclos/iter | instruc./iter | IPC | fallos pred./iter | fallos caché/iter | stalled front. % | L2 fill/cycle |
 |---|---|---|---|---|---|---|---|---|---|
-| baseline | 4 | 0 | 258.368 | 151.392 | 0.586 | 2565649 | 1444140 | 37212459 | 116937980 |
-| baseline | 4 | 8 | 271.719 | 191.749 | 0.706 | 2566439 | 1398547 | 37324133 | 122981820 |
-| baseline | 65536 | 0 | 751.132 | 1173.905 | 1.563 | 7602212 | 3168837 | 112656149 | 272238631 |
-| baseline | 65536 | 8 | 867.874 | 1214.099 | 1.399 | 7618291 | 3199650 | 113993106 | 392112449 |
-| lfence | 4 | 0 | 272.489 | 150.736 | 0.553 | 2568379 | 1322215 | 37171635 | 122375990 |
-| lfence | 4 | 8 | 294.475 | 192.775 | 0.655 | 2565210 | 1039276 | 36822922 | 124473709 |
-| lfence | 65536 | 0 | 1171.942 | 1173.022 | 1.001 | 7628079 | 3189678 | 112743742 | 664045357 |
-| lfence | 65536 | 8 | 1210.732 | 1214.511 | 1.003 | 7629299 | 3191542 | 112847223 | 675155054 |
-| mask | 4 | 0 | 253.459 | 152.633 | 0.602 | 2565325 | 1648567 | 36578364 | 109415612 |
-| mask | 4 | 8 | 254.291 | 194.660 | 0.765 | 2563255 | 1117219 | 35563759 | 106998707 |
-| mask | 65536 | 0 | 740.614 | 1174.250 | 1.586 | 7605265 | 3038353 | 158385311 | 268230069 |
-| mask | 65536 | 8 | 879.983 | 1215.848 | 1.382 | 7604068 | 3290452 | 108008556 | 404501616 |
-| slh | 4 | 0 | 340.584 | 184.858 | 0.543 | 2570656 | 4052041 | 35373278 | 163620549 |
-| slh | 4 | 8 | 287.917 | 200.763 | 0.697 | 2566919 | 4042239 | 35381784 | 140516775 |
-| slh | 65536 | 0 | 813.646 | 970.026 | 1.192 | 7598758 | 5672180 | 106227078 | 321327068 |
-| slh | 65536 | 8 | 854.492 | 987.841 | 1.156 | 7623923 | 5916974 | 109079264 | 356387647 |
+| baseline | 4 | 0 | 258.368 | 151.392 | 0.586 | 2.566 | 1.444 | 14.40 | 0.453 |
+| baseline | 4 | 8 | 271.719 | 191.749 | 0.706 | 2.566 | 1.399 | 13.74 | 0.453 |
+| baseline | 65536 | 0 | 751.132 | 1173.905 | 1.563 | 7.602 | 3.169 | 15.00 | 0.362 |
+| baseline | 65536 | 8 | 867.874 | 1214.099 | 1.399 | 7.618 | 3.200 | 13.13 | 0.452 |
+| lfence | 4 | 0 | 272.489 | 150.736 | 0.553 | 2.568 | 1.322 | 13.64 | 0.449 |
+| lfence | 4 | 8 | 294.475 | 192.775 | 0.655 | 2.565 | 1.039 | 12.50 | 0.423 |
+| lfence | 65536 | 0 | 1171.942 | 1173.022 | 1.001 | 7.628 | 3.190 | 9.62 | 0.567 |
+| lfence | 65536 | 8 | 1210.732 | 1214.511 | 1.003 | 7.629 | 3.192 | 9.32 | 0.558 |
+| mask | 4 | 0 | 253.459 | 152.633 | 0.602 | 2.565 | 1.649 | 14.43 | 0.432 |
+| mask | 4 | 8 | 254.291 | 194.660 | 0.765 | 2.563 | 1.117 | 13.99 | 0.421 |
+| mask | 65536 | 0 | 740.614 | 1174.250 | 1.586 | 7.605 | 3.038 | 21.39 | 0.362 |
+| mask | 65536 | 8 | 879.983 | 1215.848 | 1.382 | 7.604 | 3.290 | 12.27 | 0.460 |
+| slh | 4 | 0 | 340.584 | 184.858 | 0.543 | 2.571 | 4.052 | 10.39 | 0.480 |
+| slh | 4 | 8 | 287.917 | 200.763 | 0.697 | 2.567 | 4.042 | 12.29 | 0.488 |
+| slh | 65536 | 0 | 813.646 | 970.026 | 1.192 | 7.599 | 5.672 | 13.06 | 0.395 |
+| slh | 65536 | 8 | 854.492 | 987.841 | 1.156 | 7.624 | 5.917 | 12.77 | 0.417 |
 
-- 4 KiB, W=0: IPC baseline 0.586, LFENCE 0.553, máscara 0.602; instrucciones/iteración 151.392, 150.736, 152.633; fallos de predicción 2565649, 2568379, 2565325.
-- 64 MiB, W=0: IPC baseline 1.563, LFENCE 1.001, máscara 1.586; instrucciones/iteración 1173.905, 1173.022, 1174.250; fallos de predicción 7602212, 7628079, 7605265.
+- 4 KiB, W=0: IPC baseline 0.586, LFENCE 0.553, máscara 0.602; instrucciones/iteración 151.392, 150.736, 152.633; fallos de predicción por iteración 2.566, 2.568, 2.565; L2 fill/cycle 0.453, 0.449, 0.432.
+- 4 KiB, W=0, SLH: IPC 0.543, instrucciones/iteración 184.858, fallos de predicción/iteración 2.571, fallos de caché/iteración 4.052 (baseline 1.444).
+- 64 MiB, W=0: IPC baseline 1.563, LFENCE 1.001, máscara 1.586; instrucciones/iteración 1173.905, 1173.022, 1174.250; fallos de predicción por iteración 7.602, 7.628, 7.605; L2 fill/cycle 0.362, 0.567, 0.362.
+- 64 MiB, W=0, SLH: IPC 1.192, instrucciones/iteración 970.026, fallos de predicción/iteración 7.599, fallos de caché/iteración 5.672 (baseline 3.169).
 - Contadores `stalled-cycles-backend` no disponibles en esta CPU (`<not supported>`); se usa `stalled-cycles-frontend` y el contador de relleno pendiente de L2 (`l2_fill_pending.l2_fill_busy`).
 - SLH aparece con Clang y `-mspeculative-load-hardening`; sus contadores se comparan en la misma tabla.
 
-Lectura: LFENCE reduce el IPC y los fallos de predicción no explican su coste; la máscara ejecuta más instrucciones por iteración pero mantiene un IPC alto. Las cifras concretas de cada fila son las de la tabla.
+Lectura: a 64 MiB LFENCE baja el IPC de 1.56 a 1.00 sin cambiar los fallos de predicción ni las instrucciones por iteración, mientras que L2 fill/cycle sube de 0.36 a 0.57: es consistente con que serializa los accesos y pierde paralelismo de memoria. La máscara ejecuta algo más de instrucciones pero conserva IPC y contadores de memoria similares a baseline. SLH queda en un punto intermedio de IPC y añade fallos de caché, lo que ayuda a explicar su coste intermedio. Las cifras concretas de cada fila son las de la tabla.
 
 <!-- fin fase 14 -->

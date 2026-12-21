@@ -1231,7 +1231,7 @@ def phase14() -> None:
         "fallos de predicción ni las instrucciones por iteración, mientras que "
         "L2 fill/cycle sube de 0.36 a 0.57: es consistente con que serializa "
         "los accesos y pierde paralelismo de memoria. La máscara ejecuta algo "
-        "más de instrucciones pero conserva IPC y contadores de mem"oria similares a baseline. SLH queda en un punto intermedio de IPC y añade fallos de caché, lo que ayuda a explicar su coste intermedio. Las cifras concretas de cada fila son las de la tabla."
+        "más de instrucciones pero conserva IPC y contadores de memoria similares a baseline. SLH queda en un punto intermedio de IPC y añade fallos de caché, lo que ayuda a explicar su coste intermedio. Las cifras concretas de cada fila son las de la tabla."
     )
     section(14, txt)
 
