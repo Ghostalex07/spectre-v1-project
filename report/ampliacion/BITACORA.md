@@ -146,3 +146,11 @@
 2026-12-21T19:16:55+01:00 gate: make test
 2026-12-21T19:16:55+01:00 gate: make validate
 2026-12-21T19:16:55+01:00 gate OK
+2026-12-21T19:16:55+01:00 commit fase 8
+2026-12-21T19:16:58+01:00 fase 8 OK: mapa fino de caché y detección de saltos
+2026-12-21T19:16:58+01:00 fase 9: heatmaps 2D de coste
+2026-12-21T19:16:58+01:00 INICIO análisis fase 9 :: python3 analysis/ampliacion.py phase9
+2026-12-21T19:16:59+01:00 OK análisis fase 9
+2026-12-21T19:16:59+01:00 gate: make test
+2026-12-21T19:17:00+01:00 gate: make validate
+2026-12-21T19:17:00+01:00 gate OK

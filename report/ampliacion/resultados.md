@@ -106,3 +106,14 @@ Sesión: `20261221-181619-f8`. Derivado: `cache_map_f8.csv`, saltos en `cache_ma
 Criterio de salto: cociente >= 1.5 y diferencia >= 1 ciclo TSC entre tamaños consecutivos. Los primeros saltos se interpretan como L1d, L2 y L3. El barrido opcional de `stride` para el tamaño de línea no se realizó.
 
 <!-- fin fase 8 -->
+
+<!-- fase 9 -->
+## Fase 9
+
+Sesiones v2: 20261221-174101-e3v2, 20261221-174215-e3v2, 20261221-174328-e3v2. Derivado: `e3_heatmap_f9.csv`; figuras `heatmap_baseline.png`, `heatmap_lfence.png`, `heatmap_mask.png`.
+
+- Baseline: color = tiempo base en ns por iteración.
+- LFENCE y máscara: color = sobrecoste porcentual frente a baseline en la misma condición (W, predictibilidad y tamaño de array).
+- Se usan las tres sesiones v2 agregadas por mediana; los mapas permiten comparar el patrón W × predictibilidad a 4 KiB y 64 MiB.
+
+<!-- fin fase 9 -->
