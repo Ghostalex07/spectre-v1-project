@@ -50,3 +50,24 @@ Sesión: `20261221-175046-f4`. Umbral calibrado: **138** (valle entre p95 de aci
 Ancho de banda de baseline: 20.9758 bytes correctos/s. Un 0 % observado no demuestra invulnerabilidad: es la tasa estimada con estas 200 repeticiones y este umbral.
 
 <!-- fin fase 4 -->
+
+<!-- fase 5 -->
+## Fase 5
+
+Sesión: `20261221-175046-f4`. Derivados: `e2_train_sweep_f5.csv`, `e2_threshold_sweep_f5.csv`; figuras `e2_tasa_entrenamiento.png`, `e2_tasa_umbral.png`.
+
+| entrenamientos | aciertos/total | % correcto | IC95 |
+|---|---|---|---|
+| 1 | 0/0 | 0.000 | [nan; nan] |
+| 2 | 0/0 | 0.000 | [nan; nan] |
+| 3 | 0/0 | 0.000 | [nan; nan] |
+| 5 | 0/0 | 0.000 | [nan; nan] |
+| 8 | 0/0 | 0.000 | [nan; nan] |
+| 16 | 0/0 | 0.000 | [nan; nan] |
+| 32 | 0/0 | 0.000 | [nan; nan] |
+
+- Primer entrenamiento con tasa medida >= 90 %: ninguno.
+- Rango de umbral con tasa esperada >= 90 %: 98 a 178 ciclos TSC.
+- Modelo binomial aproximado con las CDF empíricas de E1 (1000 intentos, 5 ataques, 255 candidatosCompetidores). En el umbral medido T=138, el modelo predice 100.000 %.
+
+<!-- fin fase 5 -->

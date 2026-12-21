@@ -83,3 +83,32 @@
 2026-12-21T19:15:48+01:00 gate: make test
 2026-12-21T19:15:49+01:00 gate: make validate
 2026-12-21T19:15:49+01:00 gate OK
+2026-12-21T19:15:49+01:00 commit fase 4
+2026-12-21T19:15:52+01:00 fase 4 OK: E2 real: tasas, IC95 y ancho de banda
+2026-12-21T19:15:52+01:00 fase 5: E2 según entrenamiento y umbral
+2026-12-21T19:15:53+01:00 snapshot frecuencia f5_train1_before
+2026-12-21T19:15:53+01:00 E2 fase5 train=1 T=138 elapsed=0.014s
+2026-12-21T19:15:53+01:00 snapshot frecuencia f5_train1_after
+2026-12-21T19:15:54+01:00 snapshot frecuencia f5_train2_before
+2026-12-21T19:15:54+01:00 E2 fase5 train=2 T=138 elapsed=0.014s
+2026-12-21T19:15:55+01:00 snapshot frecuencia f5_train2_after
+2026-12-21T19:15:55+01:00 snapshot frecuencia f5_train3_before
+2026-12-21T19:15:55+01:00 E2 fase5 train=3 T=138 elapsed=0.015s
+2026-12-21T19:15:56+01:00 snapshot frecuencia f5_train3_after
+2026-12-21T19:15:56+01:00 snapshot frecuencia f5_train5_before
+2026-12-21T19:15:56+01:00 E2 fase5 train=5 T=138 elapsed=0.014s
+2026-12-21T19:15:57+01:00 snapshot frecuencia f5_train5_after
+2026-12-21T19:15:58+01:00 snapshot frecuencia f5_train8_before
+2026-12-21T19:15:58+01:00 E2 fase5 train=8 T=138 elapsed=0.015s
+2026-12-21T19:15:58+01:00 snapshot frecuencia f5_train8_after
+2026-12-21T19:15:59+01:00 snapshot frecuencia f5_train16_before
+2026-12-21T19:15:59+01:00 E2 fase5 train=16 T=138 elapsed=0.015s
+2026-12-21T19:15:59+01:00 snapshot frecuencia f5_train16_after
+2026-12-21T19:16:00+01:00 snapshot frecuencia f5_train32_before
+2026-12-21T19:16:00+01:00 E2 fase5 train=32 T=138 elapsed=0.014s
+2026-12-21T19:16:01+01:00 snapshot frecuencia f5_train32_after
+2026-12-21T19:16:01+01:00 INICIO análisis fase 5 :: python3 analysis/ampliacion.py phase5
+2026-12-21T19:16:02+01:00 OK análisis fase 5
+2026-12-21T19:16:02+01:00 gate: make test
+2026-12-21T19:16:02+01:00 gate: make validate
+2026-12-21T19:16:02+01:00 gate OK

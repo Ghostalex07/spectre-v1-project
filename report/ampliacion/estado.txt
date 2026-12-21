@@ -2,3 +2,4 @@ fase 0 estado=ok 2026-12-21T18:41:01+01:00 preparación, guion maestro y aviso e
 fase 1 estado=ok 2026-12-21T18:44:48+01:00 E3 v2 en tres sesiones, comparativa con v1
 fase 2 estado=ok 2026-12-21T18:48:07+01:00 frecuencia real del núcleo y recálculo de L1d
 fase 3 estado=ok 2026-12-21T18:50:46+01:00 L3 frente a TLB con páginas grandes
+fase 4 estado=ok 2026-12-21T19:15:52+01:00 E2 real: tasas, IC95 y ancho de banda
