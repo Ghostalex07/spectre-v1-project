@@ -239,3 +239,5 @@ Se completaron las fases 0 a 11 en la rama `ampliacion`, sin tocar `main`, las e
 - **Heatmaps:** tres figuras generadas para baseline, LFENCE y máscara.
 
 **Pendiente / a revisar por el usuario:** revisar los textos y figuras nuevas; decidir si se mide SLH cuando haya Clang y si se hace el barrido de `stride`; revisar que la campaña E2 usa un único umbral y pocas repeticiones; y decidir si esta rama se integra o se queda como está (no se ha fusionado con `main`).
+
+2026-12-21 fase 12 OK: clang 18.1.3, perf 6.8.12 y cpupower instalados; docs/ampliacion2.md movido

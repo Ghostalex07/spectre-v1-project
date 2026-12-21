@@ -10,3 +10,4 @@ fase 9 estado=ok 2026-12-21T19:17:03+01:00 heatmaps 2D de coste E3 v2
 fase 5 estado=ok 2026-12-21T19:43:12+01:00 E2: barrido de entrenamientos y modelo de umbral
 fase 10 estado=ok 2026-12-21T19:43:16+01:00 frecuencia durante la campaña y variación térmica
 fase 11 estado=ok 2026-12-21T19:43:20+01:00 informe extendido de la ampliación
+fase 12 estado=ok 2026-12-21 clang, perf y cpupower disponibles

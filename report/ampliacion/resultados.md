@@ -136,3 +136,16 @@ Derivado: `thermal_freq_f10.csv`; figura `figures/ampliacion/frecuencia_termica_
 Generado `report/ampliacion/resumen.md` a partir de los derivados y secciones de fases anteriores.
 
 <!-- fin fase 11 -->
+
+<!-- fase 12 -->
+## Fase 12
+
+Herramientas comprobadas:
+
+- `clang`: Ubuntu clang version 18.1.3 (1ubuntu1), paquete `clang 1:18.0-59~exp2` / `clang-18 1:18.1.3-1ubuntu1`.
+- `perf`: perf version 6.8.12; paquetes `linux-tools-6.8.0-155-generic`, `linux-tools-6.8.0-155`, `linux-tools-common 6.8.0-155.155` (y `linux-tools-6.8.0-151*`).
+- `cpupower`: cpupower 6.8.12.
+
+Clang y perf están disponibles. El documento `ampliacion2.md` se movió a `docs/ampliacion2.md` en la rama `ampliacion`.
+
+<!-- fin fase 12 -->
