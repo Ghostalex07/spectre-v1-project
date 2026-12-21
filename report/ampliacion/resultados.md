@@ -26,3 +26,12 @@ Sesión: `20261221-174638-f2`. Derivado: `data/derived/ampliacion/f2_core_freq_s
 Conclusión: frecuencia real 4.32 GHz; L1d = 4.0 ciclos; el supuesto de 4 ciclos se confirma: sí.
 
 <!-- fin fase 2 -->
+
+<!-- fase 3 -->
+## Fase 3
+
+Sesión: `20261221-174807-f3`. Derivado: `data/derived/ampliacion/e1_hierarchy_hugepage_f3.csv`; figura `figures/ampliacion/e1_hierarchy_hugepage_f3.png`.
+
+Con páginas grandes se mantiene la meseta de L3 hasta 32768.0 KiB (último punto por debajo de 80 ns). `anon_hugepages_kb` máximo = 262144.
+
+<!-- fin fase 3 -->

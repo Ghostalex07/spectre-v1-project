@@ -48,3 +48,14 @@
 2026-12-21T18:48:03+01:00 gate: make test
 2026-12-21T18:48:04+01:00 gate: make validate
 2026-12-21T18:48:04+01:00 gate OK
+2026-12-21T18:48:04+01:00 commit fase 2
+2026-12-21T18:48:07+01:00 fase 2 OK: frecuencia real del núcleo y recálculo de L1d
+2026-12-21T18:48:07+01:00 fase 3: L3 frente a TLB con páginas grandes
+2026-12-21T18:48:07+01:00 entorno recogido para 20261221-174807-f3
+2026-12-21T18:48:08+01:00 snapshot frecuencia f3_20261221-174807-f3_before
+2026-12-21T18:50:42+01:00 snapshot frecuencia f3_20261221-174807-f3_after
+2026-12-21T18:50:42+01:00 INICIO análisis fase 3 :: python3 analysis/ampliacion.py phase3
+2026-12-21T18:50:42+01:00 OK análisis fase 3
+2026-12-21T18:50:42+01:00 gate: make test
+2026-12-21T18:50:43+01:00 gate: make validate
+2026-12-21T18:50:43+01:00 gate OK
