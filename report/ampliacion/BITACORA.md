@@ -222,3 +222,20 @@
 2026-12-21T19:43:17+01:00 commit fase 11
 2026-12-21T19:43:20+01:00 fase 11 OK: informe extendido de la ampliación
 2026-12-21T19:43:20+01:00 AMPLIACIÓN COMPLETADA: fases 0 a 11
+
+## Resumen final en palabras sencillas
+
+Se completaron las fases 0 a 11 en la rama `ampliacion`, sin tocar `main`, las etiquetas `entrega-*`, `report/latex`, `report/entrega` ni `report/presentacion`.
+
+- **Fases 0–5, 7–11:** hechas y con resultados en `report/ampliacion/resultados.md` y en `report/ampliacion/resumen.md`.
+- **Fase 6 (SLH/Clang):** no se pudo medir porque Clang no está instalado; se documentó como pendiente y se siguió.
+- **E3 v2:** tres sesiones válidas. Con 64 MiB, LFENCE cuesta de mediana 202.9 % (rango 10.4–836.6 %) y la máscara 2.5 % (rango −10.6–10.2 %); a 4 KiB no hay cambio sistemático frente a v1.
+- **Frecuencia y L1d:** frecuencia real del núcleo 4.309–4.325 GHz; L1d queda en 4.02 ciclos de núcleo, así que el supuesto de 4 ciclos se confirma. La variación térmica durante la campaña fue pequeña (1.27 % entre medianas de las 56 instantáneas).
+- **Huge pages:** con páginas grandes la meseta de L3 llega hasta 32 MiB por debajo de 80 ns; `anon_hugepages_kb` fue positivo.
+- **E2:** con umbral 138, baseline acierta 8000/8000 (100 %, IC95 99.952–100) y LFENCE y máscara 0/8000 (0 %, IC95 0–0.048); baseline recupera unos 20.98 bytes correctos/s. El 0 % no demuestra invulnerabilidad.
+- **Entrenamientos:** con 1 entrenamiento la tasa es 0 %, con 2 sube a 35.1 % y desde 3 es 100 % (con umbral 138).
+- **Compilador:** gcc −O0/−O2/−O3 conserva la máscara; el sobrecoste mediano baja de 6.73 % (−O0) a 1.10 % (−O2) y ronda 0 % en −O3.
+- **Mapa de caché:** saltos detectados en 32→40 KiB (L1d), 512→640 KiB (L2) y 16384→20480 KiB (L3). El barrido de `stride` no se hizo.
+- **Heatmaps:** tres figuras generadas para baseline, LFENCE y máscara.
+
+**Pendiente / a revisar por el usuario:** revisar los textos y figuras nuevas; decidir si se mide SLH cuando haya Clang y si se hace el barrido de `stride`; revisar que la campaña E2 usa un único umbral y pocas repeticiones; y decidir si esta rama se integra o se queda como está (no se ha fusionado con `main`).
