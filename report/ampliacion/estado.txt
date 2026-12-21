@@ -9,3 +9,4 @@ fase 7 estado=ok 2026-12-21T19:16:19+01:00 estudio de compilador gcc -O0/-O2/-O3
 fase 8 estado=ok 2026-12-21T19:16:58+01:00 mapa fino de caché y detección de saltos
 fase 9 estado=ok 2026-12-21T19:17:03+01:00 heatmaps 2D de coste E3 v2
 fase 10 estado=ok 2026-12-21T19:17:07+01:00 frecuencia durante la campaña y variación térmica
+fase 11 estado=ok 2026-12-21T19:17:10+01:00 informe extendido de la ampliación
