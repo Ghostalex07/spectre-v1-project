@@ -93,3 +93,16 @@ Sesión: `20261221-181608-f7`. Derivado: `compiler_study_f7.csv`; listados objdu
 Nota: en `-O2` la máscara naïve de E2 compila a `cmovae`; en E3 el bucle `load_mask` usa ensamblador en línea para conservar `cmp/sbb/and`. Aquí se comprueba la variante E3 con gcc en tres niveles de optimización; no se dispone de Clang.
 
 <!-- fin fase 7 -->
+
+<!-- fase 8 -->
+## Fase 8
+
+Sesión: `20261221-181619-f8`. Derivado: `cache_map_f8.csv`, saltos en `cache_map_jumps_f8.csv`; figura `figures/ampliacion/cache_map_f8.png`.
+
+| de (KiB) | a (KiB) | ciclos antes | ciclos después | salto |
+|---|---|---|---|---|
+| 32.0 | 40.0 | 2.1280 | 6.2996 | 2.96 |
+
+Criterio de salto: cociente >= 1.5 y diferencia >= 1 ciclo TSC entre tamaños consecutivos. Los primeros saltos se interpretan como L1d, L2 y L3. El barrido opcional de `stride` para el tamaño de línea no se realizó.
+
+<!-- fin fase 8 -->

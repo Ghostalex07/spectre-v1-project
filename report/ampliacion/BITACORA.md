@@ -135,3 +135,14 @@
 2026-12-21T19:16:15+01:00 gate: make test
 2026-12-21T19:16:16+01:00 gate: make validate
 2026-12-21T19:16:16+01:00 gate OK
+2026-12-21T19:16:16+01:00 commit fase 7
+2026-12-21T19:16:19+01:00 fase 7 OK: estudio de compilador gcc -O0/-O2/-O3
+2026-12-21T19:16:19+01:00 fase 8: mapa fino de caché
+2026-12-21T19:16:19+01:00 entorno recogido para 20261221-181619-f8
+2026-12-21T19:16:20+01:00 snapshot frecuencia f8_20261221-181619-f8_before
+2026-12-21T19:16:54+01:00 snapshot frecuencia f8_20261221-181619-f8_after
+2026-12-21T19:16:54+01:00 INICIO análisis fase 8 :: python3 analysis/ampliacion.py phase8
+2026-12-21T19:16:55+01:00 OK análisis fase 8
+2026-12-21T19:16:55+01:00 gate: make test
+2026-12-21T19:16:55+01:00 gate: make validate
+2026-12-21T19:16:55+01:00 gate OK
