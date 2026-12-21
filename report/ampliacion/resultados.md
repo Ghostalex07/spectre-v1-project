@@ -58,17 +58,17 @@ Sesión: `20261221-175046-f4`. Derivados: `e2_train_sweep_f5.csv`, `e2_threshold
 
 | entrenamientos | aciertos/total | % correcto | IC95 |
 |---|---|---|---|
-| 1 | 0/0 | 0.000 | [nan; nan] |
-| 2 | 0/0 | 0.000 | [nan; nan] |
-| 3 | 0/0 | 0.000 | [nan; nan] |
-| 5 | 0/0 | 0.000 | [nan; nan] |
-| 8 | 0/0 | 0.000 | [nan; nan] |
-| 16 | 0/0 | 0.000 | [nan; nan] |
-| 32 | 0/0 | 0.000 | [nan; nan] |
+| 1 | 0/4000 | 0.000 | [0.000; 0.096] |
+| 2 | 1403/4000 | 35.075 | [33.611; 36.568] |
+| 3 | 4000/4000 | 100.000 | [99.904; 100.000] |
+| 5 | 4000/4000 | 100.000 | [99.904; 100.000] |
+| 8 | 4000/4000 | 100.000 | [99.904; 100.000] |
+| 16 | 4000/4000 | 100.000 | [99.904; 100.000] |
+| 32 | 4000/4000 | 100.000 | [99.904; 100.000] |
 
-- Primer entrenamiento con tasa medida >= 90 %: ninguno.
+- Primer entrenamiento con tasa medida >= 90 %: 3.
 - Rango de umbral con tasa esperada >= 90 %: 98 a 178 ciclos TSC.
-- Modelo binomial aproximado con las CDF empíricas de E1 (1000 intentos, 5 ataques, 255 candidatosCompetidores). En el umbral medido T=138, el modelo predice 100.000 %.
+- Modelo binomial aproximado con las CDF empíricas de E1 (1000 intentos, 5 ataques, 255 candidatos competidores). En el umbral medido T=138, el modelo predice 100.000 %.
 
 <!-- fin fase 5 -->
 

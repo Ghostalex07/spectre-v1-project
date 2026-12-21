@@ -175,3 +175,30 @@
 2026-12-21T19:17:10+01:00 fase 11 OK: informe extendido de la ampliación
 2026-12-21T19:17:10+01:00 AMPLIACIÓN COMPLETADA: fases 0 a 11
 2026-12-21T19:18:15+01:00 corrección: umbral de fase 5 sin CR, textos de fases 1/3/8 y detección de saltos; se reanudan 5, 10 y 11
+2026-12-21T19:18:25+01:00 fase 5: E2 según entrenamiento y umbral
+2026-12-21T19:18:26+01:00 snapshot frecuencia f5_train1_before
+2026-12-21T19:21:18+01:00 E2 fase5 train=1 T=138 elapsed=172.717s
+2026-12-21T19:21:19+01:00 snapshot frecuencia f5_train1_after
+2026-12-21T19:21:20+01:00 snapshot frecuencia f5_train2_before
+2026-12-21T19:24:15+01:00 E2 fase5 train=2 T=138 elapsed=175.785s
+2026-12-21T19:24:16+01:00 snapshot frecuencia f5_train2_after
+2026-12-21T19:24:17+01:00 snapshot frecuencia f5_train3_before
+2026-12-21T19:27:18+01:00 E2 fase5 train=3 T=138 elapsed=181.319s
+2026-12-21T19:27:18+01:00 snapshot frecuencia f5_train3_after
+2026-12-21T19:27:19+01:00 snapshot frecuencia f5_train5_before
+2026-12-21T19:30:27+01:00 E2 fase5 train=5 T=138 elapsed=187.713s
+2026-12-21T19:30:27+01:00 snapshot frecuencia f5_train5_after
+2026-12-21T19:30:28+01:00 snapshot frecuencia f5_train8_before
+2026-12-21T19:33:48+01:00 E2 fase5 train=8 T=138 elapsed=199.750s
+2026-12-21T19:33:48+01:00 snapshot frecuencia f5_train8_after
+2026-12-21T19:33:49+01:00 snapshot frecuencia f5_train16_before
+2026-12-21T19:37:45+01:00 E2 fase5 train=16 T=138 elapsed=236.280s
+2026-12-21T19:37:46+01:00 snapshot frecuencia f5_train16_after
+2026-12-21T19:37:46+01:00 snapshot frecuencia f5_train32_before
+2026-12-21T19:43:06+01:00 E2 fase5 train=32 T=138 elapsed=319.995s
+2026-12-21T19:43:07+01:00 snapshot frecuencia f5_train32_after
+2026-12-21T19:43:07+01:00 INICIO análisis fase 5 :: python3 analysis/ampliacion.py phase5
+2026-12-21T19:43:08+01:00 OK análisis fase 5
+2026-12-21T19:43:08+01:00 gate: make test
+2026-12-21T19:43:09+01:00 gate: make validate
+2026-12-21T19:43:09+01:00 gate OK
