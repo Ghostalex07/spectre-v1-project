@@ -71,3 +71,10 @@ Sesión: `20261221-175046-f4`. Derivados: `e2_train_sweep_f5.csv`, `e2_threshold
 - Modelo binomial aproximado con las CDF empíricas de E1 (1000 intentos, 5 ataques, 255 candidatosCompetidores). En el umbral medido T=138, el modelo predice 100.000 %.
 
 <!-- fin fase 5 -->
+
+<!-- fase 6 -->
+## Fase 6
+
+Clang no está instalado en esta máquina (`command -v clang` vacío). No se instala nada; la variante SLH y su coste se saltan. Queda como trabajo futuro.
+
+<!-- fin fase 6 -->

@@ -112,3 +112,12 @@
 2026-12-21T19:16:02+01:00 gate: make test
 2026-12-21T19:16:02+01:00 gate: make validate
 2026-12-21T19:16:02+01:00 gate OK
+2026-12-21T19:16:02+01:00 commit fase 5
+2026-12-21T19:16:05+01:00 fase 5 OK: E2: barrido de entrenamientos y modelo de umbral
+2026-12-21T19:16:05+01:00 fase 6: SLH con Clang
+2026-12-21T19:16:05+01:00 Clang no disponible: se salta SLH
+2026-12-21T19:16:05+01:00 INICIO análisis fase 6 :: python3 analysis/ampliacion.py phase6
+2026-12-21T19:16:05+01:00 OK análisis fase 6
+2026-12-21T19:16:05+01:00 gate: make test
+2026-12-21T19:16:06+01:00 gate: make validate
+2026-12-21T19:16:06+01:00 gate OK
