@@ -202,3 +202,12 @@
 2026-12-21T19:43:08+01:00 gate: make test
 2026-12-21T19:43:09+01:00 gate: make validate
 2026-12-21T19:43:09+01:00 gate OK
+2026-12-21T19:43:09+01:00 commit fase 5
+2026-12-21T19:43:12+01:00 fase 5 OK: E2: barrido de entrenamientos y modelo de umbral
+2026-12-21T19:43:12+01:00 fase 10: térmico
+2026-12-21T19:43:12+01:00 snapshot frecuencia f10_end
+2026-12-21T19:43:12+01:00 INICIO análisis fase 10 :: python3 analysis/ampliacion.py phase10
+2026-12-21T19:43:13+01:00 OK análisis fase 10
+2026-12-21T19:43:13+01:00 gate: make test
+2026-12-21T19:43:14+01:00 gate: make validate
+2026-12-21T19:43:14+01:00 gate OK
