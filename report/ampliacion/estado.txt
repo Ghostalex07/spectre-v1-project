@@ -11,3 +11,4 @@ fase 5 estado=ok 2026-12-21T19:43:12+01:00 E2: barrido de entrenamientos y model
 fase 10 estado=ok 2026-12-21T19:43:16+01:00 frecuencia durante la campaña y variación térmica
 fase 11 estado=ok 2026-12-21T19:43:20+01:00 informe extendido de la ampliación
 fase 12 estado=ok 2026-12-21 clang, perf y cpupower disponibles
+fase 13 estado=ok 2026-12-21T20:13:40+01:00 SLH de Clang: coste E3 y eficacia E2

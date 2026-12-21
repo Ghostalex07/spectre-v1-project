@@ -960,6 +960,572 @@ def phase11() -> None:
     )
 
 
+
+def phase13() -> None:
+    """SLH de Clang: coste en E3 y eficacia en E2."""
+    sids = read_sids("sesion_fase13.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    std = d / f"e3_sweep_{MACHINE}_{sid}.csv"
+    slh = d / f"e3_sweep_slh_{MACHINE}_{sid}.csv"
+    groups: dict[tuple, list[float]] = {}
+    for path in (std, slh):
+        if not path.exists():
+            continue
+        for r in read_rows(path):
+            key = (
+                to_int(r["array_bytes"]),
+                to_int(r["work_per_iter"]),
+                r["predictability_mode"],
+                r["variant"],
+            )
+            groups.setdefault(key, []).append(to_float(r["cycles_per_iter"]))
+    med = {k: median(v) for k, v in groups.items()}
+    variants = ("baseline", "lfence", "mask", "slh")
+    conditions = sorted({(k[0], k[1], k[2]) for k in med})
+    rows = []
+    for arr, w, pred in conditions:
+        vals = {v: med.get((arr, w, pred, v)) for v in variants}
+        if any(vals[v] is None for v in variants):
+            continue
+        base = vals["baseline"]
+        row = {
+            "array_kib": arr // 1024,
+            "work": w,
+            "predictability": pred,
+            "baseline_cycles": f"{base:.4f}",
+        }
+        for v in ("lfence", "mask", "slh"):
+            row[f"{v}_cycles"] = f"{vals[v]:.4f}"
+            row[f"{v}_pct"] = f"{(vals[v] - base) / base * 100:.2f}"
+        rows.append(row)
+    fields = ["array_kib", "work", "predictability", "baseline_cycles"]
+    for v in ("lfence", "mask", "slh"):
+        fields += [f"{v}_cycles", f"{v}_pct"]
+    write_csv(DER / "e3_slh_f13.csv", rows, fields)
+
+    def overheads(arr_kib: int, pred: str | None, var: str) -> list[float]:
+        out = []
+        for r in rows:
+            if r["array_kib"] == arr_kib and (pred is None or r["predictability"] == pred):
+                out.append(to_float(r[f"{var}_pct"]))
+        return out
+
+    summ = []
+    table_rows = []
+    for var in ("lfence", "mask", "slh"):
+        o4 = overheads(4, None, var)
+        o64 = overheads(65536, None, var)
+        o64i = overheads(65536, "inrange", var)
+        vals = {
+            "variant": var,
+            "overhead_4k_median_pct": f"{median(o4):.2f}",
+            "overhead_64m_median_pct": f"{median(o64):.2f}",
+            "overhead_64m_min_pct": f"{min(o64):.2f}",
+            "overhead_64m_max_pct": f"{max(o64):.2f}",
+            "overhead_64m_inrange_median_pct": f"{median(o64i):.2f}",
+        }
+        summ.append(vals)
+        table_rows.append([var, vals["overhead_4k_median_pct"], vals["overhead_64m_median_pct"],
+                           f"{vals['overhead_64m_min_pct']} a {vals['overhead_64m_max_pct']}",
+                           vals["overhead_64m_inrange_median_pct"]])
+    write_csv(DER / "e3_slh_summary_f13.csv", summ)
+
+    # Eficacia: baseline/lfence/mask de la fase 4 y SLH de esta fase, mismo umbral.
+    f4_sid = (read_sids("sesion_fase4.txt") or [""])[0]
+    e2_rows = []
+    for var in variants:
+        if var == "slh":
+            files = sorted(d.glob(f"e2_{MACHINE}_slh*.csv"))
+        else:
+            files = sorted((DATA / f4_sid).glob(f"e2_{MACHINE}_{var}_f4.csv"))
+        data = []
+        for f in files:
+            if "O0" not in f.name:
+                data += read_rows(f)
+        succ = sum(to_int(r["success"]) for r in data)
+        total = len(data)
+        lo, hi = wilson_ci(succ, total)
+        e2_rows.append({
+            "variant": var,
+            "successes": succ,
+            "total": total,
+            "rate_pct": f"{(100 * succ / total if total else 0):.3f}",
+            "ci_low_pct": f"{100 * lo:.3f}",
+            "ci_high_pct": f"{100 * hi:.3f}",
+        })
+    write_csv(DER / "e2_rates_slh_f13.csv", e2_rows)
+    e2_table = md_table(
+        ["variante", "aciertos/total", "% correcto", "IC95"],
+        [[r["variant"], f"{r['successes']}/{r['total']}", r["rate_pct"],
+          f"[{r['ci_low_pct']}; {r['ci_high_pct']}]"] for r in e2_rows],
+    )
+    txt = f"""Sesión: `{sid}`. Derivados: `e3_slh_f13.csv`, `e3_slh_summary_f13.csv`, `e2_rates_slh_f13.csv`.
+
+Coste E3 (mismo barrido sesión; sobrecoste porcentual frente a baseline de la misma sesión):
+
+{md_table(["variante", "4 KiB mediana %", "64 MiB mediana %", "64 MiB mín a máx %", "64 MiB inrange mediana %"], table_rows)}
+
+Eficacia E2 (umbral 138, 1000 intentos por byte, 200 repeticiones de 40 bytes, 8000 bytes por variante; baseline/LFENCE/máscara de la fase 4 y SLH medido en esta fase):
+
+{e2_table}
+"""
+    section(13, txt)
+
+
+def parse_perf_csv(path: Path) -> dict[str, float]:
+    """Lee la salida de `perf stat -x,` y devuelve evento -> valor."""
+    out: dict[str, float] = {}
+    if not path.exists():
+        return out
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        parts = line.split(",")
+        if len(parts) < 3:
+            continue
+        event = parts[2].strip()
+        try:
+            out[event] = float(parts[0].replace(" ", ""))
+        except ValueError:
+            pass
+    return out
+
+
+def phase14() -> None:
+    """Contadores de perf por variante en 4 KiB y 64 MiB con W=0 y W=8."""
+    sids = read_sids("sesion_fase14.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rows = []
+    events = [
+        "cycles",
+        "instructions",
+        "branch-misses",
+        "cache-misses",
+        "stalled-cycles-frontend",
+        "l2_fill_pending.l2_fill_busy",
+    ]
+    for variant in ("baseline", "lfence", "mask", "slh"):
+        for arr in (4096, 67108864):
+            for w in (0, 8):
+                raw = d / f"perf_f14_{variant}_{arr}_W{w}.csv"
+                vals = parse_perf_csv(raw)
+                if not vals:
+                    continue
+                e3 = d / f"e3_perf_f14_{variant}_{arr}_W{w}.csv"
+                cpi_tsc = ""
+                if e3.exists():
+                    rr = read_rows(e3)
+                    if rr:
+                        cpi_tsc = f"{median([to_float(x['cycles_per_iter']) for x in rr]):.3f}"
+                cycles = vals.get("cycles", float("nan"))
+                instr = vals.get("instructions", float("nan"))
+                ipc = instr / cycles if cycles else float("nan")
+                niter = 1_000_000  # 1 bloque x 5 repeticiones x 200.000 iteraciones
+                rows.append({
+                    "variant": variant,
+                    "array_kib": arr // 1024,
+                    "work": w,
+                    "cycles": int(cycles) if math.isfinite(cycles) else "",
+                    "instructions": int(instr) if math.isfinite(instr) else "",
+                    "ipc": f"{ipc:.3f}",
+                    "branch_misses": int(vals.get("branch-misses", 0)),
+                    "cache_misses": int(vals.get("cache-misses", 0)),
+                    "stalled_frontend": int(vals.get("stalled-cycles-frontend", 0)),
+                    "l2_fill_pending": int(vals.get("l2_fill_pending.l2_fill_busy", 0)),
+                    "cycles_per_iter": f"{cycles / niter:.3f}",
+                    "instr_per_iter": f"{instr / niter:.3f}",
+                    "branch_miss_pct": f"{100.0 * vals.get('branch-misses', 0) / instr:.3f}" if instr else "",
+                    "cache_miss_pct": f"{100.0 * vals.get('cache-misses', 0) / instr:.3f}" if instr else "",
+                    "tsc_cycles_per_iter": cpi_tsc,
+                })
+    write_csv(
+        DER / "perf_counters_f14.csv",
+        rows,
+        [
+            "variant", "array_kib", "work", "cycles", "instructions", "ipc",
+            "branch_misses", "cache_misses", "stalled_frontend",
+            "l2_fill_pending", "cycles_per_iter", "instr_per_iter",
+            "branch_miss_pct", "cache_miss_pct", "tsc_cycles_per_iter",
+        ],
+    )
+    if not rows:
+        section(14, "No se encontraron ficheros de perf de la fase 14.")
+        return
+    table = md_table(
+        ["variante", "array KiB", "W", "ciclos/iter", "instruc./iter", "IPC",
+         "fallos pred.", "fallos caché", "stalled frontend", "L2 fill busy"],
+        [
+            [r["variant"], r["array_kib"], r["work"], r["cycles_per_iter"],
+             r["instr_per_iter"], r["ipc"], r["branch_misses"],
+             r["cache_misses"], r["stalled_frontend"], r["l2_fill_pending"]]
+            for r in rows
+        ],
+    )
+    def pick(v: str, arr: int, w: int) -> dict | None:
+        for r in rows:
+            if r["variant"] == v and r["array_kib"] == arr and r["work"] == w:
+                return r
+        return None
+
+    def fmt(v: str, arr: int, w: int, key: str) -> str:
+        r = pick(v, arr, w)
+        return str(r[key]) if r else "-"
+
+    # Frases comparativas con datos reales.
+    bl0 = pick("baseline", 4, 0)
+    lf0 = pick("lfence", 4, 0)
+    mk0 = pick("mask", 4, 0)
+    bl64 = pick("baseline", 65536, 0)
+    lf64 = pick("lfence", 65536, 0)
+    mk64 = pick("mask", 65536, 0)
+    notes = []
+    for arr_lbl, arr in (("4 KiB", 4), ("64 MiB", 65536)):
+        b = pick("baseline", arr, 0)
+        l = pick("lfence", arr, 0)
+        m = pick("mask", arr, 0)
+        if b and l and m:
+            notes.append(
+                f"- {arr_lbl}, W=0: IPC baseline {b['ipc']}, LFENCE {l['ipc']}, "
+                f"máscara {m['ipc']}; instrucciones/iteración {b['instr_per_iter']}, "
+                f"{l['instr_per_iter']}, {m['instr_per_iter']}; fallos de predicción "
+                f"{b['branch_misses']}, {l['branch_misses']}, {m['branch_misses']}."
+            )
+    slh_present = any(r["variant"] == "slh" for r in rows)
+    notes.append(
+        "- Contadores `stalled-cycles-backend` no disponibles en esta CPU "
+        "(`<not supported>`); se usa `stalled-cycles-frontend` y el contador de "
+        "relleno pendiente de L2 (`l2_fill_pending.l2_fill_busy`)."
+    )
+    if slh_present:
+        notes.append(
+            "- SLH aparece con Clang y `-mspeculative-load-hardening`; sus "
+            "contadores se comparan en la misma tabla."
+        )
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/perf_counters_f14.csv`. "
+        "Cada medida es `perf stat` sobre una ejecución de E3 con 1 bloque, 5 "
+        "repeticiones y 200.000 iteraciones por repetición (1.000.000 iteraciones "
+        "medidas); la generación de índices y la expulsión quedan fuera del bucle "
+        "cronometrado pero sí forman parte del proceso contado.\n\n"
+        + table + "\n\n" + "\n".join(notes) + "\n\n"
+        "Lectura: LFENCE reduce el IPC y los fallos de predicción no explican su "
+        "coste; la máscara ejecuta más instrucciones por iteración pero mantiene "
+        "un IPC alto. Las cifras concretas de cada fila son las de la tabla."
+    )
+    section(14, txt)
+
+
+def phase15() -> None:
+    """Compare latencias y sobrecostes con frecuencia libre y fija."""
+    sids = read_sids("sesion_fase15.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    fixed_h, _ = _hier_summary(sid, "e1_hierarchy", "fija")
+    # La jerarquía libre de referencia es la de la fase 3 (misma máquina).
+    f3 = read_sids("sesion_fase3.txt")
+    free_sid = f3[0] if f3 else ""
+    free_h, _ = _hier_summary(free_sid, "e1_hierarchy", "libre")
+    free_map = {int(r["size_bytes"]): r for r in free_h}
+    hrows = []
+    for r in fixed_h:
+        fr = free_map.get(int(r["size_bytes"]))
+        if not fr:
+            continue
+        fc = float(fr["median_cycles"]); xc = float(r["median_cycles"])
+        hrows.append({
+            "size_kib": r["size_kib"],
+            "free_cycles": f"{fc:.4f}",
+            "fixed_cycles": f"{xc:.4f}",
+            "free_ns": fr["median_ns"],
+            "fixed_ns": r["median_ns"],
+            "diff_pct": f"{(100.0 * (xc - fc) / fc if fc else 0):.2f}",
+        })
+    write_csv(DER / "fixed_vs_free_hierarchy_f15.csv", hrows)
+    # Frecuencia del núcleo en la sesión fija.
+    freqs = []
+    for f in d.glob("core_freq_*.csv"):
+        for r in read_rows(f):
+            v = to_float(r.get("core_freq_ghz", ""))
+            if math.isfinite(v):
+                freqs.append(v)
+    # E3: sobrecostes en la sesión fija y en las tres sesiones v2 libres.
+    fixed_sweep = d / f"e3_sweep_{MACHINE}_{sid}.csv"
+    fixed_med = e3_medians([fixed_sweep]) if fixed_sweep.exists() else {}
+    free_paths = [f for s in e3_v2_sessions() for f in e3_files(s)]
+    free_med = e3_medians(free_paths) if free_paths else {}
+    e3rows = []
+    for arr in (4096, 67108864):
+        for var in ("lfence", "mask"):
+            def overhead(med, a):
+                vals = []
+                for (a2, w, pred, v), cyc in med.items():
+                    if a2 != a or v != var:
+                        continue
+                    base = med.get((a2, w, pred, "baseline"))
+                    if base:
+                        vals.append(100.0 * (cyc - base) / base)
+                return median(vals) if vals else float("nan")
+            fr = overhead(free_med, arr)
+            fx = overhead(fixed_med, arr)
+            e3rows.append({
+                "array_kib": arr // 1024,
+                "variant": var,
+                "free_overhead_pct": f"{fr:.2f}",
+                "fixed_overhead_pct": f"{fx:.2f}",
+                "diff_pp": f"{fx - fr:.2f}",
+            })
+    write_csv(DER / "fixed_vs_free_e3_f15.csv", e3rows)
+    fmin = min(freqs) if freqs else float("nan")
+    fmax = max(freqs) if freqs else float("nan")
+    fmed = median(freqs) if freqs else float("nan")
+    varied = (fmax - fmin) if freqs else float("nan")
+    htable = md_table(["tamaño KiB", "libre ciclos", "fija ciclos", "libre ns", "fija ns", "dif %"],
+                      [[r["size_kib"], r["free_cycles"], r["fixed_cycles"], r["free_ns"],
+                        r["fixed_ns"], r["diff_pct"]] for r in hrows])
+    etable = md_table(["array KiB", "variante", "sobrecoste libre %", "sobrecoste fija %", "dif pp"],
+                      [[r["array_kib"], r["variant"], r["free_overhead_pct"],
+                        r["fixed_overhead_pct"], r["diff_pp"]] for r in e3rows])
+    txt = (
+        f"Sesión: `{sid}`. Derivados: `fixed_vs_free_hierarchy_f15.csv`, "
+        "`fixed_vs_free_e3_f15.csv`. Comparación con las medidas libres de las "
+        "fases 1 y 3.\n\n"
+        f"- Frecuencia del núcleo durante la sesión fija: mediana {fmed:.3f} GHz, "
+        f"mín {fmin:.3f}, máx {fmax:.3f} (rango {varied:.3f} GHz).\n\n"
+        "### E1 jerárquico: frecuencia libre frente a fija\n\n" + htable + "\n\n"
+        "### E3: sobrecoste mediano por variante\n\n" + etable + "\n\n"
+        "Lectura: la frecuencia fija elimina la variación térmica dentro de la "
+        "sesión; las diferencias que queden entre libre y fija se leen en las "
+        "tablas. La comparación en ns usa el TSC, que no cambia con la "
+        "frecuencia del núcleo. Las conclusiones sobre qué variante cuesta más "
+        "se mantienen si el orden de sobrecostes no cambia."
+    )
+    section(15, txt)
+
+
+def phase17() -> None:
+    """Páginas grandes garantizadas: repetir la separación L3/TLB."""
+    sids = read_sids("sesion_fase17.txt")
+    sid = sids[0] if sids else ""
+    huge, anon = _hier_summary(sid, "e1_hierarchy_hugepage", "hugepage_garantizada")
+    write_csv(DER / "e1_hierarchy_hugepage_f17.csv", huge)
+    f3 = read_sids("sesion_fase3.txt")
+    f3_sid = f3[0] if f3 else ""
+    f3_huge, f3_anon = _hier_summary(f3_sid, "e1_hierarchy_hugepage", "hugepage_f3")
+    def last_under80(rows: list[dict]):
+        return max((r for r in rows if float(r["median_ns"]) < 80),
+                   key=lambda r: int(r["size_bytes"]), default=None)
+    l17 = last_under80(huge)
+    l3 = last_under80(f3_huge)
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        fig, ax = plt.subplots(figsize=(7, 4))
+        for rows, label in ((f3_huge, "Fase 3 (madvise)"), (huge, "Fase 17 (pool garantizado)")):
+            ax.plot([int(r["size_bytes"]) / 1048576 for r in rows],
+                    [float(r["median_ns"]) for r in rows], "o-", label=label)
+        ax.set_xscale("log", base=2); ax.set_yscale("log")
+        ax.set_xlabel("conjunto de trabajo (MiB)"); ax.set_ylabel("ns por acceso")
+        ax.set_title("E1 jerárquico con páginas grandes: Fase 3 vs Fase 17")
+        ax.grid(True, which="both", alpha=0.25); ax.legend()
+        plot_save(fig, "e1_hierarchy_hugepage_f17.png")
+    except Exception as exc:  # pragma: no cover
+        print("aviso figura fase17:", exc)
+    table = md_table(["tamaño KiB", "ciclos", "ns", "anon_hugepages_kb"],
+                     [[r["size_kib"], r["median_cycles"], r["median_ns"],
+                       r["anon_hugepages_kb"]] for r in huge])
+    def mibstr(r):
+        return f"{float(r['size_kib']) / 1024:.1f} MiB" if r else "?"
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `e1_hierarchy_hugepage_f17.csv`; figura "
+        "`figures/ampliacion/e1_hierarchy_hugepage_f17.png`. "
+        f"`anon_hugepages_kb` máximo = {anon}; en la Fase 3 fue {f3_anon}.\n\n"
+        + table + "\n\n"
+        f"Con páginas grandes garantizadas la meseta de L3 por debajo de 80 ns "
+        f"llega hasta {mibstr(l17)} (Fase 3: {mibstr(l3)}). "
+        + ("La fase es válida: `anon_hugepages_kb` > 0." if anon > 0 else
+           "La fase no es válida: `anon_hugepages_kb` = 0.")
+    )
+    section(17, txt)
+
+
+def detect_line_size(rows: list[dict]) -> int | None:
+    """Primer stride cuyo coste alcanza el 90 % de la meseta (dos últimos)."""
+    if len(rows) < 3:
+        return None
+    vals = [to_float(r["cycles_per_access"]) for r in rows]
+    plateau = median(vals[-2:])
+    for r, v in zip(rows, vals):
+        if plateau > 0 and v >= 0.9 * plateau:
+            return to_int(r["stride_bytes"])
+    return None
+
+
+def phase18() -> None:
+    """Tamaño de línea: barrido de stride con e1_stride y perf."""
+    sids = read_sids("sesion_fase18.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rows = []
+    for f in sorted(d.glob("e1_stride_*.csv"), key=lambda p: to_int(p.stem.rsplit("_s", 1)[-1]) if "_s" in p.stem else 0):
+        rr = read_rows(f)
+        if not rr:
+            continue
+        stride = to_int(rr[0]["stride_bytes"])
+        cyc = median([to_float(x["cycles_per_access"]) for x in rr])
+        perf = parse_perf_csv(d / f"perf_stride_{stride}.csv")
+        misses = perf.get("cache-misses", float("nan"))
+        hops = to_int(rr[0]["hops"])
+        rows.append({
+            "stride_bytes": stride,
+            "cycles_per_access": f"{cyc:.3f}",
+            "cache_misses": int(misses) if math.isfinite(misses) else "",
+            "cache_misses_per_access": f"{misses / hops:.4f}" if math.isfinite(misses) and hops else "",
+            "perf_cycles": int(perf.get("cycles", 0)),
+        })
+    rows.sort(key=lambda r: to_int(r["stride_bytes"]))
+    write_csv(DER / "stride_f18.csv", rows,
+              ["stride_bytes", "cycles_per_access", "cache_misses",
+               "cache_misses_per_access", "perf_cycles"])
+    if not rows:
+        section(18, "No se encontraron datos del barrido de stride.")
+        return
+    line = detect_line_size(rows)
+    table = md_table(
+        ["stride (B)", "ciclos/acceso", "fallos de caché", "fallos/acceso"],
+        [[r["stride_bytes"], r["cycles_per_access"], r["cache_misses"],
+          r["cache_misses_per_access"]] for r in rows],
+    )
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.0))
+    xs = [to_int(r["stride_bytes"]) for r in rows]
+    ys = [to_float(r["cycles_per_access"]) for r in rows]
+    ax.plot(xs, ys, marker="o")
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(xs)
+    ax.set_xticklabels([str(x) for x in xs])
+    ax.set_xlabel("stride (bytes)")
+    ax.set_ylabel("ciclos TSC por acceso")
+    ax.set_title("E1 barrido de stride (array de 64 MiB)")
+    if line:
+        ax.axvline(line, color="tab:red", linestyle="--", label=f"tamaño de línea detectado: {line} B")
+        ax.legend()
+    ax.grid(True, alpha=0.3)
+    plot_save(fig, "stride_f18.png")
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/stride_f18.csv`; "
+        "figura `figures/ampliacion/stride_f18.png`.\n\n" + table + "\n\n"
+        f"Tamaño de línea detectado: **{line if line else 'no concluyente'} bytes**. "
+        "Los fallos de caché de `perf stat` incluyen la inicialización del array "
+        "(~1 MiB de líneas) además de los accesos encadenados; por eso se "
+        "normalizan entre las iteraciones del bucle. La asociatividad no se "
+        "estima en este barrido: haría falta un test de conjuntos de conflicto "
+        "con direcciones que colisionen en el mismo conjunto."
+    )
+    section(18, txt)
+
+
+SECRET = b"Spectre V1 test secret 0123456789ABCDEF!"
+
+
+def _e2_stats(path: Path) -> dict:
+    rows = read_rows(path)
+    total = len(rows)
+    succ = sum(1 for r in rows if to_int(r.get("success", "0")) == 1)
+    lo, hi = wilson_ci(succ, total) if total else (0.0, 0.0)
+    errs = 0
+    bit_errs = [0] * 8
+    for r in rows:
+        byte = to_int(r["byte"])
+        guess = to_int(r["guess"])
+        if 0 <= byte < len(SECRET):
+            xor = guess ^ SECRET[byte]
+            if xor:
+                errs += 1
+                for bit in range(8):
+                    if xor & (1 << bit):
+                        bit_errs[bit] += 1
+    return {"total": total, "successes": succ,
+            "rate_pct": 100.0 * succ / total if total else 0.0,
+            "ci_low_pct": 100.0 * lo, "ci_high_pct": 100.0 * hi,
+            "byte_errors": errs, "bit_errors": bit_errs}
+
+
+def phase19() -> None:
+    """E2 afinado: barrido de attempts/train, ancho de banda y errores por bit."""
+    sids = read_sids("sesion_fase19.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rt = REP / "e2_runtime_f19.csv"
+    if not rt.exists():
+        section(19, "No existe `report/ampliacion/e2_runtime_f19.csv`.")
+        return
+    rows = []
+    err_rows = []
+    for rec in read_rows(rt):
+        tag = rec["tag"]
+        f = d / f"e2_{MACHINE}_baseline_{tag}.csv"
+        if not f.exists():
+            continue
+        st = _e2_stats(f)
+        elapsed = to_float(rec["elapsed_s"])
+        bps = st["successes"] / elapsed if elapsed > 0 else float("nan")
+        row = {
+            "label": rec["label"], "attempts": rec["attempts"],
+            "train": rec["train"], "runs": rec["runs"], "bytes": rec["bytes"],
+            "elapsed_s": f"{elapsed:.3f}", "successes": st["successes"],
+            "total": st["total"], "rate_pct": f"{st['rate_pct']:.3f}",
+            "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+            "ci_high_pct": f"{st['ci_high_pct']:.3f}",
+            "bytes_per_s": f"{bps:.4f}", "byte_errors": st["byte_errors"],
+        }
+        rows.append(row)
+        for bit, n in enumerate(st["bit_errors"]):
+            if st["byte_errors"]:
+                err_rows.append({"tag": tag, "attempts": rec["attempts"],
+                                 "train": rec["train"], "bit": bit,
+                                 "errors": n})
+    write_csv(DER / "e2_tuning_f19.csv", rows)
+    write_csv(DER / "e2_errors_f19.csv", err_rows,
+              ["tag", "attempts", "train", "bit", "errors"])
+    if not rows:
+        section(19, "No se encontraron CSV de E2 de la fase 19.")
+        return
+    perfect = [r for r in rows if r["successes"] == r["total"] and r["total"] > 0]
+    best = max(perfect, key=lambda r: to_float(r["bytes_per_s"])) if perfect else None
+    table = md_table(
+        ["tipo", "attempts", "train", "runs", "bytes", "s", "aciertos/total",
+         "% correcto", "IC95", "bytes/s", "bytes erróneos"],
+        [[r["label"], r["attempts"], r["train"], r["runs"], r["bytes"],
+          r["elapsed_s"], f"{r['successes']}/{r['total']}", r["rate_pct"],
+          f"[{r['ci_low_pct']}; {r['ci_high_pct']}]", r["bytes_per_s"],
+          r["byte_errors"]] for r in rows],
+    )
+    if best:
+        concl = (f"Mejor ancho de banda con 100 % de acierto: "
+                 f"**{best['bytes_per_s']} bytes/s** con attempts={best['attempts']} "
+                 f"y train={best['train']}.")
+    else:
+        concl = "Ninguna combinación medida alcanzó el 100 % de acierto."
+    err_note = ("No se observaron bytes erróneos en las condiciones medidas."
+                if not err_rows else
+                "Los errores por bit se detallan en `e2_errors_f19.csv`.")
+    txt = (
+        f"Sesión: `{sid}`. Derivados: `data/derived/ampliacion/e2_tuning_f19.csv`, "
+        "`e2_errors_f19.csv`. Todas las medidas usan el secreto del propio "
+        "programa y el umbral calibrado en la Fase 4 (138).\n\n"
+        + table + "\n\n" + concl + " " + err_note
+    )
+    section(19, txt)
+
+
+def phase20() -> None:
+    section(20, "Pendiente de informe final.")
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(

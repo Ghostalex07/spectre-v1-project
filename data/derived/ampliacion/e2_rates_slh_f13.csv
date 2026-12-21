@@ -1,0 +1,5 @@
+variant,successes,total,rate_pct,ci_low_pct,ci_high_pct
+baseline,8000,8000,100.000,99.952,100.000
+lfence,0,8000,0.000,0.000,0.048
+mask,0,8000,0.000,0.000,0.048
+slh,0,8000,0.000,0.000,0.048

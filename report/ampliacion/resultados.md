@@ -149,3 +149,27 @@ Herramientas comprobadas:
 Clang y perf están disponibles. El documento `ampliacion2.md` se movió a `docs/ampliacion2.md` en la rama `ampliacion`.
 
 <!-- fin fase 12 -->
+
+<!-- fase 13 -->
+## Fase 13
+
+Sesión: `20261221-190211-f13`. Derivados: `e3_slh_f13.csv`, `e3_slh_summary_f13.csv`, `e2_rates_slh_f13.csv`.
+
+Coste E3 (mismo barrido sesión; sobrecoste porcentual frente a baseline de la misma sesión):
+
+| variante | 4 KiB mediana % | 64 MiB mediana % | 64 MiB mín a máx % | 64 MiB inrange mediana % |
+|---|---|---|---|---|
+| lfence | 125.51 | 209.34 | 8.13 a 831.94 | 289.76 |
+| mask | 7.00 | 2.15 | -11.15 a 12.54 | 1.95 |
+| slh | 33.52 | 7.57 | -72.95 a 115.64 | 2.16 |
+
+Eficacia E2 (umbral 138, 1000 intentos por byte, 200 repeticiones de 40 bytes, 8000 bytes por variante; baseline/LFENCE/máscara de la fase 4 y SLH medido en esta fase):
+
+| variante | aciertos/total | % correcto | IC95 |
+|---|---|---|---|
+| baseline | 8000/8000 | 100.000 | [99.952; 100.000] |
+| lfence | 0/8000 | 0.000 | [0.000; 0.048] |
+| mask | 0/8000 | 0.000 | [0.000; 0.048] |
+| slh | 0/8000 | 0.000 | [0.000; 0.048] |
+
+<!-- fin fase 13 -->

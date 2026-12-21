@@ -1,0 +1,4 @@
+variant,overhead_4k_median_pct,overhead_64m_median_pct,overhead_64m_min_pct,overhead_64m_max_pct,overhead_64m_inrange_median_pct
+lfence,125.51,209.34,8.13,831.94,289.76
+mask,7.00,2.15,-11.15,12.54,1.95
+slh,33.52,7.57,-72.95,115.64,2.16

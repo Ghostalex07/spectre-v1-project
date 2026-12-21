@@ -82,14 +82,22 @@ case "$MODE" in
     SESSION="${SESSION_ID:-manual}"
     export SESSION_ID="$SESSION"
     OUT_DIR="$(prepare_out_dir "$MACHINE_ID")"
-    OUT="${E3_OUT:-$OUT_DIR/e3_sweep_${MACHINE_ID}_${SESSION}.csv}"
+    OUT="${OUT:-$OUT_DIR/e3_sweep_${MACHINE_ID}_${SESSION}.csv}"
     STATE="$OUT_DIR/freq_${MACHINE_ID}_${SESSION}.log"
     CPU="${PIN_CPU:-$(pick_cpu)}"
 
-    echo "[E3 barrido] machine_id=$MACHINE_ID profile=$PROFILE session=$SESSION"
+    E3_SLH="${E3_SLH:-0}"
+    if [ "$E3_SLH" = "1" ]; then
+      make -C "$ROOT" bin/e3_sweep_slh
+      E3_BIN="$ROOT/bin/e3_sweep_slh"
+      OUT="${E3_OUT:-$OUT_DIR/e3_sweep_slh_${MACHINE_ID}_${SESSION}.csv}"
+    else
+      E3_BIN="$ROOT/bin/e3_sweep"
+    fi
+    echo "[E3 barrido] machine_id=$MACHINE_ID profile=$PROFILE session=$SESSION slh=$E3_SLH"
     echo "[E3 barrido] W=$WORK pred=$PRED arrays=$ARRAYS iter=$ITER blocks=$BLOCKS reps=$REPS evict=$EVICT seed=$SEED cpu=$CPU"
     record_state "$STATE" before "$CPU"
-    PIN_CPU="$CPU" run_pinned "$ROOT/bin/e3_sweep" \
+    PIN_CPU="$CPU" run_pinned "$E3_BIN" \
       --machine-id "$MACHINE_ID" \
       --session-id "$SESSION" \
       --work "$WORK" \

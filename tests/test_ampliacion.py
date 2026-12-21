@@ -34,7 +34,7 @@ class TestAmpliacion(unittest.TestCase):
         self.assertIn("| 1 | 2 |", text)
 
     def test_phase_list_has_all(self):
-        for n in range(1, 12):
+        for n in [*range(1, 12), 13, 14, 15, 17, 18, 19, 20]:
             self.assertTrue(callable(getattr(ampliacion, f"phase{n}")))
 
 

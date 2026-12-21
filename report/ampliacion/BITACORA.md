@@ -87,25 +87,32 @@
 2026-12-21T19:15:52+01:00 fase 4 OK: E2 real: tasas, IC95 y ancho de banda
 2026-12-21T19:15:52+01:00 fase 5: E2 según entrenamiento y umbral
 2026-12-21T19:15:53+01:00 snapshot frecuencia f5_train1_before
-2026-12-21T19:15:53+01:00 E2 fase5 train=1 T=138 elapsed=0.014s
+2026-12-21T19:15:53+01:00 E2 fase5 train=1 T=138
+ elapsed=0.014s
 2026-12-21T19:15:53+01:00 snapshot frecuencia f5_train1_after
 2026-12-21T19:15:54+01:00 snapshot frecuencia f5_train2_before
-2026-12-21T19:15:54+01:00 E2 fase5 train=2 T=138 elapsed=0.014s
+2026-12-21T19:15:54+01:00 E2 fase5 train=2 T=138
+ elapsed=0.014s
 2026-12-21T19:15:55+01:00 snapshot frecuencia f5_train2_after
 2026-12-21T19:15:55+01:00 snapshot frecuencia f5_train3_before
-2026-12-21T19:15:55+01:00 E2 fase5 train=3 T=138 elapsed=0.015s
+2026-12-21T19:15:55+01:00 E2 fase5 train=3 T=138
+ elapsed=0.015s
 2026-12-21T19:15:56+01:00 snapshot frecuencia f5_train3_after
 2026-12-21T19:15:56+01:00 snapshot frecuencia f5_train5_before
-2026-12-21T19:15:56+01:00 E2 fase5 train=5 T=138 elapsed=0.014s
+2026-12-21T19:15:56+01:00 E2 fase5 train=5 T=138
+ elapsed=0.014s
 2026-12-21T19:15:57+01:00 snapshot frecuencia f5_train5_after
 2026-12-21T19:15:58+01:00 snapshot frecuencia f5_train8_before
-2026-12-21T19:15:58+01:00 E2 fase5 train=8 T=138 elapsed=0.015s
+2026-12-21T19:15:58+01:00 E2 fase5 train=8 T=138
+ elapsed=0.015s
 2026-12-21T19:15:58+01:00 snapshot frecuencia f5_train8_after
 2026-12-21T19:15:59+01:00 snapshot frecuencia f5_train16_before
-2026-12-21T19:15:59+01:00 E2 fase5 train=16 T=138 elapsed=0.015s
+2026-12-21T19:15:59+01:00 E2 fase5 train=16 T=138
+ elapsed=0.015s
 2026-12-21T19:15:59+01:00 snapshot frecuencia f5_train16_after
 2026-12-21T19:16:00+01:00 snapshot frecuencia f5_train32_before
-2026-12-21T19:16:00+01:00 E2 fase5 train=32 T=138 elapsed=0.014s
+2026-12-21T19:16:00+01:00 E2 fase5 train=32 T=138
+ elapsed=0.014s
 2026-12-21T19:16:01+01:00 snapshot frecuencia f5_train32_after
 2026-12-21T19:16:01+01:00 INICIO análisis fase 5 :: python3 analysis/ampliacion.py phase5
 2026-12-21T19:16:02+01:00 OK análisis fase 5
@@ -241,3 +248,4 @@ Se completaron las fases 0 a 11 en la rama `ampliacion`, sin tocar `main`, las e
 **Pendiente / a revisar por el usuario:** revisar los textos y figuras nuevas; decidir si se mide SLH cuando haya Clang y si se hace el barrido de `stride`; revisar que la campaña E2 usa un único umbral y pocas repeticiones; y decidir si esta rama se integra o se queda como está (no se ha fusionado con `main`).
 
 2026-12-21 fase 12 OK: clang 18.1.3, perf 6.8.12 y cpupower instalados; docs/ampliacion2.md movido
+2026-12-21T20:13:40+01:00 fase 13 OK: SLH cuesta mediana 33.5 % a 4 KiB y 7.6 % a 64 MiB; E2 0/8000 con IC95 0-0.048; sesion 20261221-190211-f13

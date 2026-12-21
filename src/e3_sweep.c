@@ -45,7 +45,11 @@
 #define CACHE_LINE_BYTES 64ULL
 #define DESIGN_VERSION "v2-fresh-evict"
 
+#if defined(VARIANT_ONLY_SLH)
+#define VARIANT_COUNT 1
+#else
 #define VARIANT_COUNT 3
+#endif
 
 static volatile uint8_t e3_sink;
 
@@ -96,6 +100,7 @@ static void usage(const char *prog) {
             "(defecto %llu B; 0 lo desactiva)\n"
             "  --dump-indices FILE    Escribe los índices generados y sale "
             "(solo para tests)\n"
+            "  --variant NOMBRE       Mide solo esa variante (baseline, lfence, mask)\n"
             "  --out FILE             CSV de salida (defecto stdout)\n"
             "  --help                 Muestra esta ayuda\n",
             prog, DEFAULT_WORK, DEFAULT_PRED, DEFAULT_ARRAYS,
@@ -274,6 +279,7 @@ static inline unsigned dependent_work(uint8_t value, unsigned work) {
 /* Las tres cargas van en funciones noinline separadas para que el
  * desensamblado de cada variante se pueda revisar por separado. */
 
+#if !defined(VARIANT_ONLY_SLH)
 __attribute__((noinline))
 static uint8_t load_baseline(const uint8_t *array, size_t x, size_t limit) {
     if (x < limit) return array[x];
@@ -308,13 +314,27 @@ static uint8_t load_mask(const uint8_t *array, size_t x, size_t limit) {
     }
     return 0;
 }
+#endif
+
+#if defined(VARIANT_ONLY_SLH)
+__attribute__((noinline))
+static uint8_t load_slh(const uint8_t *array, size_t x, size_t limit) {
+    if (x < limit) return array[x];
+    return 0;
+}
+#endif
 
 static const variant_spec variants[VARIANT_COUNT] = {
+#if defined(VARIANT_ONLY_SLH)
+    {"slh", load_slh},
+#else
     {"baseline", load_baseline},
     {"lfence", load_lfence},
     {"mask", load_mask},
+#endif
 };
 
+#if !defined(VARIANT_ONLY_SLH)
 static void run_baseline(const uint8_t *array, const size_t *indices, size_t n,
                          size_t limit, unsigned work) {
     for (size_t i = 0; i < n; i++) {
@@ -338,14 +358,29 @@ static void run_mask(const uint8_t *array, const size_t *indices, size_t n,
         e3_sink ^= (uint8_t)dependent_work(value, work);
     }
 }
+#endif
 
 typedef void (*run_fn)(const uint8_t *, const size_t *, size_t, size_t,
                        unsigned);
 
+#if defined(VARIANT_ONLY_SLH)
+static void run_slh(const uint8_t *array, const size_t *indices, size_t n,
+                    size_t limit, unsigned work) {
+    for (size_t i = 0; i < n; i++) {
+        uint8_t value = load_slh(array, indices[i], limit);
+        e3_sink ^= (uint8_t)dependent_work(value, work);
+    }
+}
+#endif
+
 static const run_fn run_variant[VARIANT_COUNT] = {
+#if defined(VARIANT_ONLY_SLH)
+    run_slh,
+#else
     run_baseline,
     run_lfence,
     run_mask,
+#endif
 };
 
 /* Deriva una semilla nueva de la base, la combinación (p, array, W) y el
@@ -477,6 +512,7 @@ int main(int argc, char **argv) {
     const char *session_id = getenv("SESSION_ID");
     const char *out_path = NULL;
     const char *dump_indices_path = NULL;
+    int selected_variant = -1;
     const char *work_text = DEFAULT_WORK;
     const char *pred_text = DEFAULT_PRED;
     const char *arrays_text = DEFAULT_ARRAYS;
@@ -529,6 +565,16 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--evict-bytes") == 0 && i + 1 < argc) {
             if (parse_size(argv[++i], &evict_bytes) != 0) {
                 fprintf(stderr, "error: --evict-bytes no es válido\n");
+                return 2;
+            }
+        } else if (strcmp(argv[i], "--variant") == 0 && i + 1 < argc) {
+            const char *want = argv[++i];
+            selected_variant = -1;
+            for (int v = 0; v < VARIANT_COUNT; v++) {
+                if (strcmp(want, variants[v].name) == 0) selected_variant = v;
+            }
+            if (selected_variant < 0) {
+                fprintf(stderr, "error: variante desconocida: %s\n", want);
                 return 2;
             }
         } else if (strcmp(argv[i], "--dump-indices") == 0 && i + 1 < argc) {
@@ -717,6 +763,8 @@ int main(int argc, char **argv) {
                         shuffle_variants(order, VARIANT_COUNT, &order_state);
                         for (int k = 0; k < VARIANT_COUNT; k++) {
                             int v = order[k];
+                            if (selected_variant >= 0 && v != selected_variant)
+                                continue;
                             ull warm = warmup < iterations ? warmup : iterations;
                             /* La expulsión va fuera de la región cronometrada.
                              * El calentamiento posterior vuelve a llenar la
