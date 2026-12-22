@@ -503,3 +503,21 @@ Sesión: `20261222-090813-f27`. Derivado: `data/derived/ampliacion/spec_window_f
 Último retardo con tasa >=50 %: **32** operaciones; primer retardo con tasa <50 %: **64**. La ventana alcanza aproximadamente entre **32 y 64 operaciones** de retardo; el salto es brusco en este barrido. No se ha calibrado en ciclos exactos la resolución del retardo; el resultado es una cota aproximada del orden de magnitud de la ventana.
 
 <!-- fin fase 27 -->
+
+<!-- fase 28 -->
+## Fase 28
+
+Sesión SMT off: `20261222-091055-f28`; sesión SMT on de referencia (fase 24): `20261222-085056-f24`. Derivado: `data/derived/ampliacion/smt_e3_f28.csv`; figura `figures/ampliacion/smt_e3_f28.png`. Con SMT off quedan 6 CPUs lógicas y el proceso se fija en CPU 2; con SMT on se usa la sesión f24.
+
+| array KiB | variante | SMT on ciclos/iter | SMT off ciclos/iter | SMT on sobrecoste % | SMT off sobrecoste % | dif pp |
+|---|---|---|---|---|---|---|
+| 4.0 | baseline | 12.4464 | 12.6217 | 0.000 | 0.000 | - |
+| 4.0 | lfence | 22.2231 | 21.9201 | 118.065 | 118.684 | 0.619 |
+| 4.0 | mask | 12.3774 | 12.1199 | -0.374 | 0.470 | 0.844 |
+| 65536.0 | baseline | 71.6662 | 71.9967 | 0.000 | 0.000 | - |
+| 65536.0 | lfence | 300.4202 | 318.2915 | 205.004 | 210.994 | 5.990 |
+| 65536.0 | mask | 74.0872 | 74.7743 | 4.771 | 2.431 | -2.340 |
+
+Con SMT on el sobrecoste mediano de LFENCE es 118.06 % a 4 KiB y 205.00 % a 64 MiB; con SMT off, 118.68 % y 210.99 %. La máscara a 64 MiB pasa de 4.77 % con SMT on a 2.43 % con SMT off. SMT cambia el estado de la máquina pero no la conclusión cualitativa: LFENCE sigue siendo la defensa más cara y la máscara mucho más barata; las diferencias concretas entre sesiones son de tamaño comparable a la variabilidad de E3 ya observada. SMT se restauró a `on` tras la medida.
+
+<!-- fin fase 28 -->

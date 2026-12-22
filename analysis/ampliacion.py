@@ -2520,6 +2520,97 @@ def phase27() -> None:
     section(27, txt)
 
 
+def phase28() -> None:
+    """E3 con SMT off frente a SMT on (sesión F24)."""
+    sids = read_sids("sesion_fase28.txt")
+    sid_off = sids[0] if sids else ""
+    sid_on = "20261222-085056-f24"
+    f_off = e3_files(sid_off)
+    f_on = e3_files(sid_on)
+    if not f_off or not f_on:
+        section(28, "Faltan datos E3 de SMT on u off para la fase 28.")
+        return
+    m_off = e3_medians(f_off)
+    m_on = e3_medians(f_on)
+    rows = []
+    for arr in ("4096", "67108864"):
+        for var in ("baseline", "lfence", "mask"):
+            def vals(med):
+                cyc = [v for (a, w, p, v2), v in med.items()
+                       if a == arr and v2 == var]
+                return median(cyc) if cyc else float("nan")
+            # sobrecoste respecto a baseline de la misma sesión
+            def overheads(med):
+                out = []
+                for (a, w, p, v2), val in med.items():
+                    if a != arr or v2 != var:
+                        continue
+                    base = med.get((a, w, p, "baseline"))
+                    if base:
+                        out.append(100.0 * (val - base) / base)
+                return median(out) if out else float("nan")
+            on_c, off_c = vals(m_on), vals(m_off)
+            on_p, off_p = overheads(m_on), overheads(m_off)
+            rows.append({
+                "array_kib": f"{int(arr)/1024.0:.1f}", "variant": var,
+                "smt_on_cycles_median": f"{on_c:.4f}",
+                "smt_off_cycles_median": f"{off_c:.4f}",
+                "smt_on_overhead_median_pct": f"{on_p:.3f}",
+                "smt_off_overhead_median_pct": f"{off_p:.3f}",
+                "diff_pp": f"{(off_p - on_p):.3f}" if var != "baseline" else "-",
+            })
+    write_csv(DER / "smt_e3_f28.csv", rows)
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    labels = [f"{r['array_kib']}K {r['variant']}" for r in rows]
+    on = [to_float(r["smt_on_overhead_median_pct"]) for r in rows]
+    off = [to_float(r["smt_off_overhead_median_pct"]) for r in rows]
+    fig, ax = plt.subplots(figsize=(7.2, 4.0))
+    x = range(len(labels))
+    ax.bar([i - 0.2 for i in x], on, width=0.4, label="SMT on")
+    ax.bar([i + 0.2 for i in x], off, width=0.4, label="SMT off")
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(labels, rotation=25, ha="right")
+    ax.set_ylabel("sobrecoste mediano % frente a baseline")
+    ax.set_title("E3 con SMT on vs SMT off (mediana por condición)")
+    ax.legend()
+    ax.grid(True, axis="y", alpha=0.3)
+    plot_save(fig, "smt_e3_f28.png")
+    table = md_table(
+        ["array KiB", "variante", "SMT on ciclos/iter", "SMT off ciclos/iter",
+         "SMT on sobrecoste %", "SMT off sobrecoste %", "dif pp"],
+        [[r["array_kib"], r["variant"], r["smt_on_cycles_median"],
+          r["smt_off_cycles_median"], r["smt_on_overhead_median_pct"],
+          r["smt_off_overhead_median_pct"], r["diff_pp"]] for r in rows],
+    )
+    # conclusiones concretas
+    def get(arr, var, key):
+        for r in rows:
+            if r["array_kib"] == arr and r["variant"] == var:
+                return to_float(r[key])
+        return float("nan")
+    lf4_on, lf4_off = get("4.0", "lfence", "smt_on_overhead_median_pct"), get("4.0", "lfence", "smt_off_overhead_median_pct")
+    lf64_on, lf64_off = get("65536.0", "lfence", "smt_on_overhead_median_pct"), get("65536.0", "lfence", "smt_off_overhead_median_pct")
+    mk64_on, mk64_off = get("65536.0", "mask", "smt_on_overhead_median_pct"), get("65536.0", "mask", "smt_off_overhead_median_pct")
+    txt = (
+        f"Sesión SMT off: `{sid_off}`; sesión SMT on de referencia (fase 24): "
+        f"`{sid_on}`. Derivado: `data/derived/ampliacion/smt_e3_f28.csv`; figura "
+        "`figures/ampliacion/smt_e3_f28.png`. Con SMT off quedan 6 CPUs lógicas "
+        "y el proceso se fija en CPU 2; con SMT on se usa la sesión f24.\n\n" +
+        table + "\n\n" +
+        f"Con SMT on el sobrecoste mediano de LFENCE es {lf4_on:.2f} % a 4 KiB y "
+        f"{lf64_on:.2f} % a 64 MiB; con SMT off, {lf4_off:.2f} % y {lf64_off:.2f} %. "
+        f"La máscara a 64 MiB pasa de {mk64_on:.2f} % con SMT on a {mk64_off:.2f} % con SMT off. "
+        "SMT cambia el estado de la máquina pero no la conclusión cualitativa: "
+        "LFENCE sigue siendo la defensa más cara y la máscara mucho más barata; "
+        "las diferencias concretas entre sesiones son de tamaño comparable a la "
+        "variabilidad de E3 ya observada. SMT se restauró a `on` tras la medida."
+    )
+    section(28, txt)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(
