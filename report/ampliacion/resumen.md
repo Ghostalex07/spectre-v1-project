@@ -98,8 +98,8 @@ y 64 MiB se acerca a la máscara (2,16 % frente a 1,95 %). Queda, por tanto,
 más lejos a 4 KiB. Su eficacia se midió con el método de la Fase 4 y es
 0/8000 (IC95 0–0,048 %), igual que LFENCE y la máscara; baseline 8000/8000.
 
-Figuras: `../../figures/ampliacion/e3_v1_vs_v2.png`,
-`../../figures/ampliacion/e3_cost_64mib_v2.png` y los heatmaps de la sección 9.
+Figuras: `../../figures/ampliacion/e3_v1_vs_v2_f1.png`,
+`../../figures/ampliacion/e3_cost_64mib_v2_f1.png` y los heatmaps de la sección 9.
 
 ## 4. Frecuencia real, frecuencia fija y variación térmica
 
@@ -257,7 +257,7 @@ pequeño; el de SLH combina más accesos y un IPC menor.
 ## 8. Compilador y SLH
 
 Estudio de GCC sobre el bucle E3 (`bin/e3_sweep`, flags habituales más
-`-fno-if-conversion*`, `objdump` en `data/derived/ampliacion/asm_e3_sweep_gcc_*.txt`):
+`-fno-if-conversion*`, `objdump` en `data/derived/ampliacion/asm_e3_sweep_gcc_*_f7.txt`):
 
 | compilador | optimización | máscara presente | mediana % | mín % | máx % |
 |---|---|---|---|---|---|
@@ -302,8 +302,8 @@ El tamaño de línea detectado es **64 bytes**: los fallos de L1 pasan de 24,4 %
 a 48,7 % entre 32 y 64 B, y la latencia en ciclos permanece casi plana hasta
 64 B (4,1–4,3) y sube a 5,3 ciclos al pasar a 128 B. La asociatividad **no se estima**: haría
 falta un test de conjuntos de conflicto con direcciones que colisionen en el
-mismo conjunto. Los heatmaps (`heatmap_baseline.png`, `heatmap_lfence.png`,
-`heatmap_mask.png`) muestran el coste base en ns y el sobrecoste porcentual por
+mismo conjunto. Los heatmaps (`heatmap_baseline_f9.png`, `heatmap_lfence_f9.png`,
+`heatmap_mask_f9.png`) muestran el coste base en ns y el sobrecoste porcentual por
 W × predictibilidad × array; el patrón de LFENCE es mucho más alto y dependiente
 de W, mientras que la máscara se mantiene cerca de cero.
 

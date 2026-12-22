@@ -45,7 +45,7 @@ profesor. Se actualiza al final con lo realmente hecho.
   opcional.
 - `analysis/compare_machines.py` agrega E1/E3 (y E2 opcional) en
   `data/derived/compare_machines.csv`.
-- `analysis/summarize_results.py` genera `report/results_summary.md`; E2 está
+- `analysis/summarize_results.py` genera `report/historico/results_summary.md`; E2 está
   fuera por defecto.
 - `docs/manual.md` y `docs/campaign.md` describen la campaña antigua: E1 de
   calibración + E3 de un solo bucle.

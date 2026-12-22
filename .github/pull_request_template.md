@@ -14,7 +14,7 @@
 - [ ] Ficha en `docs/machines.md`.
 - [ ] Umbrales por sesión en `docs/thresholds.md`.
 - [ ] Figuras de la máquina en `figures/`.
-- [ ] Tablas derivadas y `report/results_summary.md` regenerados.
+- [ ] Tablas derivadas y `report/historico/results_summary.md` regenerados.
 
 ## Checklist obligatoria
 

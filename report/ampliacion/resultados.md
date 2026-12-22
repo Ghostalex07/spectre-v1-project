@@ -4,7 +4,7 @@
 ## Fase 1
 
 Sesiones v2 válidas: 20261221-174101-e3v2, 20261221-174215-e3v2, 20261221-174328-e3v2.
-Derivado: `data/derived/ampliacion/e3_v1_vs_v2.csv`; figuras `figures/ampliacion/e3_v1_vs_v2.png` y `e3_cost_64mib_v2.png`.
+Derivado: `data/derived/ampliacion/e3_v1_vs_v2.csv`; figuras `figures/ampliacion/e3_v1_vs_v2_f1.png` y `e3_cost_64mib_v2_f1.png`.
 
 - 4 KiB frente a v1 (medianas por condición; v1 agrupa las sesiones 20261125-141147 y 20261125-143804): mediana de |diferencia| baseline 2.6 %, LFENCE 0.2 %, máscara 6.9 %; máximo absoluto 27.5 % en una condición concreta. No hay un cambio sistemático a 4 KiB.
 - 64 MiB, todas las predictibilidades, v2: LFENCE mediana 202.9 % (rango 10.4 a 836.6 %); máscara mediana 2.5 % (rango -10.6 a 10.2 %).
@@ -54,7 +54,7 @@ Ancho de banda de baseline: 20.9758 bytes correctos/s. Un 0 % observado no demue
 <!-- fase 5 -->
 ## Fase 5
 
-Sesión: `20261221-175046-f4`. Derivados: `e2_train_sweep_f5.csv`, `e2_threshold_sweep_f5.csv`; figuras `e2_tasa_entrenamiento.png`, `e2_tasa_umbral.png`.
+Sesión: `20261221-175046-f4`. Derivados: `e2_train_sweep_f5.csv`, `e2_threshold_sweep_f5.csv`; figuras `e2_tasa_entrenamiento_f5.png`, `e2_tasa_umbral_f5.png`.
 
 | entrenamientos | aciertos/total | % correcto | IC95 |
 |---|---|---|---|
@@ -82,7 +82,7 @@ Clang no está instalado en esta máquina (`command -v clang` vacío). No se ins
 <!-- fase 7 -->
 ## Fase 7
 
-Sesión: `20261221-181608-f7`. Derivado: `compiler_study_f7.csv`; listados objdump en `data/derived/ampliacion/asm_e3_sweep_gcc_*.txt`.
+Sesión: `20261221-181608-f7`. Derivado: `compiler_study_f7.csv`; listados objdump en `data/derived/ampliacion/asm_e3_sweep_gcc_*_f7.txt`.
 
 | compilador | optimización | máscara presente | sobrecoste mediano % | mín % | máx % |
 |---|---|---|---|---|---|
@@ -112,7 +112,7 @@ Criterio de salto: cociente local >= 1.15 y diferencia >= 1 ciclo TSC; se agrupa
 <!-- fase 9 -->
 ## Fase 9
 
-Sesiones v2: 20261221-174101-e3v2, 20261221-174215-e3v2, 20261221-174328-e3v2. Derivado: `e3_heatmap_f9.csv`; figuras `heatmap_baseline.png`, `heatmap_lfence.png`, `heatmap_mask.png`.
+Sesiones v2: 20261221-174101-e3v2, 20261221-174215-e3v2, 20261221-174328-e3v2. Derivado: `e3_heatmap_f9.csv`; figuras `heatmap_baseline_f9.png`, `heatmap_lfence_f9.png`, `heatmap_mask_f9.png`.
 
 - Baseline: color = tiempo base en ns por iteración.
 - LFENCE y máscara: color = sobrecoste porcentual frente a baseline en la misma condición (W, predictibilidad y tamaño de array).

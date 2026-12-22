@@ -219,7 +219,7 @@ def phase1() -> None:
             ax.set_title(title)
             ax.legend()
             ax.grid(True, alpha=0.3)
-        plot_save(fig, "e3_v1_vs_v2.png")
+        plot_save(fig, "e3_v1_vs_v2_f1.png")
         fig, ax = plt.subplots(figsize=(6, 4))
         ax.bar(
             ["LFENCE 64 MiB", "máscara 64 MiB"],
@@ -228,11 +228,11 @@ def phase1() -> None:
         )
         ax.set_ylabel("Sobrecoste mediano v2 (%)")
         ax.set_title("Coste real con 64 MiB (v2)")
-        plot_save(fig, "e3_cost_64mib_v2.png")
+        plot_save(fig, "e3_cost_64mib_v2_f1.png")
     except Exception as exc:  # pragma: no cover
         print("aviso figura fase1:", exc)
     txt = f"""Sesiones v2 válidas: {", ".join(sids) if sids else "ninguna"}.
-Derivado: `data/derived/ampliacion/e3_v1_vs_v2.csv`; figuras `figures/ampliacion/e3_v1_vs_v2.png` y `e3_cost_64mib_v2.png`.
+Derivado: `data/derived/ampliacion/e3_v1_vs_v2.csv`; figuras `figures/ampliacion/e3_v1_vs_v2_f1.png` y `e3_cost_64mib_v2_f1.png`.
 
 - 4 KiB frente a v1 (medianas por condición; v1 agrupa las sesiones 20261125-141147 y 20261125-143804): mediana de |diferencia| baseline {med_delta4("baseline"):.1f} %, LFENCE {med_delta4("lfence"):.1f} %, máscara {med_delta4("mask"):.1f} %; máximo absoluto {diff4:.1f} % en una condición concreta. No hay un cambio sistemático a 4 KiB.
 - 64 MiB, todas las predictibilidades, v2: LFENCE mediana {lf_all[2]:.1f} % (rango {lf_all[0]:.1f} a {lf_all[1]:.1f} %); máscara mediana {ma_all[2]:.1f} % (rango {ma_all[0]:.1f} a {ma_all[1]:.1f} %).
@@ -592,7 +592,7 @@ def phase5() -> None:
         ax.set_ylabel("% bytes correctos")
         ax.set_title("E2: tasa de recuperación según entrenamiento")
         ax.grid(True, alpha=0.3)
-        plot_save(fig, "e2_tasa_entrenamiento.png")
+        plot_save(fig, "e2_tasa_entrenamiento_f5.png")
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(
             [r["threshold"] for r in trows],
@@ -615,13 +615,13 @@ def phase5() -> None:
         ax.set_title("E2: tasa esperada según umbral")
         ax.grid(True, alpha=0.3)
         ax.legend()
-        plot_save(fig, "e2_tasa_umbral.png")
+        plot_save(fig, "e2_tasa_umbral_f5.png")
     except Exception as exc:  # pragma: no cover
         print("aviso figura fase5:", exc)
     rates = {r["train"]: float(r["rate_pct"]) for r in out}
     good = [t for t, v in rates.items() if v >= 90.0]
     good_t = [r["threshold"] for r in trows if float(r["expected_rate_pct"]) >= 90.0]
-    txt = f"""Sesión: `{sid}`. Derivados: `e2_train_sweep_f5.csv`, `e2_threshold_sweep_f5.csv`; figuras `e2_tasa_entrenamiento.png`, `e2_tasa_umbral.png`.
+    txt = f"""Sesión: `{sid}`. Derivados: `e2_train_sweep_f5.csv`, `e2_threshold_sweep_f5.csv`; figuras `e2_tasa_entrenamiento_f5.png`, `e2_tasa_umbral_f5.png`.
 
 {md_table(["entrenamientos", "aciertos/total", "% correcto", "IC95"], [[r["train"], f"{r['successes']}/{r['total']}", r["rate_pct"], f"[{r['ci_low_pct']}; {r['ci_high_pct']}]"] for r in out])}
 
@@ -668,7 +668,7 @@ def phase7() -> None:
             m = med.get((a, w, p, "mask"))
             if b and m:
                 ov.append((m / b - 1) * 100)
-        asm_path = DER / f"asm_e3_sweep_gcc_{opt}.txt"
+        asm_path = DER / f"asm_e3_sweep_gcc_{opt}_f7.txt"
         asm = asm_path.read_text(errors="replace") if asm_path.exists() else ""
         m = re.search(r"<load_mask>:\n(.*?)\n\n", asm, re.S)
         body = m.group(1) if m else ""
@@ -687,7 +687,7 @@ def phase7() -> None:
             }
         )
     write_csv(DER / "compiler_study_f7.csv", out)
-    txt = f"""Sesión: `{sid}`. Derivado: `compiler_study_f7.csv`; listados objdump en `data/derived/ampliacion/asm_e3_sweep_gcc_*.txt`.
+    txt = f"""Sesión: `{sid}`. Derivado: `compiler_study_f7.csv`; listados objdump en `data/derived/ampliacion/asm_e3_sweep_gcc_*_f7.txt`.
 
 {md_table(["compilador", "optimización", "máscara presente", "sobrecoste mediano %", "mín %", "máx %"], [[r["compiler"], r["opt"], r["mask_present"], r["median_overhead_pct"], r["min_overhead_pct"], r["max_overhead_pct"]] for r in out])}
 
@@ -839,7 +839,7 @@ def phase9() -> None:
             plot_save(fig, f"heatmap_{var}.png")
     except Exception as exc:  # pragma: no cover
         print("aviso figura fase9:", exc)
-    txt = f"""Sesiones v2: {", ".join(sids)}. Derivado: `e3_heatmap_f9.csv`; figuras `heatmap_baseline.png`, `heatmap_lfence.png`, `heatmap_mask.png`.
+    txt = f"""Sesiones v2: {", ".join(sids)}. Derivado: `e3_heatmap_f9.csv`; figuras `heatmap_baseline_f9.png`, `heatmap_lfence_f9.png`, `heatmap_mask_f9.png`.
 
 - Baseline: color = tiempo base en ns por iteración.
 - LFENCE y máscara: color = sobrecoste porcentual frente a baseline en la misma condición (W, predictibilidad y tamaño de array).
@@ -929,8 +929,8 @@ def phase11() -> None:
         "Informe autónomo generado desde los derivados de `data/derived/ampliacion/` y las secciones de `resultados.md`. No modifica la memoria entregada.\n",
         "## 1. E3 v2: coste real de las mitigaciones\n",
         "Se ejecutaron tres sesiones de E3 con `design_version=v2-fresh-evict` (índices nuevos por bloque y expulsión fresca de 64 MiB).\n",
-        "![E3 v1 vs v2](../../figures/ampliacion/e3_v1_vs_v2.png)\n",
-        "![Coste 64 MiB v2](../../figures/ampliacion/e3_cost_64mib_v2.png)\n",
+        "![E3 v1 vs v2](../../figures/ampliacion/e3_v1_vs_v2_f1.png)\n",
+        "![Coste 64 MiB v2](../../figures/ampliacion/e3_cost_64mib_v2_f1.png)\n",
     ]
     for r in rowstr(DER / "e3_v1_vs_v2.csv"):
         pass
@@ -1881,8 +1881,8 @@ y 64 MiB se acerca a la máscara (2,16 % frente a 1,95 %). Queda, por tanto,
 más lejos a 4 KiB. Su eficacia se midió con el método de la Fase 4 y es
 0/8000 (IC95 0–0,048 %), igual que LFENCE y la máscara; baseline 8000/8000.
 
-Figuras: `../../figures/ampliacion/e3_v1_vs_v2.png`,
-`../../figures/ampliacion/e3_cost_64mib_v2.png` y los heatmaps de la sección 9.
+Figuras: `../../figures/ampliacion/e3_v1_vs_v2_f1.png`,
+`../../figures/ampliacion/e3_cost_64mib_v2_f1.png` y los heatmaps de la sección 9.
 
 ## 4. Frecuencia real, frecuencia fija y variación térmica
 
@@ -2003,7 +2003,7 @@ pequeño; el de SLH combina más accesos y un IPC menor.
 ## 8. Compilador y SLH
 
 Estudio de GCC sobre el bucle E3 (`bin/e3_sweep`, flags habituales más
-`-fno-if-conversion*`, `objdump` en `data/derived/ampliacion/asm_e3_sweep_gcc_*.txt`):
+`-fno-if-conversion*`, `objdump` en `data/derived/ampliacion/asm_e3_sweep_gcc_*_f7.txt`):
 
 {comp_tab}
 
@@ -2031,8 +2031,8 @@ El tamaño de línea detectado es **64 bytes**: los fallos de L1 pasan de 24,4 %
 a 48,7 % entre 32 y 64 B, y la latencia en ciclos permanece casi plana hasta
 64 B (4,1–4,3) y sube a 5,3 ciclos al pasar a 128 B. La asociatividad **no se estima**: haría
 falta un test de conjuntos de conflicto con direcciones que colisionen en el
-mismo conjunto. Los heatmaps (`heatmap_baseline.png`, `heatmap_lfence.png`,
-`heatmap_mask.png`) muestran el coste base en ns y el sobrecoste porcentual por
+mismo conjunto. Los heatmaps (`heatmap_baseline_f9.png`, `heatmap_lfence_f9.png`,
+`heatmap_mask_f9.png`) muestran el coste base en ns y el sobrecoste porcentual por
 W × predictibilidad × array; el patrón de LFENCE es mucho más alto y dependiente
 de W, mientras que la máscara se mantiene cerca de cero.
 

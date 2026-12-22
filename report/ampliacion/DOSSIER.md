@@ -45,7 +45,7 @@ Documento único para leer de corrido qué se preguntó, qué salió y qué se c
 
 **Qué salió.** Tres sesiones v2 (`20261221-174101-e3v2`, `20261221-174215-e3v2`, `20261221-174328-e3v2`). A 64 MiB, LFENCE tiene mediana **202,9 %** (rango 10,4–836,6 %) y la máscara **2,5 %** (rango −10,6–10,2 %); con 64 MiB e `inrange`, LFENCE 298,3 % (16,7–836,6 %). A 4 KiB, la mediana de diferencia absoluta respecto a v1 es 2,6 % baseline, 0,2 % LFENCE y 6,9 % máscara, con máximo 27,5 % ([`e3_v1_vs_v2.csv`](../../data/derived/ampliacion/e3_v1_vs_v2.csv)).
 
-**Conclusión.** El coste real a 64 MiB confirma que LFENCE es mucho más caro; a 4 KiB no hay cambio sistemático frente a la entrega. Figuras: [`e3_v1_vs_v2.png`](../../figures/ampliacion/e3_v1_vs_v2.png), [`e3_cost_64mib_v2.png`](../../figures/ampliacion/e3_cost_64mib_v2.png).
+**Conclusión.** El coste real a 64 MiB confirma que LFENCE es mucho más caro; a 4 KiB no hay cambio sistemático frente a la entrega. Figuras: [`e3_v1_vs_v2_f1.png`](../../figures/ampliacion/e3_v1_vs_v2_f1.png), [`e3_cost_64mib_v2_f1.png`](../../figures/ampliacion/e3_cost_64mib_v2_f1.png).
 
 ## II.2 Fase 2 — Frecuencia real del núcleo
 
@@ -85,7 +85,7 @@ Documento único para leer de corrido qué se preguntó, qué salió y qué se c
 
 **Qué salió.** Con 1 entrenamiento, 0/4000 (0 %); con 2, 1403/4000 (35,1 %); con 3, 5, 8, 16 y 32, 4000/4000 (100 %). El primer punto ≥90 % es **3 entrenamientos**. El rango de umbral con tasa esperada ≥90 % es **98 a 178 ciclos TSC**; en T=138 el modelo predice 100 % ([`e2_train_sweep_f5.csv`](../../data/derived/ampliacion/e2_train_sweep_f5.csv), [`e2_threshold_sweep_f5.csv`](../../data/derived/ampliacion/e2_threshold_sweep_f5.csv)).
 
-**Conclusión.** El ataque necesita al menos 3 entrenamientos y el umbral útil es amplio; figuras [`e2_tasa_entrenamiento.png`](../../figures/ampliacion/e2_tasa_entrenamiento.png) y [`e2_tasa_umbral.png`](../../figures/ampliacion/e2_tasa_umbral.png).
+**Conclusión.** El ataque necesita al menos 3 entrenamientos y el umbral útil es amplio; figuras [`e2_tasa_entrenamiento_f5.png`](../../figures/ampliacion/e2_tasa_entrenamiento_f5.png) y [`e2_tasa_umbral_f5.png`](../../figures/ampliacion/e2_tasa_umbral_f5.png).
 
 ## II.6 Fase 6 — Clang/SLH (aplazada en la parte 1)
 
@@ -97,7 +97,7 @@ Documento único para leer de corrido qué se preguntó, qué salió y qué se c
 
 **Qué se preguntó.** ¿Sobrevive la máscara al optimizador y cambia su coste?
 
-**Qué salió.** Con GCC −O0, −O2 y −O3 la máscara está presente (en E3, ensamblador `cmp/sbb/and`); el sobrecoste mediano baja de 6,73 % a 1,10 % y −0,00 % respectivamente ([`compiler_study_f7.csv`](../../data/derived/ampliacion/compiler_study_f7.csv); listados `data/derived/ampliacion/asm_e3_sweep_gcc_*.txt`).
+**Qué salió.** Con GCC −O0, −O2 y −O3 la máscara está presente (en E3, ensamblador `cmp/sbb/and`); el sobrecoste mediano baja de 6,73 % a 1,10 % y −0,00 % respectivamente ([`compiler_study_f7.csv`](../../data/derived/ampliacion/compiler_study_f7.csv); listados `data/derived/ampliacion/asm_e3_sweep_gcc_*_f7.txt`).
 
 **Conclusión.** El compilador conserva la máscara explícita, pero el sobrecoste depende del nivel de optimización; en E2 la máscara naïve se convierte en `cmov`, por eso E3 usa ensamblador en línea.
 
@@ -113,7 +113,7 @@ Documento único para leer de corrido qué se preguntó, qué salió y qué se c
 
 **Qué se preguntó.** ¿Cómo se distribuye el coste por W, predictibilidad y tamaño de array?
 
-**Qué salió.** Tres mapas con los datos v2 (`e3_heatmap_f9.csv`): baseline en ns/iter y LFENCE/máscara en % frente a baseline ([`heatmap_baseline.png`](../../figures/ampliacion/heatmap_baseline.png), [`heatmap_lfence.png`](../../figures/ampliacion/heatmap_lfence.png), [`heatmap_mask.png`](../../figures/ampliacion/heatmap_mask.png)).
+**Qué salió.** Tres mapas con los datos v2 (`e3_heatmap_f9.csv`): baseline en ns/iter y LFENCE/máscara en % frente a baseline ([`heatmap_baseline_f9.png`](../../figures/ampliacion/heatmap_baseline_f9.png), [`heatmap_lfence_f9.png`](../../figures/ampliacion/heatmap_lfence_f9.png), [`heatmap_mask_f9.png`](../../figures/ampliacion/heatmap_mask_f9.png)).
 
 **Conclusión.** LFENCE domina en todas las condiciones; la máscara es pequeña salvo casos concretos. El patrón W × predictibilidad coincide con el barrido de E3 v2.
 

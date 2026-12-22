@@ -288,7 +288,7 @@ if ! phase_done 7; then
   for opt in O0 O2 O3; do
     flags="-$opt -std=c11 -Wall -Wextra -Wno-unused-parameter -fno-if-conversion -fno-if-conversion2"
     gcc $flags -DCOMPILE_FLAGS="\"$flags\"" -o "bin/amp_e3_sweep_$opt" src/e3_sweep.c
-    objdump -d -Mintel "bin/amp_e3_sweep_$opt" > "$DER/asm_e3_sweep_gcc_$opt.txt"
+    objdump -d -Mintel "bin/amp_e3_sweep_$opt" > "$DER/asm_e3_sweep_gcc_${opt}_f7.txt"
     bin/amp_e3_sweep_$opt --machine-id "$MACHINE" --session-id "$sid" \
       --work 0,8 --predictability inrange,random_p50 --array-bytes 4096,67108864 \
       --iterations 50000 --blocks 5 --reps 2 --warmup 256 --evict-bytes 64M \
