@@ -44,3 +44,10 @@ report/historico/raiz/
 report/ampliacion/paper/*.aux
 report/ampliacion/paper/*.log
 report/ampliacion/paper/*.out
+
+# Memoria extendida: PDF versionado, auxiliares ignorados
+!report/memoria-extendida/memoria-extendida.pdf
+report/memoria-extendida/*.aux
+report/memoria-extendida/*.log
+report/memoria-extendida/*.out
+report/memoria-extendida/*.toc
