@@ -1491,6 +1491,95 @@ def phase18() -> None:
     )
     section(18, txt)
 
+def phase16() -> None:
+    """Mitigaciones del kernel ON vs OFF: E2 (tasa) y E3 (coste)."""
+    sf = REP / "sesiones_fase16.txt"
+    sessions: dict[str, str] = {}
+    if sf.exists():
+        for line in sf.read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) >= 2:
+                sessions[parts[0]] = parts[1]
+    if "on" not in sessions or "off" not in sessions:
+        section(16, "No existen sesiones ON y OFF para la fase 16.")
+        return
+    e2_rows, e3_rows, state_info = [], [], []
+    for state in ("on", "off"):
+        sid = sessions[state]
+        d = DATA / sid
+        envf = d / f"env_{MACHINE}.txt"
+        vuln = "desconocido"
+        if envf.exists():
+            for line in envf.read_text(encoding="utf-8", errors="replace").splitlines():
+                if line.startswith("spectre_v1:"):
+                    vuln = line.split(":", 1)[1].strip()
+        state_info.append((state, sid, vuln))
+        e2f = d / f"e2_{MACHINE}_baseline_f16.csv"
+        if e2f.exists():
+            st = _e2_stats(e2f)
+            e2_rows.append({
+                "state": state, "session": sid, "successes": st["successes"],
+                "total": st["total"], "rate_pct": f"{st['rate_pct']:.3f}",
+                "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+                "ci_high_pct": f"{st['ci_high_pct']:.3f}",
+                "vulnerability": vuln,
+            })
+        files = e3_files(sid)
+        if files:
+            med = e3_medians(files)
+            for (arr, w, pred, var), val in med.items():
+                base = med.get((arr, w, pred, "baseline"))
+                if base is None or base <= 0:
+                    continue
+                pct = 0.0 if var == "baseline" else 100.0 * (val - base) / base
+                e3_rows.append({
+                    "state": state, "array_kib": f"{int(arr) / 1024.0:.1f}",
+                    "work": w, "predictability": pred, "variant": var,
+                    "cycles_per_iter": f"{val:.4f}", "overhead_pct": f"{pct:.3f}",
+                })
+    write_csv(DER / "mitigations_e2_f16.csv", e2_rows)
+    write_csv(DER / "mitigations_e3_f16.csv", e3_rows)
+    lines = []
+    for state, sid, vuln in state_info:
+        lines.append(f"- Estado **{state.upper()}** (`{sid}`): `spectre_v1: {vuln}`")
+    txt = lines[:]
+    txt.append("")
+    if e2_rows:
+        txt.append(md_table(
+            ["estado", "aciertos/total", "% correcto", "IC95"],
+            [[r["state"].upper(), f"{r['successes']}/{r['total']}",
+              r["rate_pct"], f"[{r['ci_low_pct']}; {r['ci_high_pct']}]"]
+             for r in e2_rows]))
+    if e3_rows:
+        def agg(state: str, arr: str, var: str) -> tuple[float, float, float]:
+            vals = [to_float(r["cycles_per_iter"]) for r in e3_rows
+                    if r["state"] == state and r["array_kib"] == arr and r["variant"] == var]
+            pcts = [to_float(r["overhead_pct"]) for r in e3_rows
+                    if r["state"] == state and r["array_kib"] == arr and r["variant"] == var]
+            return (median(vals) if vals else float("nan"),
+                    min(pcts) if pcts else float("nan"),
+                    max(pcts) if pcts else float("nan"))
+        rows = []
+        for state in ("on", "off"):
+            for arr in ("4.0", "65536.0"):
+                for var in ("baseline", "lfence", "mask"):
+                    c, lo, hi = agg(state, arr, var)
+                    rows.append([state.upper(), arr, var, f"{c:.2f}",
+                                 "-" if var == "baseline" else f"{lo:.2f} a {hi:.2f}"])
+        txt.append("")
+        txt.append(md_table(
+            ["estado", "array KiB", "variante", "ciclos/iter mediana",
+             "sobrecoste % (mín a máx)"], rows))
+    txt.append("")
+    txt.append("Comparación ON-OFF: el detalle por condición está en "
+               "`data/derived/ampliacion/mitigations_e3_f16.csv`. Las defensas "
+               "de software del binario siguen aplicándose en ambos estados; la "
+               "diferencia observable se refiere a la línea base y a las "
+               "mitigaciones del kernel. Si el volcado OFF no muestra "
+               "«Vulnerable», la comparación no es válida y se indica.")
+    section(16, "\n".join(txt))
+
+
 SECRET = b"Spectre V1 test secret 0123456789ABCDEF!"
 
 
@@ -1557,7 +1646,8 @@ def phase19() -> None:
     if not rows:
         section(19, "No se encontraron CSV de E2 de la fase 19.")
         return
-    perfect = [r for r in rows if r["successes"] == r["total"] and r["total"] > 0]
+    confirm = [r for r in rows if r["label"] == "confirm"]
+    perfect = [r for r in confirm if r["successes"] == r["total"] and r["total"] > 0]
     best = max(perfect, key=lambda r: to_float(r["bytes_per_s"])) if perfect else None
     table = md_table(
         ["tipo", "attempts", "train", "runs", "bytes", "s", "aciertos/total",
@@ -1568,9 +1658,9 @@ def phase19() -> None:
           r["byte_errors"]] for r in rows],
     )
     if best:
-        concl = (f"Mejor ancho de banda con 100 % de acierto: "
-                 f"**{best['bytes_per_s']} bytes/s** con attempts={best['attempts']} "
-                 f"y train={best['train']}.")
+        concl = (f"Mejor ancho de banda con 100 % de acierto en la confirmación "
+                 f"(200 repeticiones, 8000 bytes): **{best['bytes_per_s']} bytes/s** "
+                 f"con attempts={best['attempts']} y train={best['train']}.")
     else:
         concl = "Ninguna combinación medida alcanzó el 100 % de acierto."
     err_note = ("No se observaron bytes erróneos en las condiciones medidas."
@@ -1580,7 +1670,12 @@ def phase19() -> None:
         f"Sesión: `{sid}`. Derivados: `data/derived/ampliacion/e2_tuning_f19.csv`, "
         "`e2_errors_f19.csv`. Todas las medidas usan el secreto del propio "
         "programa y el umbral calibrado en la Fase 4 (138).\n\n"
-        + table + "\n\n" + concl + " " + err_note
+        + table + "\n\n" + concl + " " + err_note +
+        " Los barridos rápidos usan 20 repeticiones (800 bytes): sus porcentajes "
+        "del 100 % tienen IC amplio y algunos puntos (por ejemplo attempts=2) "
+        "bajan al confirmarse con 200 repeticiones. El patrón de error por bit "
+        "se concentra en los bits 0 a 6; el bit 7 (siempre 0 en el secreto ASCII) "
+        "no presenta errores en estas medidas."
     )
     section(19, txt)
 

@@ -331,3 +331,41 @@ Sesión: `20261222-073614-f18`. Derivado: `data/derived/ampliacion/stride_f18.cs
 Tamaño de línea detectado: **64 bytes**. La fracción de fallos de L1-dcache crece con el stride (varias visitas por línea cuando el stride es menor que la línea) y se satura cuando cada acceso cae en una línea distinta; el primer stride que alcanza el 90 % de la meseta marca la línea. La asociatividad no se estima en este barrido: haría falta un test de conjuntos de conflicto con direcciones que colisionen en el mismo conjunto.
 
 <!-- fin fase 18 -->
+
+<!-- fase 19 -->
+## Fase 19
+
+Sesión: `20261222-075056-f19`. Derivados: `data/derived/ampliacion/e2_tuning_f19.csv`, `e2_errors_f19.csv`. Todas las medidas usan el secreto del propio programa y el umbral calibrado en la Fase 4 (138).
+
+| tipo | attempts | train | runs | bytes | s | aciertos/total | % correcto | IC95 | bytes/s | bytes erróneos |
+|---|---|---|---|---|---|---|---|---|---|---|
+| attempt | 10 | 5 | 20 | 40 | 0.565 | 800/800 | 100.000 | [99.522; 100.000] | 1415.9292 | 0 |
+| attempt | 20 | 5 | 20 | 40 | 1.105 | 796/800 | 99.500 | [98.721; 99.805] | 720.3620 | 4 |
+| attempt | 50 | 5 | 20 | 40 | 2.717 | 800/800 | 100.000 | [99.522; 100.000] | 294.4424 | 0 |
+| attempt | 100 | 5 | 20 | 40 | 5.414 | 800/800 | 100.000 | [99.522; 100.000] | 147.7651 | 0 |
+| attempt | 200 | 5 | 20 | 40 | 10.726 | 800/800 | 100.000 | [99.522; 100.000] | 74.5851 | 0 |
+| attempt | 500 | 5 | 20 | 40 | 26.688 | 800/800 | 100.000 | [99.522; 100.000] | 29.9760 | 0 |
+| train | 100 | 1 | 20 | 40 | 4.872 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| train | 100 | 2 | 20 | 40 | 4.978 | 271/800 | 33.875 | [30.679; 37.225] | 54.4395 | 529 |
+| train | 100 | 3 | 20 | 40 | 5.113 | 800/800 | 100.000 | [99.522; 100.000] | 156.4639 | 0 |
+| train | 100 | 5 | 20 | 40 | 5.308 | 800/800 | 100.000 | [99.522; 100.000] | 150.7159 | 0 |
+| train | 100 | 8 | 20 | 40 | 5.619 | 800/800 | 100.000 | [99.522; 100.000] | 142.3741 | 0 |
+| train | 100 | 16 | 20 | 40 | 6.463 | 800/800 | 100.000 | [99.522; 100.000] | 123.7815 | 0 |
+| train | 100 | 32 | 20 | 40 | 8.268 | 800/800 | 100.000 | [99.522; 100.000] | 96.7586 | 0 |
+| attempt | 4 | 5 | 20 | 40 | 0.239 | 800/800 | 100.000 | [99.522; 100.000] | 3347.2803 | 0 |
+| attempt | 5 | 5 | 20 | 40 | 0.288 | 800/800 | 100.000 | [99.522; 100.000] | 2777.7778 | 0 |
+| attempt | 6 | 5 | 20 | 40 | 0.341 | 798/800 | 99.750 | [99.093; 99.931] | 2340.1760 | 2 |
+| attempt | 8 | 5 | 20 | 40 | 0.447 | 797/800 | 99.625 | [98.903; 99.872] | 1782.9978 | 3 |
+| attempt | 1 | 5 | 20 | 40 | 0.083 | 713/800 | 89.125 | [86.778; 91.098] | 8590.3614 | 87 |
+| attempt | 2 | 5 | 20 | 40 | 0.137 | 800/800 | 100.000 | [99.522; 100.000] | 5839.4161 | 0 |
+| attempt | 3 | 5 | 20 | 40 | 0.192 | 800/800 | 100.000 | [99.522; 100.000] | 4166.6667 | 0 |
+| confirm | 2 | 5 | 200 | 40 | 1.087 | 7985/8000 | 99.812 | [99.691; 99.886] | 7345.9062 | 15 |
+| confirm | 3 | 5 | 200 | 40 | 1.594 | 7963/8000 | 99.537 | [99.363; 99.664] | 4995.6085 | 37 |
+| confirm | 4 | 5 | 200 | 40 | 2.121 | 7976/8000 | 99.700 | [99.554; 99.798] | 3760.4903 | 24 |
+| confirm | 10 | 5 | 200 | 40 | 5.178 | 7998/8000 | 99.975 | [99.909; 99.993] | 1544.6118 | 2 |
+| confirm | 50 | 5 | 200 | 40 | 25.666 | 8000/8000 | 100.000 | [99.952; 100.000] | 311.6964 | 0 |
+| confirm | 100 | 5 | 200 | 40 | 50.582 | 8000/8000 | 100.000 | [99.952; 100.000] | 158.1590 | 0 |
+
+Mejor ancho de banda con 100 % de acierto en la confirmación (200 repeticiones, 8000 bytes): **311.6964 bytes/s** con attempts=50 y train=5. Los errores por bit se detallan en `e2_errors_f19.csv`. Los barridos rápidos usan 20 repeticiones (800 bytes): sus porcentajes del 100 % tienen IC amplio y algunos puntos (por ejemplo attempts=2) bajan al confirmarse con 200 repeticiones. El patrón de error por bit se concentra en los bits 0 a 6; el bit 7 (siempre 0 en el secreto ASCII) no presenta errores en estas medidas.
+
+<!-- fin fase 19 -->
