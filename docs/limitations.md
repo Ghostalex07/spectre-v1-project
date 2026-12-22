@@ -120,6 +120,12 @@ sobreinterpretar los resultados.
   en Zen 3 [8] §2.7.2 y en Zen 2 [7] §2.7.2, es decir, 8 MiB en ambas. El
   tamaño exacto para otras configuraciones no se generaliza.
 
+### 4.4 Asociatividad de la caché
+
+- No se puede afirmar la asociatividad de L3 con este método: con el stride de 1 MiB (16 vías supuestas) no aparece salto al pasar a 17 direcciones y la mediana se queda en 5–8 ciclos TSC por acceso, pese a usar 32 MiB en páginas grandes (`anon_hugepages_kb` = 32768). Se puede afirmar que L1d y L2 tienen **8 vías** cada una: los saltos 8→9 son claros (2,2→6,5 y 2,1→37,6 ciclos TSC por acceso).
+- El método asume 8 vías en L1d y L2 y 16 en L3 para fijar los strides (4 KiB, 64 KiB y 1 MiB); si la asociatividad real fuera otra, el conjunto de conflicto no sería el mismo. En L2 y L3 depende de disponer de páginas grandes (`madvise(MADV_HUGEPAGE)`) para conservar los bits físicos de índice; en L1 basta el offset dentro de la página.
+- La detección se limita al `ryzen5pro5675u` medido; no se generaliza a otras máquinas sin repetir la medida. Los picos aislados de una sola vía se descartan exigiendo que el salto se sostenga en `k+2` y se ignoran los saltos por debajo de los niveles inferiores (k < 8 en L2, k < 16 en L3).
+
 ## 5. Código y compilador
 
 - El comportamiento depende de las optimizaciones. La campaña principal usa

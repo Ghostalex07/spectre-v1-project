@@ -66,6 +66,7 @@ ejecuta **contra el secreto del propio programa**, en nuestras máquinas.
 | ¿Cuánto dura la ventana de especulación? | Entre **32 y 64** operaciones | `data/derived/ampliacion/spec_window_f27.csv` |
 | ¿Frecuencia real y coste de L1d? | **4,32 GHz**, L1d = **4,0 ciclos** (confirma el supuesto) | `data/derived/ampliacion/f2_core_freq_summary.csv` |
 | ¿Tamaño de línea de caché? | **64 bytes** | `data/derived/ampliacion/stride_f18.csv` |
+| ¿Asociatividad de la caché? | **8 vías** en L1d y **8 vías** en L2 (salto 8→9); L3 no detectable con este método | `data/ryzen5pro5675u/20261222-145149-e1assoc/e1_assoc_ryzen5pro5675u.csv` |
 
 <sub>Todas las cifras salen de los CSV del repositorio. Donde la ampliación corrige a la memoria entregada (p. ej. la L3 con páginas grandes llega a 16 MiB, no 32), se indica en el <a href="report/ampliacion/DOSSIER.md">dossier</a>.</sub>
 

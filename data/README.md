@@ -177,12 +177,7 @@ machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,session_id,times
 - `anon_hugepages_kb`: delta de `AnonHugePages` en `/proc/self/smaps_rollup`
   durante la medida; 0 si no aplica (L1) y -1 si no se pudo leer.
 
-Criterio de detección (documentado también en `docs/metrics.md`): para cada
-nivel se calcula la mediana de `cycles_per_load` por `ways` y se busca el
-primer `k` (`1 <= k < max-ways`) con `mediana(k+1) >= 1.5 * mediana(k)` y
-`mediana(k+1) - mediana(k) >= 2.0` ciclos TSC. Se informa `k` como número de
-vías: `k` direcciones caben y `k+1` provoca el salto. Si no se cumple, el
-nivel se declara no detectado.
+Criterio de detección (documentado también en `docs/metrics.md`): para cada nivel se calcula la mediana de `cycles_per_load` por `ways` y se busca el primer `k` (`1 <= k < max-ways`) con `mediana(k+1) >= 1.5 * mediana(k)` y `mediana(k+1) - mediana(k) >= 2.0` ciclos TSC. El salto debe sostenerse: si existe `k+2`, se exige también `mediana(k+2) >= 1.5 * mediana(k)` y `mediana(k+2) - mediana(k) >= 2.0` ciclos TSC, para no confundir un pico aislado de una sola vía con un cambio de meseta. Para L2 se ignoran los saltos con `k < 8` y para L3 los de `k < 16`, porque desbordar los niveles inferiores (L1d/L2) que comparten los bits bajos del índice también produce un salto de latencia. Se informa `k` como número de vías: `k` direcciones caben y `k+1` provoca el salto. Si no se cumple, el nivel se declara no detectado.
 
 ### Frecuencia del núcleo
 

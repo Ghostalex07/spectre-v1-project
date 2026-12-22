@@ -10,11 +10,11 @@ Trabajo abierto tras cerrar la ampliación (fases 0–30). Ordenado por interés
 
 **Necesita:** `sudo` y **dos reinicios**. Es el experimento grande que quedó a medias.
 
-## 2. Asociatividad de la caché
+## 2. Asociatividad de la caché — hecho
 
-**Qué falta.** La Fase 18 midió el tamaño de línea (64 B), pero no la asociatividad de L1d/L2/L3.
+**Qué se preguntó.** La Fase 18 midió el tamaño de línea (64 B), pero no la asociatividad de L1d/L2/L3.
 
-**Cómo se haría.** Un test de conjuntos con un array de `N` páginas o líneas que colisionen en el mismo conjunto (misma dirección módulo `vías × línea × conjuntos`) y un barrido de 1 a 32 vías por conjunto; el número de vías se detecta donde la latencia salta al reutilizar el mismo conjunto. Añadirlo como modo de `src/e1_stride.c` o un binario nuevo con test en `tests/`.
+**Qué salió.** Medido en el `ryzen5pro5675u` con `src/e1_assoc.c` y `scripts/run_e1_assoc.sh`, y analizado con `analysis/plot_e1_assoc.py`. Datos: [`data/ryzen5pro5675u/20261222-145149-e1assoc/e1_assoc_ryzen5pro5675u.csv`](../data/ryzen5pro5675u/20261222-145149-e1assoc/e1_assoc_ryzen5pro5675u.csv); figura: [`figures/e1_assoc_ryzen5pro5675u.png`](../figures/e1_assoc_ryzen5pro5675u.png). Resultados: **L1d = 8 vías** (salto 8→9 de 2,2 a 6,5 ciclos TSC por acceso), **L2 = 8 vías** (salto 8→9 de 2,1 a 37,6 ciclos TSC) y **L3 no detectado** con el stride de 1 MiB (16 vías supuestas): no aparece salto en 17 y la mediana queda en 5–8 ciclos TSC pese a usar 32 MiB con páginas grandes, probablemente por un índice físico hasheado. Limitaciones en [`limitations.md`](limitations.md) §4.4: el método asume 8/8/16 vías para fijar los strides y necesita páginas grandes en L2/L3; no se generaliza a otras máquinas sin repetir la medida.
 
 **Necesita:** solo la máquina local (sin `sudo`).
 
