@@ -34,7 +34,7 @@ E2_O0_FLAGS_DEF := -DCOMPILE_FLAGS='"$(E2_O0_CFLAGS)"'
 .PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria presentacion entrega print-cflags slh ssv memoria-extendida
 
 all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer $(BIN)/tsc_freq \
-	$(BIN)/cpuid_lfence $(BIN)/core_freq $(BIN)/e1_stride $(E2_TARGETS) $(E2_O0_TARGETS) \
+	$(BIN)/cpuid_lfence $(BIN)/core_freq $(BIN)/e1_stride $(BIN)/e1_assoc $(E2_TARGETS) $(E2_O0_TARGETS) \
 	$(E3_TARGETS) $(E3_SWEEP_TARGET)
 
 $(BIN):
