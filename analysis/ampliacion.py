@@ -2310,6 +2310,98 @@ def phase24() -> None:
     section(24, txt)
 
 
+
+def phase25() -> None:
+    """Fase 25: canales Flush+Reload y Flush+Flush en baseline y defensas."""
+    sids = read_sids("sesion_fase25.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rt = REP / "e2_runtime_f25.csv"
+    if not rt.exists():
+        section(25, "No existe `report/ampliacion/e2_runtime_f25.csv`.")
+        return
+    rows = []
+    for rec in read_rows(rt):
+        tag = rec["tag"]
+        variant = rec["variant"]
+        channel = rec["channel"]
+        f = d / f"e2_{MACHINE}_{variant}_{tag}.csv"
+        if not f.exists():
+            continue
+        st = _e2_stats(f)
+        elapsed = to_float(rec["elapsed_s"])
+        bps = st["successes"] / elapsed if elapsed > 0 else float("nan")
+        rows.append({
+            "channel": channel, "variant": variant,
+            "threshold": rec["threshold"], "runs": rec["runs"],
+            "bytes": rec["bytes"], "elapsed_s": f"{elapsed:.3f}",
+            "successes": st["successes"], "total": st["total"],
+            "rate_pct": f"{st['rate_pct']:.3f}",
+            "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+            "ci_high_pct": f"{st['ci_high_pct']:.3f}",
+            "bytes_per_s": f"{bps:.4f}",
+            "byte_errors": st["byte_errors"],
+        })
+    rows.sort(key=lambda r: (r["channel"], r["variant"]))
+    write_csv(DER / "e2_channels_f25.csv", rows)
+    if not rows:
+        section(25, "No se encontraron CSV de canales de la fase 25.")
+        return
+    table = md_table(
+        ["canal", "variante", "umbral", "aciertos/total", "% correcto",
+         "IC95", "bytes/s", "bytes erróneos"],
+        [[r["channel"], r["variant"], r["threshold"],
+          f"{r['successes']}/{r['total']}", r["rate_pct"],
+          f"[{r['ci_low_pct']}; {r['ci_high_pct']}]", r["bytes_per_s"],
+          r["byte_errors"]] for r in rows],
+    )
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(6.8, 4.0))
+    variants = ["baseline", "lfence", "mask", "slh", "ssv"]
+    width = 0.38
+    for k, ch in enumerate(("flushreload", "flushflush")):
+        vals = []
+        for v in variants:
+            hit = [to_float(r["rate_pct"]) for r in rows
+                   if r["channel"] == ch and r["variant"] == v]
+            vals.append(hit[0] if hit else 0.0)
+        xs = [i + (k - 0.5) * width for i in range(len(variants))]
+        ax.bar(xs, vals, width=width, label=ch)
+    ax.set_xticks(range(len(variants)))
+    ax.set_xticklabels(variants)
+    ax.set_ylabel("% de bytes correctos")
+    ax.set_title("E2 por canal lateral (umbral calibrado por canal)")
+    ax.set_ylim(0, 110)
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.legend()
+    plot_save(fig, "e2_channels_f25.png")
+    fr_b = [r for r in rows if r["channel"] == "flushreload" and r["variant"] == "baseline"]
+    ff_b = [r for r in rows if r["channel"] == "flushflush" and r["variant"] == "baseline"]
+    def one(lst, key):
+        return lst[0][key] if lst else "n/d"
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/e2_channels_f25.csv`; "
+        "figura `figures/ampliacion/e2_channels_f25.png`.\n\n" + table + "\n\n"
+        f"- Flush+Reload con baseline: {one(fr_b, 'successes')}/{one(fr_b, 'total')} "
+        f"({one(fr_b, 'rate_pct')} %), {one(fr_b, 'bytes_per_s')} bytes/s. "
+        f"Flush+Flush con baseline: {one(ff_b, 'successes')}/{one(ff_b, 'total')} "
+        f"({one(ff_b, 'rate_pct')} %), {one(ff_b, 'bytes_per_s')} bytes/s. "
+        "La pérdida de Flush+Flush frente a Flush+Reload es la esperable por "
+        "usar el tiempo de `clflush` como indicador; las cuatro defensas "
+        "(LFENCE, máscara, SLH y SSV) dejan ambos canales en 0 % en esta muestra.\n"
+        "- El ataque no depende de una sola técnica de canal lateral: "
+        "Flush+Reload y Flush+Flush recuperan el secreto con baseline.\n"
+        "- **Prime+Probe no se midió**: en este ámbito requeriría construir "
+        "conjuntos de evicción con direcciones físicas o páginas grandes "
+        "equivalentes y, con el `array2` de stride 512 B, las 256 líneas "
+        "candidatas caen en solo 8 conjuntos de L1d; queda como trabajo abierto "
+        "en la hoja de ruta."
+    )
+    section(25, txt)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(

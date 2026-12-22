@@ -450,3 +450,27 @@ Sesión: `20261222-085056-f24`. Derivados: `e3_ssv_f24.csv`, `e3_ssv_summary_f24
 A 64 MiB, SSV tiene mediana 204.53 %, LFENCE 205.00 % y la máscara 4.77 %. El desensamblado de `load_ssv` muestra `lfence`: en este GCC el builtin se materializa como barrera, así que SSV queda cerca de LFENCE en coste. En E2, SSV se mide con 200 repeticiones y umbral 138; un 0 % observado no demuestra invulnerabilidad.
 
 <!-- fin fase 24 -->
+
+<!-- fase 25 -->
+## Fase 25
+
+Sesión: `20261222-090053-f25`. Derivado: `data/derived/ampliacion/e2_channels_f25.csv`; figura `figures/ampliacion/e2_channels_f25.png`.
+
+| canal | variante | umbral | aciertos/total | % correcto | IC95 | bytes/s | bytes erróneos |
+|---|---|---|---|---|---|---|---|
+| flushflush | baseline | 276 | 750/800 | 93.750 | [91.855; 95.227] | 189.5854 | 50 |
+| flushflush | lfence | 276 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushflush | mask | 276 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushflush | slh | 276 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushflush | ssv | 276 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushreload | baseline | 138 | 800/800 | 100.000 | [99.522; 100.000] | 193.0036 | 0 |
+| flushreload | lfence | 138 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushreload | mask | 138 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushreload | slh | 138 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushreload | ssv | 138 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+
+- Flush+Reload con baseline: 800/800 (100.000 %), 193.0036 bytes/s. Flush+Flush con baseline: 750/800 (93.750 %), 189.5854 bytes/s. La pérdida de Flush+Flush frente a Flush+Reload es la esperable por usar el tiempo de `clflush` como indicador; las cuatro defensas (LFENCE, máscara, SLH y SSV) dejan ambos canales en 0 % en esta muestra.
+- El ataque no depende de una sola técnica de canal lateral: Flush+Reload y Flush+Flush recuperan el secreto con baseline.
+- **Prime+Probe no se midió**: en este ámbito requeriría construir conjuntos de evicción con direcciones físicas o páginas grandes equivalentes y, con el `array2` de stride 512 B, las 256 líneas candidatas caen en solo 8 conjuntos de L1d; queda como trabajo abierto en la hoja de ruta.
+
+<!-- fin fase 25 -->

@@ -1,0 +1,11 @@
+phase,variant,channel,train,threshold,tag,runs,bytes,elapsed_s
+f25,baseline,flushflush,5,276,ff_baseline,20,40,3.956
+f25,lfence,flushflush,5,276,ff_lfence,20,40,4.130
+f25,mask,flushflush,5,276,ff_mask,20,40,3.983
+f25,slh,flushflush,5,276,ff_slh,20,40,4.125
+f25,ssv,flushflush,5,276,ff_ssv,20,40,4.273
+f25,baseline,flushreload,5,138,fr_baseline,20,40,4.145
+f25,lfence,flushreload,5,138,fr_lfence,20,40,3.946
+f25,mask,flushreload,5,138,fr_mask,20,40,3.928
+f25,slh,flushreload,5,138,fr_slh,20,40,3.925
+f25,ssv,flushreload,5,138,fr_ssv,20,40,3.942
