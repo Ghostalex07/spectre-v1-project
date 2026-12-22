@@ -51,3 +51,5 @@ report/memoria-extendida/*.aux
 report/memoria-extendida/*.log
 report/memoria-extendida/*.out
 report/memoria-extendida/*.toc
+report/memoria-extendida/*.bbl
+report/memoria-extendida/*.blg
