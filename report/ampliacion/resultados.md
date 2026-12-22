@@ -521,3 +521,71 @@ Sesión SMT off: `20261222-091055-f28`; sesión SMT on de referencia (fase 24): 
 Con SMT on el sobrecoste mediano de LFENCE es 118.06 % a 4 KiB y 205.00 % a 64 MiB; con SMT off, 118.68 % y 210.99 %. La máscara a 64 MiB pasa de 4.77 % con SMT on a 2.43 % con SMT off. SMT cambia el estado de la máquina pero no la conclusión cualitativa: LFENCE sigue siendo la defensa más cara y la máscara mucho más barata; las diferencias concretas entre sesiones son de tamaño comparable a la variabilidad de E3 ya observada. SMT se restauró a `on` tras la medida.
 
 <!-- fin fase 28 -->
+
+<!-- fase 29 -->
+## Fase 29
+
+Sesión: `20261222-091430-f29`. Derivado: `data/derived/ampliacion/assoc_f29.csv`; figura `figures/ampliacion/assoc_f29.png`. Se probó un prototipo `src/e1_assoc.c` basado en candidatos separados por 4 KiB (L1), 64 KiB (L2) y 1 MiB (L3), con `mmap` + `MADV_HUGEPAGE`, y se midió el tiempo de recarga del candidato 0 tras acceder a 1..N candidatos.
+
+| nivel | stride B | vías | n | mediana ciclos | mín | máx |
+|---|---|---|---|---|---|---|
+| L1 | 4096 | 1 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 2 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 3 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 4 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 5 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 6 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 7 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 8 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 9 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 10 | 20 | 34.50 | 23.00 | 46.00 |
+| L1 | 4096 | 11 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 12 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 13 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 14 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 15 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 16 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 1 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 2 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 3 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 4 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 5 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 6 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 7 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 8 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 9 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 10 | 20 | 46.00 | 23.00 | 69.00 |
+| L2 | 65536 | 11 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 12 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 13 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 14 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 15 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 16 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 1 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 2 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 3 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 4 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 5 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 6 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 7 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 8 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 9 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 10 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 11 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 12 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 13 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 14 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 15 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 16 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 17 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 18 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 19 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 20 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 21 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 22 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 23 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 24 | 20 | 46.00 | 23.00 | 46.00 |
+
+**No se pudo estimar la asociatividad** con este experimento: las medianas son prácticamente planas (≈46 ciclos) y no aparecen escalones en el rango de vías medido. El prototipo no construye un conjunto de evicción efectivo (probablemente por el mapeo físico de las páginas, la política de reemplazo o la resolución de la medida); se deja como intento reproducible y trabajo abierto. No se afirma ningún número de vías para L1, L2 ni L3.
+
+<!-- fin fase 29 -->

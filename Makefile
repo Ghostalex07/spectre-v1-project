@@ -49,6 +49,9 @@ $(BIN)/e1_hierarchy: src/e1_hierarchy.c src/common.h | $(BIN)
 $(BIN)/e1_stride: src/e1_stride.c src/common.h | $(BIN)
 	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/e1_stride.c $(LDFLAGS)
 
+$(BIN)/e1_assoc: src/e1_assoc.c src/common.h | $(BIN)
+	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/e1_assoc.c $(LDFLAGS)
+
 $(BIN)/e1_timer: src/e1_timer.c src/common.h | $(BIN)
 	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/e1_timer.c $(LDFLAGS)
 

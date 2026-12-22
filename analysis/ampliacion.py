@@ -2611,6 +2611,72 @@ def phase28() -> None:
     section(28, txt)
 
 
+def phase29() -> None:
+    """Asociatividad de caché: intento con e1_assoc (resultado no concluyente)."""
+    sids = read_sids("sesion_fase29.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rows = []
+    groups: dict[tuple[str, int, int], list[float]] = {}
+    for f in sorted(d.glob("e1_assoc_*.csv")):
+        for r in read_rows(f):
+            lvl = r["level"]
+            ways = to_int(r["ways"])
+            stride = to_int(r["stride_bytes"])
+            groups.setdefault((lvl, stride, ways), []).append(
+                to_float(r["probe_cycles"]))
+    for (lvl, stride, ways), vals in sorted(groups.items()):
+        rows.append({
+            "level": lvl, "stride_bytes": stride, "ways": ways,
+            "n": len(vals),
+            "median_probe_cycles": f"{median(vals):.2f}",
+            "min_probe_cycles": f"{min(vals):.2f}",
+            "max_probe_cycles": f"{max(vals):.2f}",
+        })
+    write_csv(DER / "assoc_f29.csv", rows)
+    if not rows:
+        section(29, "No se encontraron datos del intento de asociatividad.")
+        return
+    table = md_table(
+        ["nivel", "stride B", "vías", "n", "mediana ciclos", "mín", "máx"],
+        [[r["level"], r["stride_bytes"], r["ways"], r["n"],
+          r["median_probe_cycles"], r["min_probe_cycles"],
+          r["max_probe_cycles"]] for r in rows],
+    )
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.0))
+    for lvl, marker in (("L1", "o"), ("L2", "s"), ("L3", "^")):
+        rr = [r for r in rows if r["level"] == lvl]
+        if rr:
+            ax.plot([r["ways"] for r in rr],
+                    [to_float(r["median_probe_cycles"]) for r in rr],
+                    marker=marker, label=lvl)
+    ax.set_xlabel("número de candidatos accedidos (vías)")
+    ax.set_ylabel("ciclos de recarga del candidato 0 (mediana)")
+    ax.set_title("Intento de asociatividad con e1_assoc (sin escalón claro)")
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+    plot_save(fig, "assoc_f29.png")
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/assoc_f29.csv`; "
+        "figura `figures/ampliacion/assoc_f29.png`. Se probó un prototipo "
+        "`src/e1_assoc.c` basado en candidatos separados por 4 KiB (L1), 64 KiB "
+        "(L2) y 1 MiB (L3), con `mmap` + `MADV_HUGEPAGE`, y se midió el tiempo de "
+        "recarga del candidato 0 tras acceder a 1..N candidatos.\n\n" + table +
+        "\n\n**No se pudo estimar la asociatividad** con este experimento: las "
+        "medianas son prácticamente planas (≈46 ciclos) y no aparecen escalones "
+        "en el rango de vías medido. El prototipo no construye un conjunto de "
+        "evicción efectivo (probablemente por el mapeo físico de las páginas, la "
+        "política de reemplazo o la resolución de la medida); se deja como "
+        "intento reproducible y trabajo abierto. No se afirma ningún número de "
+        "vías para L1, L2 ni L3."
+    )
+    section(29, txt)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(

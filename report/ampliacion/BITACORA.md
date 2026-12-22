@@ -282,3 +282,4 @@ Se completaron las fases 12–20 menos la comparación OFF de la fase 16, que el
 2026-12-22T10:07:43+01:00 fase 26 OK: RAPL no disponible (perf stat power/energy-pkg <not supported>); documentado y saltado; perf_event_paranoid restaurado a 4
 2026-12-22T10:09:59+01:00 fase 27 OK: ventana de especulación medida con --delay 0..256; tasa 100% hasta 32 operaciones add y 0% desde 64; derivado spec_window_f27.csv y figura spec_window_f27.png; sesion 20261222-090813-f27
 2026-12-22T10:13:59+01:00 fase 28 OK: SMT on vs off en E3; SMT restaurado a on y verificado; sesion 20261222-091055-f28
+2026-12-22T10:16:01+01:00 fase 29 OK: intento de asociatividad con e1_assoc en sesion 20261222-091430-f29; resultado plano (~46 ciclos), no se estima asociatividad; derivado assoc_f29.csv, figura assoc_f29.png
