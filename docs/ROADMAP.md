@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Trabajo abierto tras cerrar la ampliación (fases 0–20). Ordenado por interés; no forma parte de la entrega congelada.
+Trabajo abierto tras cerrar la ampliación (fases 0–30). Ordenado por interés; no forma parte de la entrega congelada.
 
 ## 1. Mitigaciones del kernel ON vs OFF (Fase 16 OFF)
 
@@ -34,10 +34,6 @@ Trabajo abierto tras cerrar la ampliación (fases 0–20). Ordenado por interés
 
 **Necesita:** decisión de alcance y, previsiblemente, permisos del sistema para compartir memoria o fijar CPU.
 
-## 5. Informe extendido en LaTeX/PDF
+## 5. Informe extendido en LaTeX/PDF — hecho
 
-**Qué falta.** El informe extendido está en Markdown (`report/ampliacion/resumen.md` y `DOSSIER.md`). Si se quiere un segundo entregable formal, faltaría su versión LaTeX/PDF.
-
-**Cómo se haría.** Convertir `DOSSIER.md` o `resumen.md` a una plantilla LaTeX propia en `report/ampliacion/` (sin tocar `report/latex/` de la entrega), reutilizando figuras de `figures/ampliacion/` y las tablas de `data/derived/ampliacion/`.
-
-**Necesita:** solo edición y LaTeX local.
+**Estado.** Hecho en la rama `memoria-extendida`: informe técnico extenso en [`../report/memoria-extendida/memoria-extendida.pdf`](../report/memoria-extendida/memoria-extendida.pdf) y artículo corto en [`../report/ampliacion/paper/paper.pdf`](../report/ampliacion/paper/paper.pdf). Se mantienen como trabajo abierto los puntos 1–4.

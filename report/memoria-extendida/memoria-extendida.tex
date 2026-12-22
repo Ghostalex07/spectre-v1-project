@@ -1,0 +1,300 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{url}
+\Urlmuskip=0mu plus 1mu
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\a\do\b\do\c\do\d\do\e\do\f\do\g\do\h\do\i\do\j\do\k\do\l\do\m\do\n\do\o\do\p\do\q\do\r\do\s\do\t\do\u\do\v\do\w\do\x\do\y\do\z\do\A\do\B\do\C\do\D\do\E\do\F\do\G\do\H\do\I\do\J\do\K\do\L\do\M\do\N\do\O\do\P\do\Q\do\R\do\S\do\T\do\U\do\V\do\W\do\X\do\Y\do\Z\do\0\do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9\do\%}
+\makeatletter
+\let\memoria@url\url
+\def\memoria@link#1{\pdfstartlink attr{/Border[0 0 0]} user{/Subtype/Link/A<</S/URI/URI(#1)>>}\memoria@url{#1}\pdfendlink}
+\renewcommand{\url}{\begingroup\catcode`\%=12 \catcode`\#=12 \catcode`\~=12 \catcode`\&=12 \catcode`\_=12 \memoria@urlarg}
+\def\memoria@urlarg#1{\endgroup\memoria@link{#1}}
+\AtBeginDocument{\def\doi#1{\memoria@link{https://doi.org/#1}}}
+\makeatother
+\hyphenation{ge-ne-ra-ción ins-truc-cio-nes mi-cro-ar-qui-tec-tu-ra}
+\newcommand{\lfence}{\texttt{LFENCE}}
+\graphicspath{{../../figures/}{../../figures/ampliacion/}}
+\setlength{\parskip}{0.35em}
+\renewcommand{\arraystretch}{1.12}
+
+\title{Spectre V1: coste y explicación de las mitigaciones de la ejecución especulativa --- Informe técnico extendido}
+\author{Alejandro Blanco \and Alejandro Gonzalo \and Daniel del Molino\\[4pt]
+\small Arquitecturas de Computadores Avanzadas, UNIE}
+\date{22 de diciembre de 2026}
+
+\begin{document}
+\sloppy
+\emergencystretch=3em
+\maketitle
+\thispagestyle{empty}
+\begin{center}
+\vspace{1em}
+\small Informe técnico extendido de la memoria entregada con la etiqueta \texttt{entrega-memoria-v17}.\\
+La memoria entregada permanece como entrega oficial; este documento la amplía y actualiza.
+\end{center}
+\vspace{1em}
+
+\begin{abstract}
+\noindent Medimos el coste y la eficacia de cuatro defensas de software frente a Spectre V1 en un AMD Ryzen 5 PRO 4650G (Zen 2) y un Ryzen 5 PRO 5675U (Zen 3), siempre contra el secreto del propio programa. En la ventana común de 1--3 MiB la meseta de L3 es de 9,64 ns en Zen 2 frente a 11,28 ns en Zen 3 (+17,0\,\%). En E3 v2, LFENCE cuesta una mediana de 202,9\,\% a 64 MiB, la máscara 2,5\,\%, SLH de Clang 7,57\,\% y la defensa SSV de GCC 204,53\,\%. El ataque E2 recupera 8000/8000 bytes con baseline y 0/8000 con las cuatro defensas (IC95 0--0,048\,\%). La frecuencia real es 4,32 GHz, L1d cuesta 4,02 ciclos de núcleo y la línea de caché mide 64 bytes. Los contadores de \texttt{perf} muestran que LFENCE baja el IPC de 1,56 a 1,00 y sube el relleno pendiente de L2 de 0,36 a 0,57; la máscara conserva el IPC con más instrucciones. Flush+Flush recupera el 93,75\,\% de los bytes frente al 100\,\% de Flush+Reload, y las defensas bloquean ambos canales. La ventana de especulación tolera entre 32 y 64 operaciones de retardo. RAPL no está soportado en esta CPU y la asociatividad de caché no se pudo estimar con el prototipo usado.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introducción}
+La ejecución especulativa permite que un procesador ejecute instrucciones antes de conocer el resultado de un salto condicional. Cuando la predicción es errónea, el estado arquitectónico se restaura, pero el estado microarquitectónico —líneas de caché, predictores y buffers— puede conservar huellas de la ejecución transitoria. Spectre V1 explota esa ventana en un chequeo de límites: un índice manipulado por el atacante hace que el procesador acceda transitoriamente fuera de rango y utilice el valor leído para direccionar una segunda estructura, dejando en caché una línea dependiente del secreto~\cite{kocher2019}. Un canal lateral como Flush+Reload~\cite{yarom2014} detecta después qué línea fue tocada.
+
+Este informe extiende la memoria entregada con la etiqueta \texttt{entrega-memoria-v17}, que sigue siendo la entrega oficial. La pregunta que guía el trabajo es doble: cuánto cuesta cada defensa de software en dos microarquitecturas AMD y por qué cuesta lo que cuesta. La memoria entregada respondía con E1 (caracterización de caché), E3 (coste de LFENCE y de la máscara) y E2 como modelo conceptual. La ampliación añade mediciones reales de E2, dos defensas más (SLH y SSV), contadores de hardware con \texttt{perf}, frecuencia fija, páginas grandes, SMT, canales alternativos, ventana de especulación y varios límites medidos con honestidad.
+
+\section{Fundamentos}
+\subsection{Ejecución especulativa y estado microarquitectónico}
+Un procesador moderno predice el resultado de los saltos y ejecuta el camino previsto antes de resolver la condición. El predictor de 2 bits usado en el modelo de E2 es una abstracción Pedagógica: mantiene un contador que sube cuando el salto se toma y baja cuando no, y predice ``tomado'' a partir de un umbral. En el ataque, una secuencia de entrenamiento enseña al predictor a tomar el salto; cuando llega el índice fuera de rango, el procesador entra transitoriamente en la rama y accede a \texttt{array1[x]} antes de que el chequeo \texttt{x < array1\_size} se resuelva.
+
+\subsection{Bounds check bypass y canal Flush+Reload}
+El gadget vulnerable comprueba un límite, accede a un array pequeño y usa el valor leído para indexar otro array con \texttt{stride} de 512 bytes~\cite{kocher2019}. Aunque el acceso grande no se confirme arquitectónicamente, la línea correspondiente queda en caché. Flush+Reload mide el tiempo de recarga de cada una de las 256 líneas candidatas: una línea en caché se recarga antes (tiempo menor o igual que el umbral) y delata el byte secreto~\cite{yarom2014}. El modelo y los detalles del harness se describen en la documentación del repositorio y en la memoria entregada~\cite{amd5675u,amd4650g}.
+
+\section{Metodología}
+\subsection{Equipos y entorno}
+Las medidas principales se hicieron en un AMD Ryzen 5 PRO 5675U (Zen 3, 6 núcleos, 192 KiB L1d, 3 MiB L2, 16 MiB L3, microcódigo 0xa500014, kernel 6.8.0-155-generic, GCC 13.3.0) y en un AMD Ryzen 5 PRO 4650G (Zen 2, 192 KiB L1d, 3 MiB L2, 8 MiB L3 repartidos en dos CCX, kernel 7.2.15). Los datos de referencia del 5675U están en las sesiones de la campaña y los del 4650G en su sesión canónica. Todos los ataques se ejecutan contra el secreto del propio programa y en máquinas del grupo; no se ataca a otros procesos, usuarios o al kernel.
+
+\subsection{Temporización y estadística}
+El reloj de marca de tiempo (TSC) no cambia con la frecuencia del núcleo; para convertir ciclos TSC a nanosegundos se usa la frecuencia del TSC medida (2295,654 MHz en el 5675U) y para comparar con latencias de núcleo se mide la frecuencia real del núcleo con una cadena de sumas dependientes. Las latencias de E1 se resumen con medianas y percentiles; los intervalos de confianza del 95\,\% se obtienen por bootstrap por bloques o, en tasas de acierto, con el método de Wilson. E3 intercala las variantes por bloques y repeticiones para reducir el efecto de la deriva térmica.
+
+\subsection{Experimentos}
+\textbf{E1} caracteriza la caché con \emph{pointer chasing}: una permutación de Sattolo recorre nodos de \texttt{node\_size} bytes y mide ciclos por carga para tamaños de conjunto de trabajo crecientes. \textbf{E2} ejecuta el ataque real con un umbral calibrado (138 ciclos para el 5675U), 1000 intentos por byte y 200 repeticiones de 40 bytes por variante, y registra aciertos, bytes erróneos y tiempo. \textbf{E3} mide ciclos por iteración de las variantes en un barrido de trabajo dependiente $W$, predictibilidad y tamaño de array (4 KiB y 64 MiB). La ampliación añade una versión v2 de E3 con índices nuevos por bloque y expulsión fresca, y experimentos de frecuencia fija, SMT, páginas grandes, canales, ventana de especulación, secreto binario y contadores.
+
+\section{E1: caracterización de la caché}
+\subsection{Latencias, frecuencia y tamaño de línea}
+Con la ventana común de 1--3 MiB, la meseta de L3 es de \textbf{9,64 ns} en el 4650G y \textbf{11,28 ns} en el 5675U, un \textbf{+17,0\,\%} (Tabla~\ref{tab:l3}). En el 5675U la frecuencia real del núcleo es 4,309 GHz antes y 4,325 GHz después de la campaña, con TSC 2295,654 MHz; L1d a 4 KiB tarda 2,1363 ciclos TSC, es decir, \textbf{4,0157 ciclos de núcleo}, lo que confirma el supuesto de 4 ciclos. La variación térmica durante la campaña fue pequeña: 56 instantáneas con medianas entre 4,274 y 4,328 GHz (1,27\,\%).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Meseta de L3 en la ventana común de 1--3 MiB. Datos de \texttt{data/derived/e1\_l3\_plateau\_common.csv}.}
+\label{tab:l3}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\hline
+Máquina & Ciclos TSC & ns & Ciclos de núcleo & Frecuencia (GHz) \\
+\hline
+Ryzen 5 PRO 4650G (Zen 2) & 35,60 & 9,64 & 40,79 & 4,231 \\
+Ryzen 5 PRO 5675U (Zen 3) & 25,89 & 11,28 & 48,66 & 4,315 \\
+\hline
+\end{tabular}}
+\end{table}
+
+La Figura~\ref{fig:calibracion} muestra la separación entre acierto y fallo en las dos máquinas. El barrido de \emph{stride} con un array de 128 KiB, 2.000.000 accesos y 10 repeticiones detecta el tamaño de línea en \textbf{64 bytes}: los fallos de L1-dcache pasan de 24,44\,\% en 32 bytes a 48,68\,\% en 64 bytes, y la latencia media sube de 4,25 a 5,32 ciclos al pasar a 128 bytes (Figura~\ref{fig:stride}). La asociatividad no se pudo estimar con el prototipo de conjuntos de evicción usado: las medianas de tiempo de sondeo quedaron planas en torno a 46 ciclos, sin escalón (resultados de la Fase 29).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{e1_calibracion_comparada.png}
+\caption{E1: calibración de acierto y fallo en el 4650G y el 5675U.}
+\label{fig:calibracion}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{stride_f18.png}
+\caption{Barrido de \emph{stride}: latencia y fallos de L1-dcache. El tamaño de línea detectado es 64 bytes.}
+\label{fig:stride}
+\end{figure}
+
+\subsection{L3 frente a TLB y páginas grandes}
+Con \texttt{MADV\_HUGEPAGE} (Fase 3) la meseta preliminar por debajo de 80 ns llegó hasta 32 MiB, pero con páginas grandes \emph{garantizadas} mediante \texttt{vm.nr\_hugepages=256} (512 MiB reservados) la meseta llega hasta \textbf{16 MiB}: a 16 MiB hay 113,47 ciclos TSC (49,43 ns) y a 24 MiB ya son 199,41 ciclos (86,86 ns) (Tabla~\ref{tab:huge} y Figura~\ref{fig:huge}). La cifra que debe citarse es 16 MiB; el resultado de 32 MiB queda como preliminar del método \texttt{madvise}. Las páginas se liberaron al terminar (\texttt{vm.nr\_hugepages=0}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Latencia con páginas grandes garantizadas (Fase 17). Datos de \texttt{e1\_hierarchy\_hugepage\_f17.csv}.}
+\label{tab:huge}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{rrrr}
+\hline
+Tamaño (KiB) & Ciclos TSC & ns & \texttt{anon\_hugepages\_kb} \\
+\hline
+32 & 2,15 & 0,94 & 262144 \\
+1024 & 23,20 & 10,11 & 262144 \\
+12288 & 29,55 & 12,87 & 262144 \\
+16384 & 113,47 & 49,43 & 262144 \\
+24576 & 199,41 & 86,86 & 262144 \\
+65536 & 248,96 & 108,45 & 262144 \\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{e1_hierarchy_hugepage_f17.png}
+\caption{E1 jerárquico con páginas grandes garantizadas: la meseta de L3 llega hasta 16 MiB.}
+\label{fig:huge}
+\end{figure}
+
+\section{E2: ataque real, entrenamiento y canales}
+\subsection{Tasa de acierto y ancho de banda}
+Con umbral 138 (valle entre el percentil 95 de acierto, 46 ciclos, y el percentil 5 de fallo, 230 ciclos) y 200 repeticiones de 40 bytes, baseline recupera \textbf{8000/8000} bytes (100\,\%, IC95 99,952--100) a 20,98 bytes/s. LFENCE y la máscara recuperan \textbf{0/8000} bytes (0\,\%, IC95 0--0,048). Un cero observado no demuestra invulnerabilidad: es la tasa estimada con este número de repeticiones y este umbral.
+
+\subsection{Entrenamiento, umbral y secreto binario}
+El barrido de entrenamientos con 100 intentos y 100 repeticiones da 0/4000 con 1 entrenamiento, 1403/4000 (35,1\,\%) con 2 y 4000/4000 (100\,\%) desde 3; el primer punto con tasa $\geq 90$\,\% es 3 entrenamientos. El rango de umbral con tasa esperada $\geq 90$\,\% en el modelo binomial es 98--178 ciclos TSC (Figura~\ref{fig:entrenamiento}). En la Fase 19, a frecuencia fija, el mejor ancho de banda con 100\,\% de acierto en la confirmación de 200 repeticiones es \textbf{311,70 bytes/s} con \texttt{attempts=50} y \texttt{train=5}.
+
+Con el secreto ASCII fijo, el bit 7 nunca fallaba porque todos los caracteres ASCII tienen ese bit a cero. Al añadir la opción de secreto aleatorio binario (todos los bytes 0--255, semilla 20261223), el bit 7 deja de estar libre de errores: con 10 intentos aparecen 4 bytes erróneos con el secreto binario frente a 12 con ASCII, y con 50 y 100 intentos la tasa es 100\,\% en ambos; el único error en el bit 7 aparece con el secreto binario. Es decir, el ``bit 7 siempre correcto'' de la entrega era un artefacto del secreto ASCII, no una propiedad del canal (Figura~\ref{fig:secreto}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{e2_tasa_entrenamiento_f5.png}
+\caption{Tasa de acierto de E2 frente al número de entrenamientos.}
+\label{fig:entrenamiento}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{e2_secret_bits_f23.png}
+\caption{Errores por bit con secreto ASCII y secreto binario: el bit 7 ya puede fallar con el secreto binario.}
+\label{fig:secreto}
+\end{figure}
+
+\subsection{Otros canales laterales y ventana de especulación}
+Además de Flush+Reload, se implementó Flush+Flush: en lugar de recargar la línea se mide el tiempo de \texttt{clflush} (una línea en caché tarda más en expulsarse). Con baseline, Flush+Reload acierta 800/800 (100\,\%, 193,00 bytes/s) y Flush+Flush 750/800 (93,75\,\%, 189,59 bytes/s); LFENCE, máscara, SLH y SSV dan 0/800 en ambos canales (Figura~\ref{fig:canales}). El ataque no depende de una sola técnica. Prime+Probe no se midió: exige construir conjuntos de evicción con direcciones físicas o páginas grandes equivalentes y, con el \texttt{array2} de \emph{stride} 512 B, las 256 líneas candidatas caen en solo 8 conjuntos de L1d.
+
+La ventana de especulación se midió añadiendo un retardo de $N$ sumas encadenadas dentro de la rama del gadget (Fase 27). La tasa es 100\,\% (800/800) con $N=0,4,8,16,32$ y cae a 0\,\% (0/800) con $N=64,128,256$: la ventana alcanza aproximadamente \textbf{entre 32 y 64 operaciones} (Figura~\ref{fig:ventana}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{e2_channels_f25.png}
+\caption{Tasa de acierto de Flush+Reload y Flush+Flush en baseline y en las cuatro defensas.}
+\label{fig:canales}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{spec_window_f27.png}
+\caption{Ventana de especulación: tasa de E2 frente al número de operaciones de retardo añadidas al gadget.}
+\label{fig:ventana}
+\end{figure}
+
+\section{E3: coste de las cuatro defensas}
+\subsection{Diseño v1 y v2}
+E3 mide ciclos por iteración de la carga vulnerable con un trabajo dependiente $W$ entre iteraciones, un modo de predictibilidad (\texttt{inrange}, \texttt{random\_p1}, \texttt{random\_p10}, \texttt{random\_p50}) y dos tamaños de array (4 KiB y 64 MiB). El diseño v1 reutilizaba índices; el diseño v2 (\texttt{v2-fresh-evict}) genera índices nuevos por bloque y expulsa la caché antes de cada medida. En v2, a 64 MiB, LFENCE cuesta una mediana de 202,9\,\% (rango 10,4--836,6\,\%) y la máscara 2,5\,\% ($-10,6$--10,2\,\%); a 4 KiB la mediana de diferencia absoluta respecto a v1 es 2,6\,\% en baseline, 0,2\,\% en LFENCE y 6,9\,\% en máscara, con máximo 27,5\,\%.
+
+La Tabla~\ref{tab:defensas} compara las cuatro defensas. LFENCE y la máscara usan los datos de la misma sesión que SLH (Fase 13); SSV se midió en la Fase 24. En esa segunda sesión los valores de LFENCE y máscara varían ligeramente (4 KiB: 118,07\,\% y $-0,37$\,\%; 64 MiB: 205,00\,\% y 4,77\,\%), dentro del orden y la variabilidad esperados.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comparativa de las cuatro defensas. Coste = mediana del sobrecoste porcentual de E3; eficacia = aciertos de E2 con 8000 bytes. Datos de \texttt{e3\_slh\_summary\_f13.csv}, \texttt{e3\_ssv\_summary\_f24.csv} y \texttt{e2\_rates\_*}.}
+\label{tab:defensas}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrc}
+\hline
+Defensa & 4 KiB (\%) & 64 MiB (\%) & E2 aciertos & IC95 \\
+\hline
+Baseline & -- & -- & 8000/8000 & [99,952; 100] \\
+LFENCE & 125,51 & 209,34 & 0/8000 & [0; 0,048] \\
+Máscara & 7,00 & 2,15 & 0/8000 & [0; 0,048] \\
+SLH (Clang) & 33,52 & 7,57 & 0/8000 & [0; 0,048] \\
+SSV (GCC) & 104,26 & 204,53 & 0/8000 & [0; 0,048] \\
+\hline
+\end{tabular}}
+\end{table}
+
+\subsection{Frecuencia fija, SMT y compilador}
+Al fijar el gobernador en \texttt{performance} y la frecuencia en 2,3 GHz (mediana real 2,254 GHz, rango 2,222--2,257), los tiempos absolutos casi se duplican respecto a 4,3 GHz libres, pero los sobrecostes relativos se mantienen: LFENCE a 4 KiB pasa de 126,13 a 118,05\,\%, la máscara de 5,99 a 0,20\,\%, LFENCE a 64 MiB de 202,94 a 196,31\,\% y la máscara de 2,47 a 5,64\,\%. La conclusión cualitativa no cambia.
+
+Con SMT desactivado en caliente, LFENCE a 64 MiB pasa de 205,004 a 210,994\,\% de sobrecoste (diferencia +5,990 puntos porcentuales) y la máscara de 4,771 a 2,431\,\% ($-2,340$ puntos); a 4 KiB los cambios son menores (+0,619 y +0,844 puntos) (Figura~\ref{fig:smt}). SMT no cambia la conclusión de que LFENCE es la defensa más cara; SMT se restauró a \texttt{on}.
+
+En el estudio de compilador con GCC, la máscara (ensamblador \texttt{cmp/sbb/and} en E3) sigue presente en $-O0$, $-O2$ y $-O3$; su sobrecoste mediano baja de 6,73\,\% a 1,10\,\% y $-0,00$\,\%, respectivamente. En E2 la máscara naïve se convierte en \texttt{cmov}; por eso E3 usa ensamblador en línea para conservar la máscara.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{smt_e3_f28.png}
+\caption{Coste E3 con SMT activado y desactivado.}
+\label{fig:smt}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{heatmap_lfence_f9.png}
+\caption{Mapa de calor del sobrecoste de LFENCE por $W$, predictibilidad y tamaño de array.}
+\label{fig:heatmap}
+\end{figure}
+
+\section{El porqué del coste: contadores de hardware}
+La Fase 14 midió las variantes con \texttt{perf stat} (ciclos, instrucciones, fallos de predicción, fallos de caché, \texttt{stalled-cycles-frontend} y \texttt{l2\_fill\_pending}) en las condiciones de E3. A 64 MiB y $W=0$ (Tabla~\ref{tab:perf}), LFENCE baja el IPC de 1,563 a 1,001 sin cambiar las instrucciones por iteración (1173,9 frente a 1173,0) ni los fallos de predicción (7,60 por iteración), mientras que el relleno pendiente de L2 por ciclo sube de 0,362 a 0,567. Es consistente con que LFENCE serializa los accesos y pierde paralelismo de memoria. La máscara ejecuta algo más de instrucciones (1174,3) pero conserva IPC 1,586 y contadores de memoria próximos a baseline (3,038 fallos de caché por iteración y 0,362 de relleno). SLH queda en un IPC intermedio (1,192) y añade fallos de caché (5,672 frente a 3,169), lo que explica su coste intermedio. SSV se compila en GCC como una secuencia con \texttt{lfence} real, de ahí que su coste sea muy cercano al de LFENCE.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Contadores de \texttt{perf stat} a 64 MiB y $W=0$. Datos de \texttt{perf\_counters\_f14.csv}.}
+\label{tab:perf}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\hline
+Variante & Ciclos/iter & Instruc./iter & IPC & Fallos pred./iter & Fallos caché/iter \\
+\hline
+Baseline & 751,13 & 1173,91 & 1,563 & 7,602 & 3,169 \\
+LFENCE & 1171,94 & 1173,02 & 1,001 & 7,628 & 3,190 \\
+Máscara & 740,61 & 1174,25 & 1,586 & 7,605 & 3,038 \\
+SLH & 813,65 & 970,03 & 1,192 & 7,599 & 5,672 \\
+\hline
+\end{tabular}}
+\end{table}
+
+El contador \texttt{stalled-cycles-backend} no está soportado en esta CPU; se usan \texttt{stalled-cycles-frontend} y el contador de relleno pendiente de L2, que sí están disponibles.
+
+\section{Discusión}
+El conjunto de resultados confirma la conclusión central de la entrega y la explica: LFENCE es la defensa más cara porque reduce el IPC y el paralelismo de memoria, mientras que la máscara es barata en tiempo pero introduce instrucciones extra y depende de que el compilador no la elimine. SLH de Clang queda entre ambas y SSV de GCC se comporta como LFENCE porque el compilador materializa el builtin en una barrera \texttt{lfence}. Las cuatro defensas bloquean E2 y los dos canales medidos, aunque un cero observado en 8000 bytes no es una prueba de invulnerabilidad.
+
+La ampliación corrige tres puntos que en la entrega quedaban abiertos o podían leerse de más: (i) la L3 con páginas grandes garantizadas llega a 16 MiB, no a 32 MiB; (ii) el bit 7 del secreto ASCII nunca fallaba por ser un artefacto del secreto, no por una propiedad del canal; (iii) SSV no es una defensa independiente de LFENCE en GCC, sino que se compila como una secuencia con \texttt{lfence}. También aporta una explicación con contadores de hardware del coste de LFENCE y de la máscara que la memoria entregada dejaba como pregunta abierta.
+
+\section{Limitaciones}
+\begin{itemize}
+\item \textbf{Mitigaciones del kernel:} solo se midió el estado ON (E2 baseline 2000/2000, LFENCE y máscara 0/2000; E3 completo). La parte OFF no se midió por decisión del usuario, así que no hay comparación ON/OFF; el portátil quedó con las mitigaciones activas.
+\item \textbf{Asociatividad:} el prototipo de la Fase 29 no mostró escalón (medianas planas de unos 46 ciclos) y no se pudo estimar el número de vías de L1, L2 o L3.
+\item \textbf{RAPL:} \texttt{perf stat -e power/energy-pkg/} devuelve \texttt{<not supported>} en esta CPU AMD; no se midió energía ni se instalaron drivers.
+\item \textbf{Prime+Probe:} no se midió; requeriría conjuntos de evicción con direcciones físicas o páginas grandes equivalentes.
+\item \textbf{Alcance:} dos máquinas AMD (Zen 2 y Zen 3), un único umbral por sesión, ataques solo contra el secreto del propio programa; no se ataca a otros procesos ni al kernel.
+\end{itemize}
+
+\section{Conclusiones}
+La caracterización de la caché muestra dos microarquitecturas distintas y permite situar la meseta de L3 (+17,0\,\% en Zen 3 frente a Zen 2). En el ataque real E2, baseline recupera todos los bytes y las cuatro defensas lo impiden en esta muestra. En coste, LFENCE es mucho más caro que la máscara, SLH queda en un punto intermedio y SSV se comporta como LFENCE; los contadores de hardware explican la diferencia por la pérdida de IPC y de paralelismo de memoria de LFENCE y por el mayor número de instrucciones de la máscara. La ventana de especulación es finita (entre 32 y 64 operaciones) y el ataque no depende de un único canal lateral.
+
+\section{Trabajo futuro}
+Quedan abiertos la comparación ON/OFF de las mitigaciones del kernel (editar GRUB, reiniciar y medir), la estimación de la asociatividad con conjuntos de evicción reales, una tercera microarquitectura (Intel u otra) y, si se decide ampliar el alcance, E2 entre procesos. La hoja de ruta del repositorio ordena estos puntos y marca cuáles necesitan \texttt{sudo} o reinicio.
+
+\appendix
+\section{Reproducibilidad}
+La entrega se reproduce con \texttt{make}, \texttt{make test} y \texttt{make entrega}; la ampliación con los scripts de \texttt{scripts/} y el análisis \texttt{python3 analysis/ampliacion.py phaseN}. El \texttt{Dockerfile} y \texttt{docs/REPRODUCIR.md} permiten construir una imagen Ubuntu 24.04 con las dependencias (incluido \texttt{systemd} para \texttt{systemd-detect-virt}) y ejecutar \texttt{make test}, \texttt{make validate} y el análisis sobre los datos guardados sin medir hardware. La imagen se construyó y se comprobó con 121 tests (1 omitido) y validación sin avisos. Todos los datos derivados están en \texttt{data/derived/} y \texttt{data/derived/ampliacion/} con sufijo de fase.
+
+\section{Tablas completas y glosario}
+\subsection*{Contadores por condición}
+La tabla completa de los contadores de la Fase 14 está en \texttt{data/derived/ampliacion/perf\_counters\_f14.csv}; la de coste por condición de E3 v2 y la de SSV están en \texttt{e3\_v1\_vs\_v2.csv}, \texttt{e3\_slh\_f13.csv} y \texttt{e3\_ssv\_f24.csv}. Los heatmaps de baseline, LFENCE y máscara están en \texttt{figures/ampliacion/heatmap\_*\_f9.png}.
+
+\subsection*{Glosario mínimo}
+\textbf{Spectre V1:} violación de límites que usa ejecución transitoria. \textbf{Gadget:} secuencia de código que entrena el predictor y accede fuera de rango. \textbf{Flush+Reload:} canal que mide el tiempo de recarga de una línea previamente expulsada. \textbf{Flush+Flush:} canal que mide el tiempo de expulsión con \texttt{clflush}. \textbf{SLH:} \emph{Speculative Load Hardening}, instrumentación de Clang. \textbf{SSV:} \texttt{\_\_builtin\_speculation\_safe\_value} de GCC. \textbf{TSC:} contador de marca de tiempo. \textbf{IPC:} instrucciones por ciclo. \textbf{IC95:} intervalo de confianza del 95\,\%.
+
+\begin{thebibliography}{99}
+\bibitem{kocher2019} P. Kocher et al., ``Spectre Attacks: Exploiting Speculative Execution'', \emph{IEEE Symposium on Security and Privacy}, 2019. \url{https://spectreattack.com/spectre.pdf}
+\bibitem{yarom2014} Y. Yarom y K. Falkner, ``FLUSH+RELOAD: A High Resolution, Low Noise, L3 Cache Side-Channel Attack'', \emph{USENIX Security}, 2014. \url{https://www.usenix.org/node/184416}
+\bibitem{amd5675u} AMD, ``Ryzen 5 PRO 5675U''. \url{https://techpowerup.com/cpu-specs/ryzen-5-pro-5675u.c2776}
+\bibitem{amd4650g} AMD, ``Ryzen 5 PRO 4650G''. \url{https://techpowerup.com/cpu-specs/ryzen-5-pro-4650g.c2325}
+\bibitem{amd17h} AMD, ``Software Optimization Guide for AMD Family 17h Models 30h and Greater Processors'', núm. 56305, rev. 3.00, 2019. \url{https://kib.kiev.ua/x86docs/AMD/Optimization/56305_3.00_Software%20Optimization%20Guide%20for%20AMD%20Family%2017h%20Models%2030h%20and%20Greater%20Processors.pdf}
+\bibitem{amd19h} AMD, ``Software Optimization Guide for AMD EPYC 7003 Processors'', núm. 56665, rev. 3.00. \url{https://kib.kiev.ua/x86docs/AMD/Optimization/56665_3.00_Software%20Optimization%20Guide%20for%20AMD%20EPYC%E2%84%A2%207003%20Processors.pdf}
+\bibitem{amd2018} AMD, ``Software Techniques for Managing Speculation on AMD Processors'', 2022. \url{https://www.amd.com/content/dam/amd/en/documents/resources/software-techniques-for-managing-speculation.pdf}
+\bibitem{intel2018} Intel, ``Bounds Check Bypass''. \url{https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/advisory-guidance/bounds-check-bypass.html}
+\bibitem{linuxspectre} Linux Kernel Documentation, ``Spectre''. \url{https://docs.kernel.org/6.16/admin-guide/hw-vuln/spectre.html}
+\bibitem{linuxspeculation} Linux Kernel Documentation, ``Speculation''. \url{https://docs.kernel.org/staging/speculation.html}
+\bibitem{kocher2018} P. Kocher, ``Microsoft Compiler Spectre Mitigation''. \url{https://www.paulkocher.com/doc/MicrosoftCompilerSpectreMitigation.html}
+\bibitem{p0928r1} M. Miller, ``P0928R1: Mitigating Speculation''. \url{https://wg21.link/p0928r1}
+\bibitem{zhu2025} Y. Zhu et al., ``USENIX Security 2025''. \url{https://www.usenix.org/conference/usenixsecurity25/presentation/zhu-yiming}
+\bibitem{lendacky2018} T. Lendacky, ``Linux kernel mailing list''. \url{https://lkml.iu.edu/hypermail/linux/kernel/1801.1/01016.html}
+\bibitem{phillips2023} D. Phillips, ``Linux kernel mailing list''. \url{https://lkml.iu.edu/hypermail/linux/kernel/2301.2/01235.html}
+\bibitem{mytkowicz2009} T. Mytkowicz et al., ``Producing wrong data without doing anything obviously wrong!'', \emph{ASPLOS}, 2009.
+\end{thebibliography}
+
+\end{document}

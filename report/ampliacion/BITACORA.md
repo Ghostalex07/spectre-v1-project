@@ -284,3 +284,5 @@ Se completaron las fases 12–20 menos la comparación OFF de la fase 16, que el
 2026-12-22T10:13:59+01:00 fase 28 OK: SMT on vs off en E3; SMT restaurado a on y verificado; sesion 20261222-091055-f28
 2026-12-22T10:16:01+01:00 fase 29 OK: intento de asociatividad con e1_assoc en sesion 20261222-091430-f29; resultado plano (~46 ciclos), no se estima asociatividad; derivado assoc_f29.csv, figura assoc_f29.png
 2026-12-22T10:22:11+01:00 fase 30 OK: paper LaTeX (3 paginas), Dockerfile con systemd construido y probado (121 tests OK, 1 skip), docs/REPRODUCIR.md, reproduce_analysis.sh y DOSSIER con Parte IV; cierre de la ampliacion3
+
+2026-12-22: todo el trabajo de las partes 1, 2 y 3 quedó integrado en `main` mediante los commits de fusión `f276956` y `0d5660b`, sin mover las etiquetas `entrega-*`.

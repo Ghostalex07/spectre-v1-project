@@ -31,7 +31,7 @@ PRESENTACION_PDF := report/entrega/presentacion.pdf
 E2_O0_CFLAGS := -O0 -std=c11 -Wall -Wextra -Wno-unused-parameter -fno-if-conversion -fno-if-conversion2
 E2_O0_FLAGS_DEF := -DCOMPILE_FLAGS='"$(E2_O0_CFLAGS)"'
 
-.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria presentacion entrega print-cflags slh ssv
+.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria presentacion entrega print-cflags slh ssv memoria-extendida
 
 all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer $(BIN)/tsc_freq \
 	$(BIN)/cpuid_lfence $(BIN)/core_freq $(BIN)/e1_stride $(E2_TARGETS) $(E2_O0_TARGETS) \
@@ -177,3 +177,9 @@ presentacion:
 
 entrega:
 	python3 analysis/build_entrega.py
+
+memoria-extendida:
+	cd report/memoria-extendida && pdflatex -interaction=nonstopmode -halt-on-error memoria-extendida.tex
+	cd report/memoria-extendida && pdflatex -interaction=nonstopmode -halt-on-error memoria-extendida.tex
+	cd report/memoria-extendida && pdflatex -interaction=nonstopmode -halt-on-error memoria-extendida.tex
+	@echo "PDF: report/memoria-extendida/memoria-extendida.pdf"
