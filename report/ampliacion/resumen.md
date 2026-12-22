@@ -63,7 +63,7 @@ La tabla siguiente resume las preguntas y dónde se responde en este informe.
 Todas las sesiones nuevas se guardan en `data/ryzen5pro5675u/<sesión>/`; los
 derivados nuevos en `data/derived/ampliacion/` y las figuras nuevas en
 `figures/ampliacion/`. Ningún CSV ni figura de la entrega se regeneró. Cada fase
-tiene su sección en `resultados.md`, su commit en la rama `ampliacion` y su
+tiene su sección en `resultados.md`, su commit en `main` y su
 entrada en `BITACORA.md`. El guion maestro de la parte 1 es
 `scripts/run_ampliacion.sh`; las mediciones de la parte 2 se documentan con sus
 comandos y sesiones en `resultados.md`.
@@ -361,8 +361,7 @@ quedó con las mitigaciones activas y el volcado lo confirma.
   ni otros flags de optimización.
 - **PoC ilustrativa.** La PoC del Anexo B de la memoria sigue siendo cualitativa;
   las tasas de este informe son las del E2 de este repositorio.
-- **Datos de entrega intactos.** `main` y las etiquetas `entrega-*` no se
-  tocaron; este trabajo vive en la rama `ampliacion`.
+- **Datos de entrega intactos.** Las etiquetas `entrega-*` no se tocaron; el trabajo de la ampliación quedó integrado en `main`.
 
 ## 12. Cómo se reproduce
 
@@ -371,5 +370,4 @@ regeneran con `python3 analysis/ampliacion.py phaseN` (o `phase16`/`phase19`/
 `phase20`); los derivados van a `data/derived/ampliacion/` y las figuras a
 `figures/ampliacion/`. `sysctl kernel.perf_event_paranoid` se dejó en 4, el
 gobernador en `powersave` (400 MHz–4.39 GHz), `vm.nr_hugepages=0` y las
-mitigaciones activas. La rama `ampliacion` contiene los commits por fase; `main`
-sigue en `cf4778a`.
+mitigaciones activas. Los commits por fase están integrados en `main`; las etiquetas `entrega-*` no se movieron.

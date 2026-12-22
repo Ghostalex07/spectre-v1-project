@@ -108,6 +108,7 @@ ejecuta **contra el secreto del propio programa**, en nuestras máquinas.
 | 📄 [Memoria entregada (PDF)](report/entrega/memoria.pdf) | El trabajo defendido (etiqueta `entrega-memoria-v17`) |
 | 🖥️ [Presentación (PDF)](report/entrega/presentacion.pdf) | Las 13 diapositivas de la defensa (`entrega-presentacion-v10`) |
 | 📚 [**Dossier de resultados**](report/ampliacion/DOSSIER.md) | Todo, de la entrega a la ampliación, en un documento navegable |
+| 📘 [**Memoria extendida (PDF)**](report/memoria-extendida/memoria-extendida.pdf) | Informe técnico extendido: metodología, cuatro defensas, perf, canales y apéndices |
 | 📝 [Paper extendido (PDF)](report/ampliacion/paper/paper.pdf) | El estudio ampliado en formato artículo |
 | 📊 [Dashboard interactivo](report/ampliacion/dashboard.html) | Figuras y tablas en una sola página |
 | 🗺️ [Hoja de ruta](docs/ROADMAP.md) | Lo que queda por hacer |

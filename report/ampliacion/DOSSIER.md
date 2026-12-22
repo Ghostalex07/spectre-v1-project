@@ -1,9 +1,10 @@
 # Dossier de resultados — entrega y ampliación
 
-Documento único para leer de corrido qué se preguntó, qué salió y qué se concluyó en el proyecto **Spectre V1** (UNIE). Reúne la entrega congelada (memoria v17) y las dos partes de la ampliación (fases 0–20). Todas las cifras están tomadas de los CSV enlazados; el registro técnico completo está en [`resultados.md`](resultados.md) y [`BITACORA.md`](BITACORA.md).
+Documento único para leer de corrido qué se preguntó, qué salió y qué se concluyó en el proyecto **Spectre V1** (UNIE). Reúne la entrega congelada (memoria v17) y las dos partes de la ampliación (fases 0–30). Todas las cifras están tomadas de los CSV enlazados; el registro técnico completo está en [`resultados.md`](resultados.md) y [`BITACORA.md`](BITACORA.md).
 
+- Memoria extendida: [`../memoria-extendida/memoria-extendida.pdf`](../memoria-extendida/memoria-extendida.pdf).
 - Entrega: [`../entrega/memoria.pdf`](../entrega/memoria.pdf), etiqueta `entrega-memoria-v17`; presentación [`../entrega/presentacion.pdf`](../entrega/presentacion.pdf), etiqueta `entrega-presentacion-v10`.
-- Rama completa: `ampliacion` (no fusionada en `main`).
+- Trabajo integrado en `main` (fases 0–30); las etiquetas `entrega-*` no se movieron.
 - Datos de la ampliación: [`../../data/derived/ampliacion/`](../../data/derived/ampliacion/); figuras: [`../../figures/ampliacion/`](../../figures/ampliacion/).
 - Faltan medidas OFF de la fase 16: el usuario pidió saltar ese experimento; ver la sección de mitigaciones.
 

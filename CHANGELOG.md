@@ -1,6 +1,6 @@
 # Changelog
 
-Historial de versiones del proyecto, al estilo de *Keep a Changelog*. Las versiones entregadas se conservan en las etiquetas `entrega-*`; la rama `ampliacion` contiene la versión completa.
+Historial de versiones del proyecto, al estilo de *Keep a Changelog*. Las versiones entregadas se conservan en las etiquetas `entrega-*`; el trabajo completo está integrado en `main`.
 
 ## Entrega — memoria (v1 → v17)
 
@@ -70,8 +70,28 @@ Historial de versiones del proyecto, al estilo de *Keep a Changelog*. Las versio
 - **Fase 16** (22/12): mitigaciones del kernel en estado ON (E2 baseline 100 %, defensas 0 %; E3 v2 completo); la parte OFF se omitió por decisión del usuario y el portátil quedó con mitigaciones activas.
 - **Fase 20** (22/12): informe extendido v2 y cierre de la ampliación (`resumen.md` y `DOSSIER.md`).
 
+## Ampliación parte 3 — con privilegios II (fases 21–30)
+
+**Fecha:** 22 de diciembre de 2026. Rama `ampliacion3`, fusionada después en `main` (`0d5660b`).
+
+- **Fase 21** (22/12): workflow de CI en `.github/workflows/ci.yml` y badge en el README.
+- **Fase 22** (22/12): dashboard HTML autocontenido (`report/ampliacion/dashboard.html`) generado desde los CSV y PNG.
+- **Fase 23** (22/12): E2 con secreto binario aleatorio; el bit 7, que nunca fallaba con ASCII, puede fallar con secreto binario.
+- **Fase 24** (22/12): cuarta defensa SSV de GCC (`__builtin_speculation_safe_value`): coste 104,26 % a 4 KiB y 204,53 % a 64 MiB; eficacia 0/8000.
+- **Fase 25** (22/12): canales Flush+Reload (100 %) y Flush+Flush (93,75 %) con baseline; defensas 0/800; Prime+Probe documentado como no viable.
+- **Fase 26** (22/12): RAPL no soportado por `perf stat` en esta CPU AMD; documentado y saltado.
+- **Fase 27** (22/12): ventana de especulación: 100 % hasta 32 operaciones de retardo y 0 % desde 64.
+- **Fase 28** (22/12): SMT ON frente a OFF: LFENCE a 64 MiB pasa de 205,00 % a 210,99 %; conclusión cualitativa sin cambios; SMT restaurado.
+- **Fase 29** (22/12): intento de asociatividad de caché; sin escalón concluyente (medianas planas ~46 ciclos), documentado como trabajo abierto.
+- **Fase 30** (22/12): paper LaTeX (`report/ampliacion/paper/paper.pdf`), Dockerfile probado y `docs/REPRODUCIR.md`; DOSSIER con Parte IV.
+
+## Fusiones
+
+- **2026-12-22 09:31 — `f276956`** (`Merge branch 'ampliacion' into main: entrega y ampliación completas`): integra la entrega congelada y las partes 1 y 2 de la ampliación (fases 0–20). Las etiquetas `entrega-*` no se movieron.
+- **2026-12-22 14:56 — `0d5660b`** (`Merge branch 'ampliacion3' into main: ampliación 3 (fases 21–30)`): integra la parte 3 (fases 21–30). Las etiquetas `entrega-*` no se movieron.
+
 ## Finalización del repositorio
 
-**Fecha:** 22 de diciembre de 2026. Rama `ampliacion`, sin fusionar en `main`.
+**Fecha:** 22 de diciembre de 2026. Integrado en `main` mediante el commit de fusión `0d5660b`; las etiquetas `entrega-*` no se movieron.
 
 - README principal reescrito, dossier de resultados, índice de documentación, hoja de ruta, este changelog y limpieza del árbol.
