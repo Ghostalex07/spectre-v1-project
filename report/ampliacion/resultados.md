@@ -400,3 +400,21 @@ La medición con las mitigaciones OFF no se realizó: el usuario pidió saltarla
 Reescrito `report/ampliacion/resumen.md` como informe autónomo de 376 líneas y 3832 palabras, con las secciones de contadores (Fase 14) y mitigaciones del kernel (Fase 16, solo ON).
 
 <!-- fin fase 20 -->
+
+<!-- fase 23 -->
+## Fase 23
+
+Sesión: `20261222-084457-f23`. Secreto binario: LCG de 40 bytes con semilla 20261223 (`--secret random`); umbral 138, 50 repeticiones de 40 bytes, 5 entrenamientos. Derivados: `e2_secret_binary_f23.csv`, `e2_secret_errors_f23.csv`; figura `e2_secret_bits_f23.png`.
+
+| secreto | attempts | aciertos/total | % correcto | IC95 | bytes/s | bytes erróneos |
+|---|---|---|---|---|---|---|
+| ascii | 10 | 1988/2000 | 99.400 | [98.954; 99.656] | 1162.5731 | 12 |
+| ascii | 50 | 2000/2000 | 100.000 | [99.808; 100.000] | 410.5090 | 0 |
+| ascii | 100 | 2000/2000 | 100.000 | [99.808; 100.000] | 206.2494 | 0 |
+| random | 10 | 1996/2000 | 99.800 | [99.487; 99.922] | 2012.0968 | 4 |
+| random | 50 | 2000/2000 | 100.000 | [99.808; 100.000] | 411.6073 | 0 |
+| random | 100 | 2000/2000 | 100.000 | [99.808; 100.000] | 205.8884 | 0 |
+
+Errores en el bit 7 en estas medidas: ASCII 0 y binario 1. Con el secreto ASCII el bit 7 de todos los bytes es 0 y no puede fallar; con bytes binarios aleatorios el bit 7 también participa y pasa a fallar.
+
+<!-- fin fase 23 -->

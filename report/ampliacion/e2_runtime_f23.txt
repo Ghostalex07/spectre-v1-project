@@ -1,0 +1,6 @@
+ascii 10 1.710
+ascii 50 4.872
+ascii 100 9.697
+random 10 0.992
+random 50 4.859
+random 100 9.714

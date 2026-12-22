@@ -20,10 +20,21 @@ static uint8_t array1[ARRAY1_ALLOC] = {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 };
 
-static const char secret_text[SECRET_LEN + 1] =
+static char secret_text[SECRET_LEN + 1] =
     "Spectre V1 test secret 0123456789ABCDEF!";
 _Static_assert(sizeof(secret_text) - 1 == SECRET_LEN,
                "secret_text debe tener exactamente SECRET_LEN bytes");
+
+/* Secreto binario reproducible: LCG de 64 bits, un byte alto por paso.
+ * La misma secuencia se replica en analysis/ampliacion.py (phase23). */
+static inline void secret_fill_random(unsigned long long seed) {
+    unsigned long long state = seed;
+    for (size_t i = 0; i < SECRET_LEN; i++) {
+        state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+        secret_text[i] = (char)(state >> 56);
+    }
+    secret_text[SECRET_LEN] = '\0';
+}
 
 static uint8_t array2[ARRAY2_SIZE] __attribute__((aligned(64)));
 #if defined(VARIANT_SLH)

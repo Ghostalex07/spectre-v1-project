@@ -2101,6 +2101,122 @@ sigue en `cf4778a`.
             "(Fase 14) y mitigaciones del kernel (Fase 16, solo ON).")
 
 
+
+def _secret_for_mode(mode: str, seed: int = 20261223) -> bytes:
+    if mode == "ascii":
+        return b"Spectre V1 test secret 0123456789ABCDEF!"
+    state = seed & 0xFFFFFFFFFFFFFFFF
+    out = bytearray()
+    for _ in range(40):
+        state = (state * 6364136223846793005 + 1442695040888963407) & 0xFFFFFFFFFFFFFFFF
+        out.append((state >> 56) & 0xFF)
+    return bytes(out)
+
+
+def phase23() -> None:
+    """Secreto binario aleatorio en E2 y comparación de errores por bit."""
+    sids = read_sids("sesion_fase23.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rt = REP / "e2_runtime_f23.txt"
+    elapsed = {}
+    if rt.exists():
+        for line in rt.read_text().splitlines():
+            parts = line.split()
+            if len(parts) >= 3:
+                elapsed[(parts[0], parts[1])] = to_float(parts[2])
+    rows, err_rows = [], []
+    for mode in ("ascii", "random"):
+        secret = _secret_for_mode(mode)
+        for attempts in (10, 50, 100):
+            f = d / f"e2_{MACHINE}_baseline_{mode}_a{attempts}.csv"
+            if not f.exists():
+                continue
+            rr = read_rows(f)
+            total = len(rr)
+            succ = sum(1 for r in rr if to_int(r["success"]) == 1)
+            lo, hi = wilson_ci(succ, total) if total else (0.0, 0.0)
+            bit_errs = [0] * 8
+            for r in rr:
+                byte = to_int(r["byte"])
+                if 0 <= byte < len(secret):
+                    xor = to_int(r["guess"]) ^ secret[byte]
+                    for bit in range(8):
+                        if xor & (1 << bit):
+                            bit_errs[bit] += 1
+            el = elapsed.get((mode, str(attempts)), 0.0)
+            rows.append({
+                "secret": mode, "attempts": attempts, "runs": 50, "bytes": 40,
+                "threshold": 138, "successes": succ, "total": total,
+                "rate_pct": f"{100.0 * succ / total if total else 0.0:.3f}",
+                "ci_low_pct": f"{100.0 * lo:.3f}",
+                "ci_high_pct": f"{100.0 * hi:.3f}",
+                "elapsed_s": f"{el:.3f}",
+                "bytes_per_s": f"{succ / el if el > 0 else float('nan'):.4f}",
+                "byte_errors": total - succ,
+            })
+            for bit, n in enumerate(bit_errs):
+                err_rows.append({"secret": mode, "attempts": attempts,
+                                 "bit": bit, "errors": n})
+    write_csv(DER / "e2_secret_binary_f23.csv", rows,
+              ["secret", "attempts", "runs", "bytes", "threshold", "successes",
+               "total", "rate_pct", "ci_low_pct", "ci_high_pct", "elapsed_s",
+               "bytes_per_s", "byte_errors"])
+    write_csv(DER / "e2_secret_errors_f23.csv", err_rows,
+              ["secret", "attempts", "bit", "errors"])
+    if not rows:
+        section(23, "No se encontraron CSV de la fase 23.")
+        return
+    table = md_table(
+        ["secreto", "attempts", "aciertos/total", "% correcto", "IC95",
+         "bytes/s", "bytes erróneos"],
+        [[r["secret"], r["attempts"], f"{r['successes']}/{r['total']}",
+          r["rate_pct"], f"[{r['ci_low_pct']}; {r['ci_high_pct']}]",
+          r["bytes_per_s"], r["byte_errors"]] for r in rows],
+    )
+    bit7 = {}
+    for mode in ("ascii", "random"):
+        vals = [r["errors"] for r in err_rows
+                if r["secret"] == mode and r["bit"] == 7]
+        bit7[mode] = sum(vals)
+    concl = (f"Errores en el bit 7 en estas medidas: ASCII {bit7.get('ascii', 0)} "
+             f"y binario {bit7.get('random', 0)}. Con el secreto ASCII el bit 7 "
+             "de todos los bytes es 0 y no puede fallar; con bytes binarios "
+             "aleatorios el bit 7 también participa y pasa a fallar.")
+    # figura de errores por bit
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(8.0, 4.0))
+    labels, vals, colors = [], [], []
+    for mode in ("ascii", "random"):
+        for attempts in (10, 50, 100):
+            es = [next((r["errors"] for r in err_rows if r["secret"] == mode
+                        and r["attempts"] == attempts and r["bit"] == bit), 0)
+                  for bit in range(8)]
+            labels.append(f"{mode} a{attempts}")
+            vals.append(es)
+    width = 0.11
+    xs = list(range(8))
+    colorslist = ["#4c78a8", "#72b7b2", "#54a24b", "#f58518", "#b279a2", "#e45756"]
+    for i, es in enumerate(vals):
+        ax.bar([x + (i - 2.5) * width for x in xs], es, width=width,
+               label=labels[i], color=colorslist[i % len(colorslist)])
+    ax.set_xticks(xs)
+    ax.set_xticklabels([str(b) for b in range(8)])
+    ax.set_xlabel("bit del byte del secreto")
+    ax.set_ylabel("errores")
+    ax.set_title("E2 con secreto ASCII y binario: errores por bit (fase 23)")
+    ax.legend(fontsize=7, ncol=3)
+    ax.grid(True, axis="y", alpha=0.3)
+    plot_save(fig, "e2_secret_bits_f23.png")
+    txt = (f"Sesión: `{sid}`. Secreto binario: LCG de 40 bytes con semilla "
+           "20261223 (`--secret random`); umbral 138, 50 repeticiones de 40 "
+           "bytes, 5 entrenamientos. Derivados: `e2_secret_binary_f23.csv`, "
+           "`e2_secret_errors_f23.csv`; figura `e2_secret_bits_f23.png`.\n\n"
+           + table + "\n\n" + concl)
+    section(23, txt)
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(

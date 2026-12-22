@@ -19,6 +19,9 @@ static void usage(const char *prog) {
             "  --train N         Entrenamientos por ataque (por defecto 5)\n"
             "  --runs N          Repeticiones completas (por defecto 50)\n"
             "  --bytes N         Bytes a recuperar, 1..%d (por defecto %d)\n"
+            "  --secret MODO     ascii (por defecto) o random\n"
+            "  --secret-seed N   Semilla del secreto random (por defecto 20261223)\n"
+            "  --print-secret    Imprime los bytes del secreto en hex y sale\n"
             "  --out FILE        CSV de salida (por defecto stdout)\n"
             "  --help            Muestra esta ayuda\n"
             "\n"
@@ -107,6 +110,9 @@ int main(int argc, char **argv) {
     unsigned long long train = 5;
     unsigned long long runs = 50;
     unsigned long long bytes = SECRET_LEN;
+    const char *secret_mode = "ascii";
+    unsigned long long secret_seed = 20261223ULL;
+    int print_secret = 0;
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--help") == 0) {
@@ -139,6 +145,15 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "error: --bytes no es un número válido\n");
                 return 2;
             }
+        } else if (strcmp(argv[i], "--secret") == 0 && i + 1 < argc) {
+            secret_mode = argv[++i];
+        } else if (strcmp(argv[i], "--secret-seed") == 0 && i + 1 < argc) {
+            if (parse_ull(argv[++i], &secret_seed) != 0) {
+                fprintf(stderr, "error: --secret-seed no es un número válido\n");
+                return 2;
+            }
+        } else if (strcmp(argv[i], "--print-secret") == 0) {
+            print_secret = 1;
         } else if (strcmp(argv[i], "--out") == 0 && i + 1 < argc) {
             out_path = argv[++i];
         } else {
@@ -147,6 +162,20 @@ int main(int argc, char **argv) {
             usage(argv[0]);
             return 2;
         }
+    }
+
+    if (strcmp(secret_mode, "ascii") != 0 && strcmp(secret_mode, "random") != 0) {
+        fprintf(stderr, "error: --secret debe ser ascii o random\n");
+        return 2;
+    }
+    if (strcmp(secret_mode, "random") == 0) {
+        secret_fill_random(secret_seed);
+    }
+    if (print_secret) {
+        for (size_t i = 0; i < SECRET_LEN; i++)
+            printf("%02x", (unsigned char)secret_text[i]);
+        printf("\n");
+        return 0;
     }
 
     if (threshold == 0 || threshold > 100000) {

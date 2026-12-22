@@ -21,3 +21,4 @@ fase 16 estado=ok 2026-12-22T09:07:59+01:00 mitigaciones ON medidas (E2 100 %, E
 fase 20 estado=ok 2026-12-22T09:13:11+01:00 informe extendido v2 y cierre
 fase 21 estado=ok 2026-12-22T09:42:34+01:00 CI GitHub y badge
 fase 22 estado=ok 2026-12-22T09:43:19+01:00 dashboard HTML autocontenido
+fase 23 estado=ok 2026-12-22T09:46:03+01:00 secreto binario E2 y errores por bit
