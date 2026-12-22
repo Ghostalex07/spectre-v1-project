@@ -275,3 +275,4 @@ Se completaron las fases 12–20 menos la comparación OFF de la fase 16, que el
 
 **A revisar por el usuario:** revisar los resultados y el informe; decidir si se integra la rama; si se quiere la comparación OFF, requiere editar GRUB y reiniciar; la asociatividad de caché queda pendiente.
 2026-12-22T09:42:34+01:00 fase 21 OK: CI de GitHub (.github/workflows/ci.yml), badge en README, YAML y make test validados
+2026-12-22T09:43:19+01:00 fase 22 OK: dashboard.html autocontenido generado con analysis/build_dashboard.py (736 KiB, PNG embebidos, sin red); test test_build_dashboard OK
