@@ -474,6 +474,41 @@ machine_id,session_id,timestamp,working_set_bytes,node_size_bytes,hops,repetitio
   ambas columnas.
 - `hugepage`: `none`, `madvise` o `madvise-failed`.
 
+### E1 asociatividad
+
+Mide la asociatividad de L1d, L2 y L3 con un ciclo de `N` direcciones que
+caen en el mismo conjunto de caché (misma dirección módulo `vías_supuestas ×
+línea × conjuntos`, con línea de 64 B y vías supuestas 8 para L1d y L2, y 16
+para L3). Cada dirección apunta a la siguiente y se mide el coste medio de un
+acceso dependiente (`cycles_per_load = total_cycles / hops`). Si `N` cabe en
+las vías reales el ciclo da aciertos; al pasar a `vías + 1` la línea se expulsa
+en cada vuelta y la latencia salta al nivel siguiente.
+
+```text
+machine_id,cpu,family,model,stepping,microcode,kernel,gcc,flags,session_id,timestamp,level,stride_bytes,ways,hops,repetition,total_cycles,cycles_per_load,pinned_cpu,hugepage,anon_hugepages_kb
+```
+
+- `level`: `L1`, `L2` o `L3`.
+- `stride_bytes`: separación entre direcciones del mismo conjunto: 4096 (L1),
+  65536 (L2) o 1048576 (L3), calculada con las vías supuestas (8, 8 y 16).
+- `ways`: número de direcciones del ciclo de conflicto (`1..max-ways`).
+- `hops`: accesos encadenados medidos por repetición.
+- `repetition`: índice de repetición.
+- `total_cycles`: ciclos TSC de la medida; `cycles_per_load`: cociente anterior.
+- `pinned_cpu`: CPU en la que se ejecutó la medida.
+- `hugepage`: `madvise` si se pidió página grande para L2/L3, `madvise-failed`
+  si falló, `none` para L1; el buffer se alinea a 2 MiB y se toca tras
+  `madvise(MADV_HUGEPAGE)`.
+- `anon_hugepages_kb`: delta de `AnonHugePages` en `/proc/self/smaps_rollup`
+  durante la medida; 0 si no aplica (L1) y -1 si no se pudo leer.
+
+Criterio de detección (documentado también en `docs/metrics.md`): para cada
+nivel se calcula la mediana de `cycles_per_load` por `ways` y se busca el
+primer `k` (`1 <= k < max-ways`) con `mediana(k+1) >= 1.5 * mediana(k)` y
+`mediana(k+1) - mediana(k) >= 2.0` ciclos TSC. Se informa `k` como número de
+vías: `k` direcciones caben y `k+1` provoca el salto. Si no se cumple, el
+nivel se declara no detectado.
+
 ### E1 coste del temporizador
 
 ```text
