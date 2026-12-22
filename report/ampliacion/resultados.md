@@ -266,3 +266,48 @@ Sesión: `20261221-191512-f15`. Derivados: `fixed_vs_free_hierarchy_f15.csv`, `f
 Lectura: la frecuencia fija elimina la variación térmica dentro de la sesión, pero se fijó en 2,3 GHz (mediana real 2.254 GHz), la mitad que la frecuencia libre (~4,3 GHz); por eso los tiempos absolutos en ns casi se duplican y no son comparables en valor absoluto con los libres. Lo que importa es la comparación relativa: los sobrecostes de E3 se mantienen en el mismo orden y magnitud (LFENCE a 64 MiB 202,94 % libre frente a 196,31 % fija; máscara 2,47 % frente a 5,64 %), y en E1 la L1d sigue en 4,08 ciclos TSC, que a 2.254 GHz son 4,0 ciclos de núcleo. Ni el coste relativo de las defensas ni la conclusión sobre L3 (escalones y mesetas) cambian al quitar la variación de frecuencia.
 
 <!-- fin fase 15 -->
+
+<!-- fase 17 -->
+## Fase 17
+
+Sesión: `20261221-192014-f17`. Derivado: `e1_hierarchy_hugepage_f17.csv`; figura `figures/ampliacion/e1_hierarchy_hugepage_f17.png`. `anon_hugepages_kb` máximo = 262144; en la Fase 3 fue 262144.
+
+| tamaño KiB | ciclos | ns | anon_hugepages_kb |
+|---|---|---|---|
+| 4.0 | 2.1343 | 0.930 | 262144 |
+| 6.0 | 2.1363 | 0.931 | 262144 |
+| 8.0 | 2.1367 | 0.931 | 262144 |
+| 12.0 | 2.1379 | 0.931 | 262144 |
+| 16.0 | 2.1366 | 0.931 | 262144 |
+| 24.0 | 2.1455 | 0.935 | 262144 |
+| 32.0 | 2.1516 | 0.937 | 262144 |
+| 48.0 | 6.3972 | 2.787 | 262144 |
+| 64.0 | 6.4014 | 2.788 | 262144 |
+| 96.0 | 6.4253 | 2.799 | 262144 |
+| 128.0 | 6.4265 | 2.799 | 262144 |
+| 192.0 | 6.4721 | 2.819 | 262144 |
+| 256.0 | 6.6523 | 2.898 | 262144 |
+| 384.0 | 9.6833 | 4.218 | 262144 |
+| 512.0 | 13.1072 | 5.710 | 262144 |
+| 768.0 | 20.5823 | 8.966 | 262144 |
+| 1024.0 | 23.2026 | 10.107 | 262144 |
+| 1536.0 | 24.9207 | 10.856 | 262144 |
+| 2048.0 | 22.2424 | 9.689 | 262144 |
+| 3072.0 | 24.1416 | 10.516 | 262144 |
+| 4096.0 | 23.6326 | 10.294 | 262144 |
+| 6144.0 | 24.3305 | 10.598 | 262144 |
+| 8192.0 | 24.7017 | 10.760 | 262144 |
+| 12288.0 | 29.5462 | 12.870 | 262144 |
+| 16384.0 | 113.4674 | 49.427 | 262144 |
+| 24576.0 | 199.4084 | 86.863 | 262144 |
+| 32768.0 | 230.7934 | 100.534 | 262144 |
+| 49152.0 | 245.7869 | 107.066 | 262144 |
+| 65536.0 | 248.9642 | 108.450 | 262144 |
+| 98304.0 | 257.7619 | 112.282 | 262144 |
+| 131072.0 | 253.1226 | 110.261 | 262144 |
+| 196608.0 | 258.9953 | 112.819 | 262144 |
+| 262144.0 | 261.0529 | 113.716 | 262144 |
+
+Con páginas grandes garantizadas la meseta de L3 por debajo de 80 ns llega hasta 16.0 MiB (Fase 3: 32.0 MiB). La fase es válida: `anon_hugepages_kb` > 0.
+
+<!-- fin fase 17 -->

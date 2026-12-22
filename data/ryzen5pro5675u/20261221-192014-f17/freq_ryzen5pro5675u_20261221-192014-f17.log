@@ -1,0 +1,2 @@
+2026-12-21T20:20:15+01:00 phase=before cpu=1 cpu_mhz=3472.901 scaling_cur_freq_khz=3470976 governor=powersave power=AC:online=1;BAT0:status=Full platform_profile=balanced
+2026-12-21T20:21:33+01:00 phase=after cpu=1 cpu_mhz=4091.044 scaling_cur_freq_khz=3466863 governor=powersave power=AC:online=1;BAT0:status=Full platform_profile=balanced
