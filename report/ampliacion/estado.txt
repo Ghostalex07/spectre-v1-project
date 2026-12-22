@@ -18,3 +18,4 @@ fase 17 estado=ok 2026-12-22T08:35:43+01:00 páginas grandes garantizadas, 16 Mi
 fase 18 estado=ok 2026-12-22T08:50:19+01:00 tamaño de línea detectado 64 B; asociatividad no estimada
 fase 19 estado=ok 2026-12-22T08:58:06+01:00 E2 afinado a frecuencia fija; sistema restaurado (perf=4, powersave)
 fase 16 estado=ok 2026-12-22T09:07:59+01:00 mitigaciones ON medidas (E2 100 %, E3); OFF omitido por decisión del usuario; mitigaciones activas verificadas
+fase 20 estado=ok 2026-12-22T09:13:11+01:00 informe extendido v2 y cierre

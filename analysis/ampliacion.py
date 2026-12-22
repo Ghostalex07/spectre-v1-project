@@ -1691,7 +1691,414 @@ def phase19() -> None:
 
 
 def phase20() -> None:
-    section(20, "Pendiente de informe final.")
+    """Informe extendido v2: une parte 1 (fases 1-11) y parte 2 (13-19)."""
+    slh = read_rows(DER / "e3_slh_summary_f13.csv")
+    fixed = read_rows(DER / "fixed_vs_free_e3_f15.csv")
+    perf = read_rows(DER / "perf_counters_f14.csv")
+    jumps = read_rows(DER / "cache_map_jumps_f8.csv")
+    stride = read_rows(DER / "stride_f18.csv")
+    mit_e2 = read_rows(DER / "mitigations_e2_f16.csv")
+    mit_e3 = read_rows(DER / "mitigations_e3_f16.csv")
+    tun = read_rows(DER / "e2_tuning_f19.csv")
+    comp = read_rows(DER / "compiler_study_f7.csv")
+    train = read_rows(DER / "e2_train_sweep_f5.csv")
+    thr = read_rows(DER / "e2_threshold_sweep_f5.csv")
+
+    slh_tab = md_table(
+        ["variante", "4 KiB mediana %", "64 MiB mediana %", "64 MiB mín..máx %",
+         "64 MiB inrange %"],
+        [[r["variant"], r["overhead_4k_median_pct"], r["overhead_64m_median_pct"],
+          f"{r['overhead_64m_min_pct']} a {r['overhead_64m_max_pct']}",
+          r["overhead_64m_inrange_median_pct"]] for r in slh])
+    fixed_tab = md_table(
+        ["array KiB", "variante", "sobrecoste libre %", "sobrecoste fija %",
+         "diferencia pp"],
+        [[r["array_kib"], r["variant"], r["free_overhead_pct"],
+          r["fixed_overhead_pct"], r["diff_pp"]] for r in fixed])
+    perf_sel = [r for r in perf if r["array_kib"] in ("4", "65536")
+                and r["work"] in ("0", "8")]
+    perf_tab = md_table(
+        ["array KiB", "W", "variante", "ciclos/iter", "instruc/iter", "IPC",
+         "fallos pred/iter", "fallos caché/iter", "L2 fill/ciclo"],
+        [[r["array_kib"], r["work"], r["variant"],
+          f"{to_float(r['cycles_per_iter']):.1f}",
+          f"{to_float(r['instr_per_iter']):.1f}", r["ipc"],
+          f"{to_float(r['branch_misses_per_iter']):.2f}",
+          f"{to_float(r['cache_misses_per_iter']):.2f}",
+          r["l2_fill_per_cycle"]] for r in perf_sel])
+    jumps_tab = md_table(
+        ["nivel", "de KiB", "a KiB", "ciclos antes", "ciclos después", "salto"],
+        [[r["level"], r["from_kib"], r["to_kib"], r["latency_before"],
+          r["latency_after"], r["ratio"]] for r in jumps])
+    stride_tab = md_table(
+        ["stride B", "ciclos/acceso", "fallos L1 %", "fallos caché/acceso"],
+        [[r["stride_bytes"], r["cycles_per_access"], r["l1_miss_pct"],
+          r["cache_misses_per_access"]] for r in stride])
+    mit2_tab = md_table(
+        ["estado", "variante", "aciertos/total", "% correcto", "IC95"],
+        [[r["state"].upper(), r["variant"], f"{r['successes']}/{r['total']}",
+          r["rate_pct"], f"[{r['ci_low_pct']}; {r['ci_high_pct']}]"]
+         for r in mit_e2])
+    train_tab = md_table(
+        ["entrenamientos", "aciertos/total", "% correcto", "IC95"],
+        [[r["train"], f"{r['successes']}/{r['total']}", r["rate_pct"],
+          f"[{r['ci_low_pct']}; {r['ci_high_pct']}]"] for r in train])
+
+    confirm = [r for r in tun if r["label"] == "confirm"]
+    quick = [r for r in tun if r["label"] != "confirm"]
+    best = max([r for r in confirm if r["successes"] == r["total"]],
+               key=lambda r: to_float(r["bytes_per_s"]))
+    tuning_tab = md_table(
+        ["tipo", "attempts", "train", "runs", "s", "aciertos/total",
+         "% correcto", "bytes/s", "bytes erróneos"],
+        [[r["label"], r["attempts"], r["train"], r["runs"], r["elapsed_s"],
+          f"{r['successes']}/{r['total']}", r["rate_pct"], r["bytes_per_s"],
+          r["byte_errors"]] for r in confirm])
+    err_bits = {}
+    for r in read_rows(DER / "e2_errors_f19.csv"):
+        err_bits[int(r["bit"])] = err_bits.get(int(r["bit"]), 0) + to_int(r["errors"])
+    bit_txt = ", ".join(f"bit {b}: {err_bits.get(b, 0)}" for b in range(8))
+
+    # E3 ON agregado por array y variante
+    def agg_on(arr: str, var: str):
+        vals = [to_float(r["cycles_per_iter"]) for r in mit_e3
+                if r["state"] == "on" and r["array_kib"] == arr
+                and r["variant"] == var]
+        pcts = [to_float(r["overhead_pct"]) for r in mit_e3
+                if r["state"] == "on" and r["array_kib"] == arr
+                and r["variant"] == var]
+        return median(vals), min(pcts), max(pcts)
+
+    mit3_rows = []
+    for arr in ("4.0", "65536.0"):
+        for var in ("baseline", "lfence", "mask"):
+            c, lo, hi = agg_on(arr, var)
+            mit3_rows.append([arr, var, f"{c:.2f}", "-" if var == "baseline"
+                              else f"{lo:.2f} a {hi:.2f}"])
+    mit3_tab = md_table(["array KiB", "variante", "ciclos/iter mediana",
+                         "sobrecoste % (mín a máx)"], mit3_rows)
+
+    comp_tab = md_table(
+        ["compilador", "optimización", "máscara presente", "mediana %",
+         "mín %", "máx %"],
+        [[r["compiler"], r["opt"], r["mask_present"],
+          r["median_overhead_pct"], r["min_overhead_pct"],
+          r["max_overhead_pct"]] for r in comp])
+
+    md = f"""# Ampliación del estudio de Spectre V1 — Informe extendido (partes 1 y 2)
+
+> Informe autónomo generado desde `data/derived/ampliacion/` y las secciones por
+> fase de `report/ampliacion/resultados.md`. No modifica la memoria entregada ni
+> sus figuras. Todo se midió en el portátil AMD Ryzen 5 PRO 5675U (Zen 3),
+> 192 KiB L1d, 3 MiB L2 y 16 MiB L3, contra el secreto del propio programa.
+> Las fases 0–11 son la parte 1 (sin privilegios); las fases 12–19 son la parte 2
+> (con `perf`, Clang, frecuencia fija, hugepages garantizadas y `sudo` puntual).
+> La fase 16 solo tiene estado ON: OFF se omitió a petición del usuario.
+
+## 1. Resumen en una página
+
+- **Coste real de las mitigaciones (E3 v2).** Con 64 MiB y todas las
+  predictibilidades, LFENCE cuesta una mediana de **202,9 %** (rango 10,4–836,6 %)
+  y la máscara **2,5 %** (−10,6–10,2 %). A 4 KiB no hay cambio sistemático
+  frente a v1. Con la misma campaña, SLH queda entre ambas: **33,5 %** a 4 KiB
+  y **7,6 %** a 64 MiB.
+- **Por qué cuesta cada defensa (perf).** A 64 MiB y W=0, LFENCE sube los
+  ciclos/iteración de 751 a 1172 y hunde el IPC de 1,56 a 1,00 sin añadir
+  apenas instrucciones; la máscara mantiene el IPC (1,59) y añade trabajo
+  trivial (1174 instrucciones/iteración frente a 1174 de baseline). SLH baja el
+  IPC a 1,19 y añade accesos (970 instrucciones/iteración, más fallos de caché).
+- **Frecuencia.** El núcleo iba a 4,31–4,33 GHz en la medición libre y L1d son
+  **4,0 ciclos de núcleo** (4,02), así que el supuesto de 4 ciclos se confirma.
+  Con frecuencia fijada a 2,3 GHz los tiempos absolutos casi se duplican, pero
+  los sobrecostes relativos y las conclusiones sobre L3 no cambian.
+- **L3 frente a TLB.** Con páginas grandes *garantizadas* (`vm.nr_hugepages=256`)
+  la meseta de L3 por debajo de 80 ns llega hasta **16 MiB**, no a 32 MiB como
+  sugirió la primera aproximación con `madvise`.
+- **Ataque E2.** Con umbral 138, baseline recupera **8000/8000 bytes (100 %,
+  IC95 99,952–100)** a 21,0 bytes/s; LFENCE, máscara y SLH recuperan 0/8000
+  (IC95 0–0,048 %). Hacen falta al menos **3 entrenamientos** para superar el
+  90 %; el umbral útil modelado está entre 98 y 178 ciclos. A frecuencia fija,
+  el mejor punto confirmado con 100 % de acierto es **attempts=50, train=5**:
+  **311,7 bytes/s**.
+- **Compilador.** GCC conserva la máscara en −O0, −O2 y −O3; su sobrecoste
+  mediano pasa de 6,73 % a 1,10 % y a ≈0 %, según optimización.
+- **Caché.** El mapa fino detecta saltos en 32→40 KiB (L1d), 512→640 KiB (L2)
+  y 16→20 MiB (L3). El barrido de stride da un **tamaño de línea de 64 bytes**;
+  la asociatividad no se estimó.
+- **Mitigaciones del kernel.** Solo se midió el estado ON (mitigaciones activas):
+  baseline 100 %, LFENCE y máscara 0 %, y el coste de E3 es semejante al de la
+  campaña normal. No hay comparación con OFF porque el usuario pidió no hacerla.
+
+## 2. Qué se hizo y cómo se garantiza
+
+La tabla siguiente resume las preguntas y dónde se responde en este informe.
+
+| pregunta | respuesta corta | sección |
+|---|---|---|
+| ¿Cuánto cuestan LFENCE, máscara y SLH? | LFENCE 202,9 %, máscara 2,5 %, SLH 7,6 % a 64 MiB | 3 |
+| ¿Por qué cuesta LFENCE? | serializa y pierde paralelismo: IPC 1,00 frente a 1,56 | 7 |
+| ¿Cambia algo con frecuencia fija? | no cambian los sobrecostes relativos ni L3 | 4 |
+| ¿Hasta dónde llega la L3 con hugepages? | 16 MiB por debajo de 80 ns | 5 |
+| ¿Cuánto acierta E2 y por qué? | 100 % baseline; 0 % defensas; ≥3 entrenamientos | 6 |
+| ¿Dónde está el mejor ancho de banda de E2? | 311,7 bytes/s con attempts=50, train=5 | 6 |
+| ¿Qué defensa de Clang? | SLH intermedia, eficacia 0/8000 | 8 |
+| ¿Qué dice el compilador? | la máscara sobrevive en gcc −O0/−O2/−O3 | 8 |
+| ¿Tamaño de línea y asociatividad? | 64 B; asociatividad no medida | 9 |
+| ¿Efecto de las mitigaciones del kernel? | solo estado ON; sin comparación OFF | 10 |
+| ¿Qué queda abierto? | OFF, asociatividad, extrapolar a otras CPUs | 11 |
+
+Todas las sesiones nuevas se guardan en `data/ryzen5pro5675u/<sesión>/`; los
+derivados nuevos en `data/derived/ampliacion/` y las figuras nuevas en
+`figures/ampliacion/`. Ningún CSV ni figura de la entrega se regeneró. Cada fase
+tiene su sección en `resultados.md`, su commit en la rama `ampliacion` y su
+entrada en `BITACORA.md`. El guion maestro de la parte 1 es
+`scripts/run_ampliacion.sh`; las mediciones de la parte 2 se documentan con sus
+comandos y sesiones en `resultados.md`.
+
+## 3. Coste de las mitigaciones (E3 v2 y SLH)
+
+Diseño v2 (`v2-fresh-evict`): índices nuevos por bloque y expulsión fresca de
+64 MiB antes de la región cronometrada. Se hicieron tres sesiones completas de
+15 bloques × 2 repeticiones × 8 valores de W × 4 predictibilidades × 2 tamaños
+de array. Frente a v1, a 4 KiB la mediana de la diferencia absoluta es 2,6 %
+(baseline), 0,2 % (LFENCE) y 6,9 % (máscara), con un máximo de 27,5 % en una
+condición; no hay un cambio sistemático. A 64 MiB desaparece el artefacto de
+primera medida y LFENCE cuesta de mediana **202,9 %** (rango 10,4–836,6 %);
+la máscara **2,5 %** (−10,6–10,2 %); con `inrange` LFENCE sube a 298,3 %
+(16,7–836,6 %). Las cifras de la entrega para el patrón LFENCE≫máscara se
+mantienen.
+
+La campaña de SLH usa el mismo barrido (clang 18.1.3 con
+`-mspeculative-load-hardening` y una variante `slh` del harness). El resumen por
+variante es:
+
+{slh_tab}
+
+SLH es más cara que la máscara a 4 KiB (33,5 % frente a 7,0 %) y a 64 MiB
+(7,6 % frente a 2,2 %), pero mucho más barata que LFENCE (209,3 %). En `inrange`
+y 64 MiB se acerca a la máscara (2,16 % frente a 1,95 %). Queda, por tanto,
+**entre la máscara y LFENCE**, más cerca de la máscara en el caso 64 MiB y bastante
+más lejos a 4 KiB. Su eficacia se midió con el método de la Fase 4 y es
+0/8000 (IC95 0–0,048 %), igual que LFENCE y la máscara; baseline 8000/8000.
+
+Figuras: `../../figures/ampliacion/e3_v1_vs_v2.png`,
+`../../figures/ampliacion/e3_cost_64mib_v2.png` y los heatmaps de la sección 9.
+
+## 4. Frecuencia real, frecuencia fija y variación térmica
+
+La frecuencia libre del núcleo se midió con una cadena de sumas dependientes:
+4,309 GHz antes y 4,325 GHz después de la sesión (TSC 2295,654 MHz). La latencia
+L1d a 4 KiB es 2,136 ciclos TSC = 4,08 ciclos TSC de núcleo (4,0 ciclos de
+núcleo con la frecuencia real), lo que confirma el supuesto de 4 ciclos. Lo que
+se ve en E1 libre no es un TSC averiado, sino que el TSC va a ~2,3 GHz mientras
+el núcleo llega a ~4,3 GHz.
+
+En la Fase 15 se fijó el gobernador `performance` con mínimo y máximo 2,3 GHz:
+la frecuencia medida quedó en 2,254 GHz (mín. 2,222; máx. 2,257), plana; antes
+2,225 y después 2,257 GHz. Con ello, los tiempos absolutos casi se duplican
+respecto a la frecuencia libre, pero los sobrecostes relativos de E3 se mantienen
+en magnitud y orden:
+
+{fixed_tab}
+
+La conclusión es que ni el coste relativo de LFENCE/máscara ni la conclusión
+sobre L3 (+17 % en la ventana común) cambian al eliminar la variación de
+frecuencia; las diferencias de 3–8 puntos porcentuales entre libre y fija son
+del orden de la dispersión entre sesiones. La frecuencia no explica el
+LFENCE≫máscara. Durante toda la campaña se tomaron 56 instantáneas de
+frecuencia: la mediana por instantánea varió entre 4,274 y 4,328 GHz (1,27 %),
+de modo que la variación térmica es pequeña pero obliga a registrar
+frecuencia antes/después en cada sesión.
+
+## 5. L3 frente a TLB con páginas grandes
+
+La Fase 3 usó `madvise(MADV_HUGEPAGE)`: `anon_hugepages_kb` llegó a 262144 y
+la meseta de L3 parecía llegar a 32 MiB por debajo de 80 ns. Esa medición no
+garantizaba que las páginas grandes estuvieran realmente reservadas de antemano.
+
+La Fase 17 reservó **256 páginas de 2 MiB (512 MiB)** con
+`vm.nr_hugepages=256`; las 256 estaban libres y `anon_hugepages_kb` volvió a ser
+262144. El resultado garantizado es que la meseta por debajo de 80 ns llega
+hasta **16 MiB**; a 24 MiB ya se mide 86,9 ns y a 32 MiB 100,5 ns. Los escalones
+pequeños no cambian: 4–32 KiB ~2,13 ciclos (0,93 ns), 48–256 KiB ~6,4 ciclos
+(2,8 ns), 512 KiB 13,1 ciclos (5,7 ns), 1 MiB 23,2 ciclos (10,1 ns). Por tanto,
+la primera aproximación con `madvise` sobreestimaba el alcance de la L3; con
+páginas grandes garantizadas el límite observado es 16 MiB. Al terminar se
+liberaron las páginas (`vm.nr_hugepages=0`).
+
+Figura: `../../figures/ampliacion/e1_hierarchy_hugepage_f17.png`.
+
+## 6. Ataque E2: tasa, entrenamientos, umbral y mejor ancho de banda
+
+Con el umbral 138 (valle E1: p95 de acierto 46, p5 de fallo 230) y 200
+repeticiones, baseline recupera 8000/8000 bytes (100 %, IC95 99,952–100) a
+21,0 bytes/s; LFENCE, máscara y SLH recuperan 0/8000 (IC95 0–0,048 %). Un 0 %
+observado no demuestra invulnerabilidad: es la tasa estimada con 200
+repeticiones y un umbral; no se observa filtración en esas condiciones.
+
+El barrido de entrenamientos (4000 bytes por punto, umbral 138) da:
+
+{train_tab}
+
+El primer punto con ≥90 % es **3 entrenamientos**; con 1 no se recupera nada y
+con 2 se recupera un 35,1 %. El modelo binomial con las CDF empíricas de E1
+sitúa el rango de umbral con tasa esperada ≥90 % entre **98 y 178 ciclos**; en
+T=138 predice 100 %.
+
+En la Fase 19, con frecuencia fija y `perf` activo, se afinó attempts y train.
+Los barridos rápidos (20 repeticiones, 800 bytes) muestran que con attempts=1
+la tasa baja al 89,1 %, mientras que con 2–10 parece 100 %; al confirmar con
+200 repeticiones (8000 bytes) los puntos bajos dejan errores y solo algunos
+mantienen el 100 %:
+
+{tuning_tab}
+
+El mejor punto confirmado con 100 % de acierto es **attempts={best['attempts']},
+train={best['train']}, {best['bytes_per_s']} bytes/s** (8000/8000, IC95
+99,952–100). Los errores de los puntos rápidos se reparten por los bits 0–6
+({bit_txt}); el bit 7, que siempre es 0 en el secreto ASCII, no falla en estas
+medidas. El barrido de train con attempts=100 da 0/800 con train=1, 271/800 con
+train=2 y 800/800 desde train=3. Las cifras de la Fase 4 (21,0 bytes/s) usan
+200 repeticiones y se mantienen como referencia de tasa; las de la Fase 19
+sirven para comparar puntos de ajuste a frecuencia fija.
+
+## 7. Lo que explican los contadores (perf)
+
+`perf stat` se ejecutó con `perf_event_paranoid=-1` (restaurado a 4 al final)
+sobre `bin/e3_sweep --variant ...` y `bin/e3_sweep_slh --variant slh`, 200.000
+iteraciones × 5 repeticiones × 1 bloque, 4 KiB y 64 MiB, W=0 y W=8, `inrange`.
+Eventos: `cycles`, `instructions`, `branch-misses`, `cache-misses`,
+`stalled-cycles-frontend` y `l2_fill_pending.l2_fill_busy`; `stalled-cycles-backend`
+no está soportado en esta CPU. La tabla siguiente resume W=0 y W=8:
+
+{perf_tab}
+
+Lectura:
+
+- **LFENCE a 64 MiB y W=0** hace casi el mismo número de instrucciones que
+  baseline (1173 frente a 1174 por iteración), pero pasa de 751 a 1172 ciclos
+  por iteración y el IPC cae de 1,56 a 1,00. Los fallos de predicción son
+  idénticos (7,6/iteración) y los de caché también (3,2 frente a 3,0): LFENCE
+  no elimina fallos de predicción; **serializa** y reduce el paralelismo. En
+  `l2_fill_per_cycle` se ve más actividad por ciclo (0,57 frente a 0,36), que
+  encaja con que las cargas se atienden más despacio y se solapan menos.
+- **La máscara** añade muy pocas instrucciones (1174 frente a 1174) y conserva
+  el IPC (1,59 frente a 1,56): no serializa; su coste nulo o pequeño en 64 MiB
+  viene de que el chequeo aritmético es casi gratis cuando el acceso ya está
+  dominado por la memoria. A 4 KiB, donde el bucle es corto y el IPC es bajo
+  (0,59), la máscara no dispara el coste (253,5 ciclos frente a 258,4).
+- **SLH a 64 MiB** tiene menos instrucciones por iteración (970 frente a 1174)
+  porque el compilador optimiza distinto, pero el IPC cae a 1,19 y hay más
+  fallos de caché (5,67 frente a 3,17): el coste intermedio (813,6 ciclos)
+  encaja con su sobrecoste medido.
+- **El patrón por W** (tabla completa en `perf_counters_f14.csv`) confirma que
+  LFENCE penaliza sobre todo cuando W=0 y el trabajo dependiente no oculta la
+  latencia; con W=8 el bucle tiene más trabajo y el IPC de LFENCE se acerca al
+  de baseline. La máscara, en cambio, no muestra ese precipicio con W=0.
+
+En resumen: el coste de LFENCE es un coste de **serialización y pérdida de
+paralelismo**, no de instrucciones; el de la máscara es instruccional pero muy
+pequeño; el de SLH combina más accesos y un IPC menor.
+
+## 8. Compilador y SLH
+
+Estudio de GCC sobre el bucle E3 (`bin/e3_sweep`, flags habituales más
+`-fno-if-conversion*`, `objdump` en `data/derived/ampliacion/asm_e3_sweep_gcc_*.txt`):
+
+{comp_tab}
+
+La máscara está presente en los tres niveles (en E3 se escribe en ensamblador
+en línea para evitar que el compilador deduzca la rama; en E2 la versión naïve
+se convierte en `cmovae`). El sobrecoste mediano baja al optimizar: el código
+no protegido mejora más que la máscara. Clang 18.1.3 con SLH se midió en la
+Fase 13 (sección 3): coste intermedio y eficacia 0/8000. El detalle del asm de
+SLH está en `data/derived/ampliacion/` y en `results.md` (Fase 13).
+
+## 9. Mapa de caché, línea y heatmaps
+
+El barrido fino de E1 (`cache_map_f8.csv`, 43 tamaños de 4 KiB a 256 MiB) y su
+detección de saltos da:
+
+{jumps_tab}
+
+Los tres primeros grupos corresponden a L1d, L2 y L3. El barrido de stride
+(`e1_stride`, array de 128 KiB, 2.000.000 accesos, 10 repeticiones, frecuencia
+fija 2,3 GHz) da:
+
+{stride_tab}
+
+El tamaño de línea detectado es **64 bytes**: los fallos de L1 pasan de 24,4 %
+a 48,7 % entre 32 y 64 B, y la latencia en ciclos permanece casi plana hasta
+64 B (4,1–4,3) y sube a 5,3 ciclos al pasar a 128 B. La asociatividad **no se estima**: haría
+falta un test de conjuntos de conflicto con direcciones que colisionen en el
+mismo conjunto. Los heatmaps (`heatmap_baseline.png`, `heatmap_lfence.png`,
+`heatmap_mask.png`) muestran el coste base en ns y el sobrecoste porcentual por
+W × predictibilidad × array; el patrón de LFENCE es mucho más alto y dependiente
+de W, mientras que la máscara se mantiene cerca de cero.
+
+## 10. Efecto de las mitigaciones del kernel (solo estado ON)
+
+Se midió el estado actual del portátil, con las mitigaciones activas. El volcado
+de vulnerabilidades dice:
+
+`spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization`
+
+E2 con 50 repeticiones (2000 bytes por variante) y umbral 138:
+
+{mit2_tab}
+
+E3 con el barrido v2 completo (medianas de ciclos/iteración y rango de
+sobrecoste):
+
+{mit3_tab}
+
+Estos valores son coherentes con la campaña normal: baseline acierta el 100 %,
+LFENCE y máscara no aciertan ninguno, y LFENCE sigue siendo mucho más cara que
+la máscara. **No hay comparación ON/OFF**: el usuario indicó que no se probara
+con `mitigations=off`, así que no se editó GRUB ni se reinició; el portátil
+quedó con las mitigaciones activas y el volcado lo confirma.
+
+## 11. Límites y trabajo abierto
+
+- **OFF no medido.** No se puede afirmar si las mitigaciones del kernel cambian
+  la tasa de baseline o el coste de las defensas; solo se midió ON.
+- **Asociatividad no estimada.** El barrido de stride mide el tamaño de línea
+  (64 B), pero no el número de vías ni conflictos de conjunto.
+- **Frecuencia y TSC.** La frecuencia se midió con `core_freq` y el TSC con
+  `tsc_freq`; las comparaciones en ns dependen de esa calibración (2295,654 MHz)
+  y de que el TSC sea constante.
+- **Una máquina.** Todo es un Ryzen 5 PRO 5675U; no se generaliza a Intel, a
+  otras generaciones ni a otros sistemas operativos.
+- **E2 con umbral único y repeticiones limitadas.** La tasa 0 % de las defensas
+  es una cota observada con 200 repeticiones y umbral 138; con más repeticiones
+  podría aparecer un falso positivo. El 0 % no demuestra invulnerabilidad.
+- **Medidas de E3 con un solo diseño v2.** Se corrigió el artefacto de primera
+  medida y se comparó con v1, pero no se probaron otros evict_bytes ni otras
+  longitudes de array.
+- **SLH solo con clang 18.1.3 y GCC habitual.** No se probaron otras versiones
+  ni otros flags de optimización.
+- **PoC ilustrativa.** La PoC del Anexo B de la memoria sigue siendo cualitativa;
+  las tasas de este informe son las del E2 de este repositorio.
+- **Datos de entrega intactos.** `main` y las etiquetas `entrega-*` no se
+  tocaron; este trabajo vive en la rama `ampliacion`.
+
+## 12. Cómo se reproduce
+
+Cada fase tiene su sesión y sus comandos en `resultados.md`. Las figuras se
+regeneran con `python3 analysis/ampliacion.py phaseN` (o `phase16`/`phase19`/
+`phase20`); los derivados van a `data/derived/ampliacion/` y las figuras a
+`figures/ampliacion/`. `sysctl kernel.perf_event_paranoid` se dejó en 4, el
+gobernador en `powersave` (400 MHz–4.39 GHz), `vm.nr_hugepages=0` y las
+mitigaciones activas. La rama `ampliacion` contiene los commits por fase; `main`
+sigue en `cf4778a`.
+"""
+    (REP / "resumen.md").write_text(md, encoding="utf-8")
+    words = len(md.split())
+    lines = md.count("\n") + 1
+    section(20,
+            "Reescrito `report/ampliacion/resumen.md` como informe autónomo de "
+            f"{lines} líneas y {words} palabras, con las secciones de contadores "
+            "(Fase 14) y mitigaciones del kernel (Fase 16, solo ON).")
 
 
 def main() -> None:

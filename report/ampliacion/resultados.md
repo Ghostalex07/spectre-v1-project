@@ -393,3 +393,10 @@ Mejor ancho de banda con 100 % de acierto en la confirmación (200 repeticiones,
 La medición con las mitigaciones OFF no se realizó: el usuario pidió saltarla por decisión propia; por tanto no hay comparación ON/OFF. El volcado ON muestra `spectre_v1` mitigado y el portátil quedó con las mitigaciones activas.
 
 <!-- fin fase 16 -->
+
+<!-- fase 20 -->
+## Fase 20
+
+Reescrito `report/ampliacion/resumen.md` como informe autónomo de 376 líneas y 3832 palabras, con las secciones de contadores (Fase 14) y mitigaciones del kernel (Fase 16, solo ON).
+
+<!-- fin fase 20 -->

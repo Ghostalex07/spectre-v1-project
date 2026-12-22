@@ -255,3 +255,22 @@ Se completaron las fases 0 a 11 en la rama `ampliacion`, sin tocar `main`, las e
 2026-12-22T08:50:19+01:00 fase 18: barrido de stride 8-1024 B con array 128 KiB; fallos L1-dcache (perf) 6.22/12.28/24.44/48.68 % y meseta ~48.7 %; tamaño de línea detectado 64 B; asociatividad no estimada
 2026-12-22T08:58:06+01:00 fase 19 OK: E2 afinado a frecuencia fija; mejor ancho de banda 311.6964 bytes/s con attempts=50, train=5 (8000/8000, IC95 99.952-100); errores en bits 0-6 con menos intentos. Sistema restaurado: perf_event_paranoid=4, governor=powersave min=400000 max=4388000.
 2026-12-22T09:08:00+01:00 fase 16 OK: mitigaciones ON medidas en sesión 20261222-075831-f16on (spectre_v1 mitigado; E2 baseline 2000/2000, lfence 0/2000, mask 0/2000; E3 v2 completo). La medición OFF no se realizó por decisión del usuario («eso no lo vamos a probar, saltatelo»); no se tocó GRUB ni se reinició. El portátil queda con mitigaciones activas.
+2026-12-22T09:13:11+01:00 fase 20 OK: informe extendido v2 reescrito (report/ampliacion/resumen.md, 375 líneas, 3832 palabras, secciones de contadores y mitigaciones ON); cierre de la parte 2
+
+## Resumen final de la parte 2 (palabras sencillas)
+
+Se completaron las fases 12–20 menos la comparación OFF de la fase 16, que el usuario pidió saltar expresamente; no se tocó GRUB ni se reinició. Todo quedó en la rama `ampliacion`, sin tocar `main` ni las etiquetas `entrega-*`.
+
+- **Fase 12 (instalar):** Clang 18.1.3, perf 6.8.12 y cpupower disponibles.
+- **Fase 13 (SLH):** con Clang, SLH cuesta de mediana 33.5 % a 4 KiB y 7.6 % a 64 MiB (LFENCE 125.5 % y 209.3 %; máscara 7.0 % y 2.2 %). En E2, baseline recupera 8000/8000 bytes y LFENCE, máscara y SLH 0/8000 (IC95 0–0.048). SLH queda entre LFENCE y la máscara en coste y es tan eficaz como ellas en esta prueba.
+- **Fase 14 (perf):** a 64 MiB, LFENCE baja el IPC de 1.56 a 1.00 y sube L2 fills/ciclo de 0.36 a 0.57; la máscara mantiene IPC 1.59 con más instrucciones; SLH IPC 1.19 y más fallos de caché. `stalled-cycles-backend` no está soportado.
+- **Fase 15 (frecuencia fija):** a 2.25 GHz estables las latencias absolutas casi se duplican respecto a 4.3 GHz libres, pero los sobrecostes relativos y las conclusiones de L3 no cambian.
+- **Fase 17 (hugepages garantizadas):** con 256 páginas de 2 MiB, la meseta de L3 por debajo de 80 ns llega hasta 16 MiB (el script de la fase 3 daba 32 MiB; discrepancia documentada). Liberadas a 0.
+- **Fase 18 (línea de caché):** barrido de stride de 8 a 1024 B con array de 128 KiB; los fallos L1 pasan de 24.4 % a 48.7 % entre 32 y 64 B; tamaño detectado 64 B. Asociatividad no estimada.
+- **Fase 19 (E2 afinado):** a frecuencia fija, 311.7 bytes/s con attempts=50 y train=5 (8000/8000); con menos intentos aparecen errores en bits 0–6 (bit 7 nunca falló); el bit 7 del secreto ASCII es siempre 0.
+- **Fase 16 (mitigaciones):** solo estado ON medido: `spectre_v1` mitigado; E2 baseline 2000/2000 y LFENCE/máscara 0/2000; E3 completo. OFF no se midió porque el usuario lo pidió saltar; no hay comparación ON/OFF. El portátil tiene las mitigaciones activas.
+- **Fase 20 (informe):** `report/ampliacion/resumen.md` reescrito (12 secciones, figuras, tablas y límites).
+
+**Sistema restaurado:** `kernel.perf_event_paranoid=4`, governor `powersave`, min 400000, max 4388000, `vm.nr_hugepages=0`, mitigaciones activas. Para cambiar perf manualmente: `sudo sysctl kernel.perf_event_paranoid=4`.
+
+**A revisar por el usuario:** revisar los resultados y el informe; decidir si se integra la rama; si se quiere la comparación OFF, requiere editar GRUB y reiniciar; la asociatividad de caché queda pendiente.
