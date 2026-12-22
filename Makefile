@@ -31,7 +31,7 @@ PRESENTACION_PDF := report/entrega/presentacion.pdf
 E2_O0_CFLAGS := -O0 -std=c11 -Wall -Wextra -Wno-unused-parameter -fno-if-conversion -fno-if-conversion2
 E2_O0_FLAGS_DEF := -DCOMPILE_FLAGS='"$(E2_O0_CFLAGS)"'
 
-.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria presentacion entrega print-cflags slh
+.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria presentacion entrega print-cflags slh ssv
 
 all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer $(BIN)/tsc_freq \
 	$(BIN)/cpuid_lfence $(BIN)/core_freq $(BIN)/e1_stride $(E2_TARGETS) $(E2_O0_TARGETS) \
@@ -113,6 +113,14 @@ $(BIN)/e3_sweep_slh: src/e3_sweep.c src/common.h Makefile | $(BIN)
 	$(SLH_CC) $(SLH_CFLAGS) $(SLH_FLAGS_DEF) -DVARIANT_ONLY_SLH -o $@ src/e3_sweep.c $(LDFLAGS)
 
 slh: $(BIN)/e2_slh $(BIN)/e3_sweep_slh
+
+SSV_CFLAGS := $(CFLAGS)
+SSV_FLAGS_DEF := -DCOMPILE_FLAGS='"$(SSV_CFLAGS)"'
+$(BIN)/e2_ssv: src/e2_spectre.c src/spectre.h src/common.h | $(BIN)
+	$(CC) $(E2_CFLAGS) $(FLAGS_DEF) -DVARIANT_SSV -o $@ src/e2_spectre.c $(LDFLAGS)
+$(BIN)/e3_sweep_ssv: src/e3_sweep.c src/common.h Makefile | $(BIN)
+	$(CC) $(E3_CFLAGS) $(E3_FLAGS_DEF) -DVARIANT_ONLY_SSV -o $@ src/e3_sweep.c $(LDFLAGS)
+ssv: $(BIN)/e2_ssv $(BIN)/e3_sweep_ssv
 
 # Desensamblado de referencia para revisar el chequeo de límites.
 asm: all | $(BIN)

@@ -45,7 +45,7 @@
 #define CACHE_LINE_BYTES 64ULL
 #define DESIGN_VERSION "v2-fresh-evict"
 
-#if defined(VARIANT_ONLY_SLH)
+#if defined(VARIANT_ONLY_SLH) || defined(VARIANT_ONLY_SSV)
 #define VARIANT_COUNT 1
 #else
 #define VARIANT_COUNT 3
@@ -279,7 +279,7 @@ static inline unsigned dependent_work(uint8_t value, unsigned work) {
 /* Las tres cargas van en funciones noinline separadas para que el
  * desensamblado de cada variante se pueda revisar por separado. */
 
-#if !defined(VARIANT_ONLY_SLH)
+#if !defined(VARIANT_ONLY_SLH) && !defined(VARIANT_ONLY_SSV)
 __attribute__((noinline))
 static uint8_t load_baseline(const uint8_t *array, size_t x, size_t limit) {
     if (x < limit) return array[x];
@@ -324,9 +324,22 @@ static uint8_t load_slh(const uint8_t *array, size_t x, size_t limit) {
 }
 #endif
 
+#if defined(VARIANT_ONLY_SSV)
+__attribute__((noinline))
+static uint8_t load_ssv(const uint8_t *array, size_t x, size_t limit) {
+    if (x < limit) {
+        size_t safe = __builtin_speculation_safe_value(x, (size_t)0);
+        return array[safe];
+    }
+    return 0;
+}
+#endif
+
 static const variant_spec variants[VARIANT_COUNT] = {
 #if defined(VARIANT_ONLY_SLH)
     {"slh", load_slh},
+#elif defined(VARIANT_ONLY_SSV)
+    {"ssv", load_ssv},
 #else
     {"baseline", load_baseline},
     {"lfence", load_lfence},
@@ -334,7 +347,7 @@ static const variant_spec variants[VARIANT_COUNT] = {
 #endif
 };
 
-#if !defined(VARIANT_ONLY_SLH)
+#if !defined(VARIANT_ONLY_SLH) && !defined(VARIANT_ONLY_SSV)
 static void run_baseline(const uint8_t *array, const size_t *indices, size_t n,
                          size_t limit, unsigned work) {
     for (size_t i = 0; i < n; i++) {
@@ -373,9 +386,21 @@ static void run_slh(const uint8_t *array, const size_t *indices, size_t n,
 }
 #endif
 
+#if defined(VARIANT_ONLY_SSV)
+static void run_ssv(const uint8_t *array, const size_t *indices, size_t n,
+                    size_t limit, unsigned work) {
+    for (size_t i = 0; i < n; i++) {
+        uint8_t value = load_ssv(array, indices[i], limit);
+        e3_sink ^= (uint8_t)dependent_work(value, work);
+    }
+}
+#endif
+
 static const run_fn run_variant[VARIANT_COUNT] = {
 #if defined(VARIANT_ONLY_SLH)
     run_slh,
+#elif defined(VARIANT_ONLY_SSV)
+    run_ssv,
 #else
     run_baseline,
     run_lfence,

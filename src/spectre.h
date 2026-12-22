@@ -48,6 +48,9 @@ static uint8_t temp = 0;
  * especulativa del chequeo de límites, igual que el PoC original. */
 static volatile unsigned int array1_size = ARRAY1_SIZE;
 
+/* Retardo configurable entre la comprobación y el acceso que filtra (fase 27). */
+static volatile unsigned int victim_delay_ops = 0;
+
 static inline size_t malicious_x_for_byte(size_t byte) {
     return (size_t)((uintptr_t)secret_text - (uintptr_t)array1) + byte;
 }
@@ -56,6 +59,8 @@ static inline size_t malicious_x_for_byte(size_t byte) {
 #define VARIANT_NAME "lfence"
 #elif defined(VARIANT_SLH)
 #define VARIANT_NAME "slh"
+#elif defined(VARIANT_SSV)
+#define VARIANT_NAME "ssv"
 #elif defined(VARIANT_MASK)
 #define VARIANT_NAME "mask"
 #else
@@ -75,6 +80,11 @@ static void victim_function(size_t x) {
         lfence();
         temp &= array2[array1[x] * ARRAY2_STRIDE];
     }
+#elif defined(VARIANT_SSV)
+    if (x < array1_size) {
+        size_t safe_x = __builtin_speculation_safe_value(x, (size_t)0);
+        temp &= array2[array1[safe_x] * ARRAY2_STRIDE];
+    }
 #elif defined(VARIANT_MASK)
     size_t mask = -(size_t)(x < array1_size);
     size_t idx = x & mask;
@@ -83,6 +93,10 @@ static void victim_function(size_t x) {
     /* baseline y slh usan el mismo codigo fuente; la defensa SLH la
      * introduce el compilador con -mspeculative-load-hardening. */
     if (x < array1_size) {
+        unsigned long dummy = (unsigned long)x;
+        for (unsigned d = 0; d < victim_delay_ops; d++)
+            __asm__ __volatile__("add $1, %0" : "+r"(dummy) :: "memory");
+        (void)dummy;
         temp &= array2[array1[x] * ARRAY2_STRIDE];
     }
 #endif

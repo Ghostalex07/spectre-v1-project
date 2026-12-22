@@ -418,3 +418,35 @@ Sesión: `20261222-084457-f23`. Secreto binario: LCG de 40 bytes con semilla 202
 Errores en el bit 7 en estas medidas: ASCII 0 y binario 1. Con el secreto ASCII el bit 7 de todos los bytes es 0 y no puede fallar; con bytes binarios aleatorios el bit 7 también participa y pasa a fallar.
 
 <!-- fin fase 23 -->
+
+<!-- fase 24 -->
+## Fase 24
+
+Sesión: `20261222-085056-f24`. Derivados: `e3_ssv_f24.csv`, `e3_ssv_summary_f24.csv`, `e2_rates_ssv_f24.csv`.
+
+### E3: coste de SSV
+
+| variante | 4 KiB mediana % | mín % | máx % | 4 KiB inrange % |
+|---|---|---|---|---|
+| lfence | 118.07 | 17.73 | 211.79 | 158.34 |
+| mask | -0.37 | -19.54 | 25.93 | -0.17 |
+| ssv | 104.26 | 18.94 | 270.20 | 164.12 |
+
+| variante | 64 MiB mediana % | mín % | máx % | 64 MiB inrange % |
+|---|---|---|---|---|
+| lfence | 205.00 | 8.82 | 795.12 | 295.04 |
+| mask | 4.77 | -2.01 | 21.50 | 4.12 |
+| ssv | 204.53 | 9.57 | 783.79 | 294.78 |
+
+### E2: eficacia
+
+| variante | aciertos/total | % correcto | IC95 |
+|---|---|---|---|
+| baseline | 8000/8000 | 100.000 | [99.952; 100.000] |
+| lfence | 0/8000 | 0.000 | [0.000; 0.048] |
+| mask | 0/8000 | 0.000 | [0.000; 0.048] |
+| ssv | 0/8000 | 0.000 | [0.000; 0.048] |
+
+A 64 MiB, SSV tiene mediana 204.53 %, LFENCE 205.00 % y la máscara 4.77 %. El desensamblado de `load_ssv` muestra `lfence`: en este GCC el builtin se materializa como barrera, así que SSV queda cerca de LFENCE en coste. En E2, SSV se mide con 200 repeticiones y umbral 138; un 0 % observado no demuestra invulnerabilidad.
+
+<!-- fin fase 24 -->

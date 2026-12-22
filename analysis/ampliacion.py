@@ -2217,6 +2217,99 @@ def phase23() -> None:
            + table + "\n\n" + concl)
     section(23, txt)
 
+
+
+def phase24() -> None:
+    """Cuarta defensa (ssv): coste E3 y eficacia E2."""
+    sids = read_sids("sesion_fase24.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    std = [f for f in d.glob("e3_sweep_*.csv") if "ssv" not in f.name]
+    ssv = [f for f in d.glob("e3_sweep_ssv_*.csv")]
+    if not std or not ssv:
+        section(24, "No se encontraron los barridos E3 estándar y SSV de la fase 24.")
+        return
+    m = e3_medians(std)
+    ms = e3_medians(ssv)
+    rows = []
+    for (arr, w, pred, var), val in m.items():
+        if var != "baseline":
+            continue
+        base = val
+        ssvv = ms.get((arr, w, pred, "ssv"))
+        lf = m.get((arr, w, pred, "lfence"))
+        ma = m.get((arr, w, pred, "mask"))
+        if ssvv is None:
+            continue
+        rows.append({
+            "array_kib": f"{int(arr) / 1024.0:.1f}", "work": w,
+            "predictability": pred, "baseline_cycles": f"{base:.4f}",
+            "lfence_pct": f"{100.0 * (lf - base) / base:.3f}" if lf else "",
+            "mask_pct": f"{100.0 * (ma - base) / base:.3f}" if ma else "",
+            "ssv_pct": f"{100.0 * (ssvv - base) / base:.3f}",
+            "ssv_cycles": f"{ssvv:.4f}",
+        })
+    write_csv(DER / "e3_ssv_f24.csv", rows,
+              ["array_kib", "work", "predictability", "baseline_cycles",
+               "lfence_pct", "mask_pct", "ssv_pct", "ssv_cycles"])
+    summ = []
+    for arr in ("4.0", "65536.0"):
+        ar = [r for r in rows if r["array_kib"] == arr]
+        for label, key in (("lfence", "lfence_pct"), ("mask", "mask_pct"), ("ssv", "ssv_pct")):
+            vals = [to_float(r[key]) for r in ar if r[key] != ""]
+            inr = [to_float(r[key]) for r in ar if r["predictability"] == "inrange"]
+            if vals:
+                summ.append({"array_kib": arr, "variant": label,
+                             "median_pct": f"{median(vals):.2f}",
+                             "min_pct": f"{min(vals):.2f}",
+                             "max_pct": f"{max(vals):.2f}",
+                             "inrange_median_pct": f"{median(inr):.2f}" if inr else ""})
+    write_csv(DER / "e3_ssv_summary_f24.csv", summ)
+    # Eficacia: baseline/lfence/mask de F4 y ssv de esta sesión
+    rate_rows = []
+    old = {r["variant"]: r for r in read_rows(DER / "e2_rates_f4.csv")}
+    for var in ("baseline", "lfence", "mask"):
+        r = old.get(var)
+        if r:
+            rate_rows.append({k: r[k] for k in ("variant", "successes", "total",
+                                                "rate_pct", "ci_low_pct", "ci_high_pct")})
+    e2s = d / f"e2_{MACHINE}_ssv_f4.csv"
+    if e2s.exists():
+        st = _e2_stats(e2s)
+        rate_rows.append({"variant": "ssv", "successes": str(st["successes"]),
+                          "total": str(st["total"]), "rate_pct": f"{st['rate_pct']:.3f}",
+                          "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+                          "ci_high_pct": f"{st['ci_high_pct']:.3f}"})
+    write_csv(DER / "e2_rates_ssv_f24.csv", rate_rows)
+    # tabla separada por array
+    def rows_for(arr):
+        return [[r["variant"], r["median_pct"], r["min_pct"], r["max_pct"],
+                 r["inrange_median_pct"]] for r in summ if r["array_kib"] == arr]
+    t4 = md_table(["variante", "4 KiB mediana %", "mín %", "máx %",
+                   "4 KiB inrange %"], rows_for("4.0"))
+    t64 = md_table(["variante", "64 MiB mediana %", "mín %", "máx %",
+                    "64 MiB inrange %"], rows_for("65536.0"))
+    rate_tab = md_table(["variante", "aciertos/total", "% correcto", "IC95"],
+                        [[r["variant"], f"{r['successes']}/{r['total']}",
+                          r["rate_pct"], f"[{r['ci_low_pct']}; {r['ci_high_pct']}]"]
+                         for r in rate_rows])
+    ssv_sum = next((r for r in summ if r["array_kib"] == "65536.0" and r["variant"] == "ssv"), None)
+    lf_sum = next((r for r in summ if r["array_kib"] == "65536.0" and r["variant"] == "lfence"), None)
+    ma_sum = next((r for r in summ if r["array_kib"] == "65536.0" and r["variant"] == "mask"), None)
+    concl = ""
+    if ssv_sum and lf_sum and ma_sum:
+        concl = (f"A 64 MiB, SSV tiene mediana {ssv_sum['median_pct']} %, "
+                 f"LFENCE {lf_sum['median_pct']} % y la máscara {ma_sum['median_pct']} %. "
+                 "El desensamblado de `load_ssv` muestra `lfence`: en este GCC el "
+                 "builtin se materializa como barrera, así que SSV queda cerca de LFENCE en coste.")
+    txt = (f"Sesión: `{sid}`. Derivados: `e3_ssv_f24.csv`, `e3_ssv_summary_f24.csv`, "
+           "`e2_rates_ssv_f24.csv`.\n\n" + "### E3: coste de SSV\n\n" + t4 + "\n\n" + t64 +
+           "\n\n### E2: eficacia\n\n" + rate_tab +
+           "\n\n" + concl + " En E2, SSV se mide con 200 repeticiones y umbral 138; "
+           "un 0 % observado no demuestra invulnerabilidad.")
+    section(24, txt)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(
