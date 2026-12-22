@@ -38,3 +38,9 @@ __pycache__/
 report/historico/raiz/
 .DS_Store
 *.swp
+
+# Paper de la ampliación (PDF sí, auxiliares no)
+!report/ampliacion/paper/paper.pdf
+report/ampliacion/paper/*.aux
+report/ampliacion/paper/*.log
+report/ampliacion/paper/*.out

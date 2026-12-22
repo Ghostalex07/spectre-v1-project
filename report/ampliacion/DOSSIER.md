@@ -223,3 +223,82 @@ A 4 KiB y W=0: baseline 258,37 ciclos/iter (IPC 0,586), LFENCE 272,49 (0,553), m
 - **Asociatividad:** no estimada; solo tamaño de línea (64 B).
 - **E2:** usa un único umbral por sesión y un secreto fijo del propio programa; un 0 % observado no prueba invulnerabilidad.
 - **Alcance:** solo Spectre V1 contra el secreto del propio programa; sin ataques entre procesos, al kernel ni otras variantes.
+
+---
+
+# Parte IV — Ampliación 3 (fases 21–30)
+
+## IV.1 Fase 21 — Integración continua y Fase 22 — Dashboard
+
+**Qué se preguntó.** ¿Se puede comprobar el repositorio automáticamente y ver todos los resultados en un único sitio?
+
+**Qué salió.** Se añadió `.github/workflows/ci.yml` (Ubuntu, Python 3.12, GCC y Clang, `make`, `make test`, `make validate`) y el badge en el README. El dashboard `report/ampliacion/dashboard.html` (736 KiB, CSS/JS embebidos y figuras en base64, sin recursos de red) se genera desde los CSV con `analysis/build_dashboard.py`.
+
+**Conclusión.** El repositorio tiene una comprobación automática y un panel autocontenido para abrir en local sin servidor.
+
+## IV.2 Fase 23 — Secreto binario aleatorio
+
+**Qué se preguntó.** ¿El bit 7 del secreto ASCII (siempre 0) no falla porque el ataque no puede con él o porque siempre vale 0?
+
+**Qué salió.** La opción `--secret random --secret-seed N` rellena los 40 bytes con valores 0–255. Con umbral 138 y 50 repeticiones: con 10 intentos, ASCII da 1988/2000 (99,40 %, 12 errores) y el binario 1996/2000 (99,80 %, 4 errores); con 50 y 100 intentos ambos alcanzan 2000/2000 (100 %). En el binario aparece **1 error en el bit 7** (en ASCII, 0).
+
+**Conclusión.** El bit 7 no fallaba por una limitación del ataque, sino porque el secreto ASCII lo tiene siempre a cero. El ataque funciona con un secreto binario completo.
+
+## IV.3 Fase 24 — Cuarta defensa: SSV de GCC
+
+**Qué se preguntó.** ¿Dónde queda `__builtin_speculation_safe_value` (SSV) de GCC frente a LFENCE, máscara y SLH?
+
+**Qué salió.** GCC 13 traduce el builtin a una secuencia con `lfence`. En E3 (sesión `20261222-085056-f24`): SSV cuesta 104,26 % a 4 KiB y 204,53 % a 64 MiB; LFENCE 118,07 % y 205,00 %; máscara −0,37 % y 4,77 %. En E2, SSV 0/8000 (IC95 0–0,048), igual que las otras defensas; baseline 8000/8000.
+
+**Conclusión.** SSV se comporta como LFENCE en coste y eficacia en esta CPU; es una barrera, no una máscara.En la comparación comparativa queda junto a LFENCE, lejos de la máscara.
+
+## IV.4 Fase 25 — Otros canales laterales
+
+**Qué se preguntó.** ¿El ataque depende solo de Flush+Reload?
+
+**Qué salió.** Flush+Flush (detectando tiempo de `clflush`, umbral 276) y Flush+Reload (umbral 138) con 20 repeticiones de 40 bytes y 100 intentos:
+
+| Variante | Flush+Reload | Flush+Flush |
+|---|---|---|
+| baseline | 800/800 (100 %, 193,00 B/s) | 750/800 (93,75 %, 189,59 B/s) |
+| LFENCE / máscara / SLH / SSV | 0/800 (0 %) | 0/800 (0 %) |
+
+**Conclusión.** El ataque no depende de una sola técnica: Flush+Flush recupera el secreto con pérdida pequeña, y las cuatro defensas bloquean ambos canales en esta muestra. **Prime+Probe no se midió**: requiere construir conjuntos de evicción con direcciones físicas o páginas grandes y, con el `array2` de stride 512 B, las 256 líneas candidatas caen en solo 8 conjuntos de L1d.
+
+## IV.5 Fase 26 — Energía RAPL
+
+**Qué se preguntó.** ¿Cuánta energía consume cada variante?
+
+**Qué salió.** `perf list` muestra `power/energy-pkg/` y existe `/sys/class/powercap/intel-rapl:0`, pero `perf stat -e power/energy-pkg/` devuelve `<not supported>` en esta CPU AMD (sesión `20261222-090530-f26`).
+
+**Conclusión.** RAPL no está disponible en esta máquina; no se instalan drivers y no se reportan julios. Queda documentado como trabajo abierto si se dispone de otra CPU.
+
+## IV.6 Fase 27 — Ventana de especulación
+
+**Qué se preguntó.** ¿Cuántas operaciones caben en la ventana transitoria entre el chequeo de límites y el acceso que filtra?
+
+**Qué salió.** Añadiendo `N` operaciones `add` en ensamblador (`--delay N`) en la rama baseline de `victim_function`, con 20 repeticiones de 40 bytes y 100 intentos: para N=0, 4, 8, 16 y 32 la tasa es 800/800 (100 %); para N=64, 128 y 256 es 0/800 (0 %). Derivado `spec_window_f27.csv` y figura `spec_window_f27.png`.
+
+**Conclusión.** La ventana alcanza aproximadamente **entre 32 y 64 operaciones** de retardo en este montaje; el salto es brusco con la resolución del barrido y no se ha calibrado en ciclos exactos.
+
+## IV.7 Fase 28 — SMT on vs off
+
+**Qué se preguntó.** ¿Cambia el coste de las defensas al desactivar SMT en caliente?
+
+**Qué salió.** Con SMT off (`echo off`, sesión `20261222-091055-f28`) frente a SMT on (`20261222-085056-f24`): a 4 KiB LFENCE 118,07 % → 118,68 % (+0,62 pp) y máscara −0,37 % → 0,47 % (+0,84 pp); a 64 MiB LFENCE 205,00 % → 210,99 % (+5,99 pp) y máscara 4,77 % → 2,43 % (−2,34 pp). SMT se restauró a `on` y se verificó.
+
+**Conclusión.** SMT cambia algo el coste absoluto, sobre todo LFENCE a 64 MiB, pero no altera la conclusión cualitativa: LFENCE sigue siendo la defensa más cara.
+
+## IV.8 Fase 29 — Asociatividad de caché
+
+**Qué se preguntó.** ¿Cuántas vías tienen L1d, L2 y L3?
+
+**Qué salió.** El prototipo `src/e1_assoc.c` midió candidatos con strides de 4 KiB, 64 KiB y 1 MiB, pero las medianas de `probe_cycles` quedaron planas en torno a 46 ciclos para todas las vías, sin escalón (sesión `20261222-091430-f29`; derivado `assoc_f29.csv` y figura `assoc_f29.png`).
+
+**Conclusión.** **No se pudo estimar la asociatividad** con este prototipo: no se construyó un conjunto de evicción efectivo o la medida no distingue la expulsión. No se afirma ningún número de vías; el código, los datos y la figura quedan como intento reproducible y trabajo abierto.
+
+## IV.9 Fase 30 — Paper y reproducibilidad en Docker
+
+**Qué se hizo.** Se creó `report/ampliacion/paper/paper.tex` (clase `article`, 3 páginas) y se compiló a `report/ampliacion/paper/paper.pdf`, sin tocar la memoria entregada. Se añadieron `Dockerfile`, `docs/REPRODUCIR.md` y `scripts/reproduce_analysis.sh`: la imagen Docker instala las dependencias de compilación y Python y reejecuta análisis sobre los datos guardados (no mide hardware).
+
+**Conclusión.** El dossier, el paper y el dashboard son los tres formatos de consulta de resultados; el entorno Docker permite reproducir análisis sin privilegios.
