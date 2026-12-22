@@ -483,3 +483,23 @@ Sesión: `20261222-090530-f26`. Derivado: `data/derived/ampliacion/energy_f26.cs
 `perf list` muestra `power/energy-pkg/ [Kernel PMU event]` y existe `/sys/class/powercap/intel-rapl:0`, pero `perf stat -e power/energy-pkg/` devuelve `<not supported>` en esta CPU AMD. No se instalan drivers ni se miden julios: la fase 26 queda documentada como no disponible.
 
 <!-- fin fase 26 -->
+
+<!-- fase 27 -->
+## Fase 27
+
+Sesión: `20261222-090813-f27`. Derivado: `data/derived/ampliacion/spec_window_f27.csv`; figura `figures/ampliacion/spec_window_f27.png`. El retardo se añade dentro de la rama `#else` (baseline) de `victim_function` como un bucle de `add $1` en ensamblador con `--delay N`; cada operación cuesta aproximadamente un ciclo más el bucle.
+
+| retardo (operaciones add) | aciertos/total | % correcto | IC95 | bytes erróneos | bytes/s |
+|---|---|---|---|---|---|
+| 0 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 202.4291 |
+| 4 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 203.3554 |
+| 8 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 199.1040 |
+| 16 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 201.9692 |
+| 32 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 201.9692 |
+| 64 | 0/800 | 0.000 | [0.000; 0.478] | 800 | 0.0000 |
+| 128 | 0/800 | 0.000 | [0.000; 0.478] | 800 | 0.0000 |
+| 256 | 0/800 | 0.000 | [0.000; 0.478] | 800 | 0.0000 |
+
+Último retardo con tasa >=50 %: **32** operaciones; primer retardo con tasa <50 %: **64**. La ventana alcanza aproximadamente entre **32 y 64 operaciones** de retardo; el salto es brusco en este barrido. No se ha calibrado en ciclos exactos la resolución del retardo; el resultado es una cota aproximada del orden de magnitud de la ventana.
+
+<!-- fin fase 27 -->

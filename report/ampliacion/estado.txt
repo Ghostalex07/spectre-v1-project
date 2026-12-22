@@ -25,3 +25,4 @@ fase 23 estado=ok 2026-12-22T09:46:03+01:00 secreto binario E2 y errores por bit
 fase 24 estado=ok 2026-12-22T10:00:25+01:00 defensa SSV de GCC: coste E3 y eficacia E2
 fase 25 estado=ok 2026-12-22T10:03:32+01:00 canales Flush+Reload y Flush+Flush; Prime+Probe documentado
 fase 26 estado=ok 2026-12-22T10:07:43+01:00 RAPL no disponible; documentado y saltado; perf restaurado a 4
+fase 27 estado=ok 2026-12-22T10:09:59+01:00 ventana de especulacion: tasa 100% hasta 32 adds y 0% desde 64

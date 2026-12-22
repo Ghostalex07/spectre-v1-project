@@ -2433,6 +2433,93 @@ def phase26() -> None:
     section(26, txt)
 
 
+def phase27() -> None:
+    """Ventana de especulación: tasa E2 frente a operaciones de retardo."""
+    sids = read_sids("sesion_fase27.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rt = REP / "e2_runtime_f27.csv"
+    rows = []
+    if rt.exists():
+        for rec in read_rows(rt):
+            delay = to_int(rec["delay"])
+            tag = rec["tag"]
+            f = d / f"e2_{MACHINE}_baseline_{tag}.csv"
+            if not f.exists():
+                continue
+            st = _e2_stats(f)
+            elapsed = to_float(rec["elapsed_s"])
+            rows.append({
+                "delay_ops": delay,
+                "successes": st["successes"], "total": st["total"],
+                "rate_pct": f"{st['rate_pct']:.3f}",
+                "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+                "ci_high_pct": f"{st['ci_high_pct']:.3f}",
+                "byte_errors": st["byte_errors"],
+                "bytes_per_s": f"{(st['successes'] / elapsed if elapsed > 0 else 0):.4f}",
+            })
+    rows.sort(key=lambda r: r["delay_ops"])
+    write_csv(DER / "spec_window_f27.csv", rows)
+    if not rows:
+        section(27, "No se encontraron datos de la ventana de especulación.")
+        return
+    # último delay con tasa >= 50 % y primer delay con tasa < 50 %
+    ok = [r["delay_ops"] for r in rows if to_float(r["rate_pct"]) >= 50.0]
+    bad = [r["delay_ops"] for r in rows if to_float(r["rate_pct"]) < 50.0]
+    last_ok = max(ok) if ok else None
+    first_bad = min(bad) if bad else None
+    table = md_table(
+        ["retardo (operaciones add)", "aciertos/total", "% correcto", "IC95",
+         "bytes erróneos", "bytes/s"],
+        [[r["delay_ops"], f"{r['successes']}/{r['total']}", r["rate_pct"],
+          f"[{r['ci_low_pct']}; {r['ci_high_pct']}]", r["byte_errors"],
+          r["bytes_per_s"]] for r in rows],
+    )
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.0))
+    xs = [r["delay_ops"] for r in rows]
+    ys = [to_float(r["rate_pct"]) for r in rows]
+    lo = [to_float(r["ci_low_pct"]) for r in rows]
+    hi = [to_float(r["ci_high_pct"]) for r in rows]
+    ax.errorbar(xs, ys, yerr=[[y-l for y, l in zip(ys, lo)],
+                              [h-y for y, h in zip(ys, hi)]],
+                marker="o", capsize=3)
+    ax.set_xscale("symlog", linthresh=1)
+    ax.set_xticks(xs)
+    ax.set_xticklabels([str(x) for x in xs])
+    ax.set_xlabel("operaciones de retardo añadidas (adds encadenados)")
+    ax.set_ylabel("% de bytes correctos (E2 baseline)")
+    ax.set_ylim(-5, 105)
+    ax.set_title("Ventana de especulación: tasa del ataque frente al retardo")
+    ax.grid(True, alpha=0.3)
+    if last_ok is not None:
+        ax.axvline(last_ok, color="tab:green", linestyle="--",
+                   label=f"último con >=50 %: {last_ok}")
+        ax.legend()
+    plot_save(fig, "spec_window_f27.png")
+    concl = (
+        f"Último retardo con tasa >=50 %: **{last_ok}** operaciones; "
+        f"primer retardo con tasa <50 %: **{first_bad}**. "
+    )
+    if first_bad is not None and last_ok is not None and first_bad <= 2 * last_ok:
+        concl += (f"La ventana alcanza aproximadamente entre **{last_ok} y "
+                  f"{first_bad} operaciones** de retardo; el salto es brusco "
+                  "en este barrido.")
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/spec_window_f27.csv`; "
+        "figura `figures/ampliacion/spec_window_f27.png`. El retardo se añade "
+        "dentro de la rama `#else` (baseline) de `victim_function` como un bucle "
+        "de `add $1` en ensamblador con `--delay N`; cada operación cuesta "
+        "aproximadamente un ciclo más el bucle.\n\n" + table + "\n\n" + concl +
+        " No se ha calibrado en ciclos exactos la resolución del retardo; el "
+        "resultado es una cota aproximada del orden de magnitud de la ventana."
+    )
+    section(27, txt)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(
