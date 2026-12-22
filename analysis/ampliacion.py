@@ -1387,6 +1387,23 @@ def detect_line_size(rows: list[dict]) -> int | None:
     return None
 
 
+def detect_line_size_l1(rows: list[dict]) -> int | None:
+    """Primer stride cuya fracción de fallos L1 alcanza el 90 % de la meseta."""
+    vals = []
+    for r in rows:
+        txt = r.get("l1_miss_pct", "")
+        if txt == "":
+            return None
+        vals.append(to_float(txt))
+    if len(vals) < 3:
+        return None
+    plateau = median(vals[-2:])
+    for r, v in zip(rows, vals):
+        if plateau > 0 and v >= 0.9 * plateau:
+            return to_int(r["stride_bytes"])
+    return None
+
+
 def phase18() -> None:
     """Tamaño de línea: barrido de stride con e1_stride y perf."""
     sids = read_sids("sesion_fase18.txt")
@@ -1401,32 +1418,39 @@ def phase18() -> None:
         cyc = median([to_float(x["cycles_per_access"]) for x in rr])
         perf = parse_perf_csv(d / f"perf_stride_{stride}.csv")
         misses = perf.get("cache-misses", float("nan"))
+        loads = perf.get("L1-dcache-loads", float("nan"))
+        l1_misses = perf.get("L1-dcache-load-misses", float("nan"))
         hops = to_int(rr[0]["hops"])
         rows.append({
             "stride_bytes": stride,
             "cycles_per_access": f"{cyc:.3f}",
+            "l1_loads": int(loads) if math.isfinite(loads) else "",
+            "l1_load_misses": int(l1_misses) if math.isfinite(l1_misses) else "",
+            "l1_miss_pct": f"{100.0 * l1_misses / loads:.2f}" if math.isfinite(l1_misses) and math.isfinite(loads) and loads else "",
             "cache_misses": int(misses) if math.isfinite(misses) else "",
             "cache_misses_per_access": f"{misses / hops:.4f}" if math.isfinite(misses) and hops else "",
             "perf_cycles": int(perf.get("cycles", 0)),
         })
     rows.sort(key=lambda r: to_int(r["stride_bytes"]))
     write_csv(DER / "stride_f18.csv", rows,
-              ["stride_bytes", "cycles_per_access", "cache_misses",
+              ["stride_bytes", "cycles_per_access", "l1_loads",
+               "l1_load_misses", "l1_miss_pct", "cache_misses",
                "cache_misses_per_access", "perf_cycles"])
     if not rows:
         section(18, "No se encontraron datos del barrido de stride.")
         return
-    line = detect_line_size(rows)
+    line = detect_line_size_l1(rows) or detect_line_size(rows)
     table = md_table(
-        ["stride (B)", "ciclos/acceso", "fallos de caché", "fallos/acceso"],
-        [[r["stride_bytes"], r["cycles_per_access"], r["cache_misses"],
-          r["cache_misses_per_access"]] for r in rows],
+        ["stride (B)", "ciclos/acceso", "cargas L1", "fallos L1",
+         "fallos L1 (%)", "fallos caché (perf)"],
+        [[r["stride_bytes"], r["cycles_per_access"], r["l1_loads"],
+          r["l1_load_misses"], r["l1_miss_pct"], r["cache_misses"]] for r in rows],
     )
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(6.4, 4.0))
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.6, 4.0))
     xs = [to_int(r["stride_bytes"]) for r in rows]
     ys = [to_float(r["cycles_per_access"]) for r in rows]
     ax.plot(xs, ys, marker="o")
@@ -1435,24 +1459,37 @@ def phase18() -> None:
     ax.set_xticklabels([str(x) for x in xs])
     ax.set_xlabel("stride (bytes)")
     ax.set_ylabel("ciclos TSC por acceso")
-    ax.set_title("E1 barrido de stride (array de 64 MiB)")
+    ax.set_title("Latencia por acceso (128 KiB)")
+    ms = [to_float(r["l1_miss_pct"]) if r["l1_miss_pct"] != "" else float("nan") for r in rows]
+    ax2.plot(xs, ms, marker="o", color="tab:orange")
+    ax2.set_xscale("log", base=2)
+    ax2.set_xticks(xs)
+    ax2.set_xticklabels([str(x) for x in xs])
+    ax2.set_xlabel("stride (bytes)")
+    ax2.set_ylabel("fallos L1-dcache / carga (%)")
+    ax2.set_title("Fallos de L1-dcache (perf)")
     if line:
-        ax.axvline(line, color="tab:red", linestyle="--", label=f"tamaño de línea detectado: {line} B")
-        ax.legend()
-    ax.grid(True, alpha=0.3)
+        for a in (ax, ax2):
+            a.axvline(line, color="tab:red", linestyle="--",
+                      label=f"tamaño de línea detectado: {line} B")
+            a.legend()
+    for a in (ax, ax2):
+        a.grid(True, alpha=0.3)
     plot_save(fig, "stride_f18.png")
     txt = (
         f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/stride_f18.csv`; "
-        "figura `figures/ampliacion/stride_f18.png`.\n\n" + table + "\n\n"
+        "figura `figures/ampliacion/stride_f18.png`. Barrido con un array de "
+        "128 KiB (cabe en L2 y en TLB), 2.000.000 accesos encadenados y 10 "
+        "repeticiones por stride.\n\n" + table + "\n\n"
         f"Tamaño de línea detectado: **{line if line else 'no concluyente'} bytes**. "
-        "Los fallos de caché de `perf stat` incluyen la inicialización del array "
-        "(~1 MiB de líneas) además de los accesos encadenados; por eso se "
-        "normalizan entre las iteraciones del bucle. La asociatividad no se "
-        "estima en este barrido: haría falta un test de conjuntos de conflicto "
-        "con direcciones que colisionen en el mismo conjunto."
+        "La fracción de fallos de L1-dcache crece con el stride (varias visitas "
+        "por línea cuando el stride es menor que la línea) y se satura cuando "
+        "cada acceso cae en una línea distinta; el primer stride que alcanza "
+        "el 90 % de la meseta marca la línea. La asociatividad no se estima en "
+        "este barrido: haría falta un test de conjuntos de conflicto con "
+        "direcciones que colisionen en el mismo conjunto."
     )
     section(18, txt)
-
 
 SECRET = b"Spectre V1 test secret 0123456789ABCDEF!"
 

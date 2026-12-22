@@ -1,0 +1,7 @@
+# started on Tue Dec 22 08:49:49 2026
+
+114248388,,cycles,50382670,100,00,,
+83290242,,instructions,50382670,100,00,0,insn per cycle
+41175387,,L1-dcache-loads,50382670,100,00,,
+20533140,,L1-dcache-load-misses,50382670,100,00,49,of all L1-dcache accesses
+3792318,,cache-misses,50382670,100,00,,

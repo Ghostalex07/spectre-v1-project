@@ -311,3 +311,23 @@ Sesión: `20261221-192014-f17`. Derivado: `e1_hierarchy_hugepage_f17.csv`; figur
 Con páginas grandes garantizadas la meseta de L3 por debajo de 80 ns llega hasta 16.0 MiB (Fase 3: 32.0 MiB). La fase es válida: `anon_hugepages_kb` > 0.
 
 <!-- fin fase 17 -->
+
+<!-- fase 18 -->
+## Fase 18
+
+Sesión: `20261222-073614-f18`. Derivado: `data/derived/ampliacion/stride_f18.csv`; figura `figures/ampliacion/stride_f18.png`. Barrido con un array de 128 KiB (cabe en L2 y en TLB), 2.000.000 accesos encadenados y 10 repeticiones por stride.
+
+| stride (B) | ciclos/acceso | cargas L1 | fallos L1 | fallos L1 (%) | fallos caché (perf) |
+|---|---|---|---|---|---|
+| 8 | 4.107 | 41119280 | 2557306 | 6.22 | 95253 |
+| 16 | 4.138 | 41142357 | 5052378 | 12.28 | 144323 |
+| 32 | 4.215 | 41146434 | 10055808 | 24.44 | 253309 |
+| 64 | 4.252 | 41203727 | 20057402 | 48.68 | 381534 |
+| 128 | 5.323 | 41172873 | 20064173 | 48.73 | 17357535 |
+| 256 | 5.311 | 41150322 | 20066812 | 48.76 | 9839643 |
+| 512 | 5.389 | 41168568 | 20057333 | 48.72 | 7308204 |
+| 1024 | 5.638 | 41175387 | 20533140 | 49.87 | 3792318 |
+
+Tamaño de línea detectado: **64 bytes**. La fracción de fallos de L1-dcache crece con el stride (varias visitas por línea cuando el stride es menor que la línea) y se satura cuando cada acceso cae en una línea distinta; el primer stride que alcanza el 90 % de la meseta marca la línea. La asociatividad no se estima en este barrido: haría falta un test de conjuntos de conflicto con direcciones que colisionen en el mismo conjunto.
+
+<!-- fin fase 18 -->

@@ -252,3 +252,4 @@ Se completaron las fases 0 a 11 en la rama `ampliacion`, sin tocar `main`, las e
 2026-12-21T20:14:11+01:00 fase 14 OK: 16 medidas perf; LFENCE baja IPC 1.56 a 1.00 a 64 MiB con L2 fill/cycle 0.36 a 0.57; sesion 20261221-191352-f14
 2026-12-21T20:19:06+01:00 fase 15: frecuencia fija 2,3 GHz; E1 jerárquico y E3 medidos; comparación libre vs fija sin cambio de orden ni de conclusiones
 2026-12-22T08:35:43+01:00 fase 17: páginas grandes garantizadas con vm.nr_hugepages=256 (512 MiB); anon_hugepages_kb=262144; meseta L3 <80 ns hasta 16.0 MiB (Fase 3 daba 32.0 MiB, discrepancia documentada); liberado vm.nr_hugepages=0 y verificado HugePages_Total=0
+2026-12-22T08:50:19+01:00 fase 18: barrido de stride 8-1024 B con array 128 KiB; fallos L1-dcache (perf) 6.22/12.28/24.44/48.68 % y meseta ~48.7 %; tamaño de línea detectado 64 B; asociatividad no estimada

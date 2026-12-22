@@ -67,7 +67,8 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--out") && i + 1 < argc) out_path = argv[++i];
         else { fprintf(stderr, "opcion desconocida: %s\n", argv[i]); return 2; }
     }
-    if (stride > array_bytes || array_bytes % stride != 0) {
+    if (stride < sizeof(uintptr_t) || stride > array_bytes ||
+        array_bytes % stride != 0) {
         fprintf(stderr, "array-bytes debe ser multiplo de stride\n"); return 2;
     }
     uint8_t *buf = NULL;
