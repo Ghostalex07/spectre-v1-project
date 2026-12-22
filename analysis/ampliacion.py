@@ -2402,6 +2402,37 @@ def phase25() -> None:
     section(25, txt)
 
 
+def phase26() -> None:
+    """Eficiencia energética RAPL: el evento no está soportado en esta CPU."""
+    sids = read_sids("sesion_fase26.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    sample = d / "perf_energy_f26_baseline_4096.csv"
+    supported = False
+    if sample.exists():
+        txt = sample.read_text(encoding="utf-8", errors="replace")
+        supported = "<not supported>" not in txt and "Joules" in txt
+    rows = []
+    if supported:
+        rows.append({"status": "disponible"})
+    else:
+        for v in ("baseline", "lfence", "mask", "slh", "ssv"):
+            for arr in ("4096", "67108864"):
+                rows.append({"variant": v, "array_kib": int(arr) // 1024,
+                             "status": "no disponible",
+                             "detalle": "power/energy-pkg/ <not supported>"})
+    write_csv(DER / "energy_f26.csv", rows)
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/energy_f26.csv`. "
+        "Comprobación en `data/ryzen5pro5675u/" + sid + "/rapl_check_f26.txt`.\n\n"
+        "`perf list` muestra `power/energy-pkg/ [Kernel PMU event]` y existe "
+        "`/sys/class/powercap/intel-rapl:0`, pero `perf stat -e power/energy-pkg/` "
+        "devuelve `<not supported>` en esta CPU AMD. No se instalan drivers ni "
+        "se miden julios: la fase 26 queda documentada como no disponible."
+    )
+    section(26, txt)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(

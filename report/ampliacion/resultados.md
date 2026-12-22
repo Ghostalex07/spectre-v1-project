@@ -474,3 +474,12 @@ Sesión: `20261222-090053-f25`. Derivado: `data/derived/ampliacion/e2_channels_f
 - **Prime+Probe no se midió**: en este ámbito requeriría construir conjuntos de evicción con direcciones físicas o páginas grandes equivalentes y, con el `array2` de stride 512 B, las 256 líneas candidatas caen en solo 8 conjuntos de L1d; queda como trabajo abierto en la hoja de ruta.
 
 <!-- fin fase 25 -->
+
+<!-- fase 26 -->
+## Fase 26
+
+Sesión: `20261222-090530-f26`. Derivado: `data/derived/ampliacion/energy_f26.csv`. Comprobación en `data/ryzen5pro5675u/20261222-090530-f26/rapl_check_f26.txt`.
+
+`perf list` muestra `power/energy-pkg/ [Kernel PMU event]` y existe `/sys/class/powercap/intel-rapl:0`, pero `perf stat -e power/energy-pkg/` devuelve `<not supported>` en esta CPU AMD. No se instalan drivers ni se miden julios: la fase 26 queda documentada como no disponible.
+
+<!-- fin fase 26 -->

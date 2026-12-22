@@ -1,0 +1,11 @@
+variant,array_kib,status,detalle
+baseline,4,no disponible,power/energy-pkg/ <not supported>
+baseline,65536,no disponible,power/energy-pkg/ <not supported>
+lfence,4,no disponible,power/energy-pkg/ <not supported>
+lfence,65536,no disponible,power/energy-pkg/ <not supported>
+mask,4,no disponible,power/energy-pkg/ <not supported>
+mask,65536,no disponible,power/energy-pkg/ <not supported>
+slh,4,no disponible,power/energy-pkg/ <not supported>
+slh,65536,no disponible,power/energy-pkg/ <not supported>
+ssv,4,no disponible,power/energy-pkg/ <not supported>
+ssv,65536,no disponible,power/energy-pkg/ <not supported>
