@@ -1,0 +1,9 @@
+# started on Mon Dec 21 20:13:56 2026
+
+879982812,,cycles,211888804,100,00,,
+1215848392,,instructions,211888804,100,00,1,insn per cycle
+,,,,,0,stalled cycles per insn
+7604068,,branch-misses,211888804,100,00,,
+3290452,,cache-misses,211888804,100,00,,
+108008556,,stalled-cycles-frontend,211888804,100,00,12,frontend cycles idle
+404501616,,l2_fill_pending.l2_fill_busy,211888804,100,00,,

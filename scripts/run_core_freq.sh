@@ -24,7 +24,7 @@ else
   OUT_DIR="$(machine_dir "$MACHINE_ID")"
 fi
 mkdir -p "$OUT_DIR"
-OUT="$OUT_DIR/core_freq_${MACHINE_ID}_${PHASE}.csv"
+OUT="$OUT_DIR/core_freq_${MACHINE_ID}_${PHASE}${FREQ_TAG:+_$FREQ_TAG}.csv"
 
 need_cmd make
 make -C "$ROOT" bin/core_freq

@@ -1,0 +1,4 @@
+state,session,variant,successes,total,rate_pct,ci_low_pct,ci_high_pct,vulnerability
+on,20261222-075831-f16on,baseline,2000,2000,100.000,99.808,100.000,Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+on,20261222-075831-f16on,lfence,0,2000,0.000,0.000,0.192,Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+on,20261222-075831-f16on,mask,0,2000,0.000,0.000,0.192,Mitigation: usercopy/swapgs barriers and __user pointer sanitization

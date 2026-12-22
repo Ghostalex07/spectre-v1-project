@@ -59,7 +59,7 @@
 - [ ] `make figures` termina sin errores.
 - [ ] `make validate` dice `validación OK`.
 - [ ] Las figuras de mi máquina existen en `figures/`.
-- [ ] `report/results_summary.md` se ha regenerado.
+- [ ] `report/historico/results_summary.md` se ha regenerado.
 - [ ] No hay CSV `-O0` mezclados con `-O2` en las figuras principales.
 
 ## 6. Documentación

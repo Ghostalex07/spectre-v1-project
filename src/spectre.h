@@ -26,7 +26,12 @@ _Static_assert(sizeof(secret_text) - 1 == SECRET_LEN,
                "secret_text debe tener exactamente SECRET_LEN bytes");
 
 static uint8_t array2[ARRAY2_SIZE] __attribute__((aligned(64)));
+#if defined(VARIANT_SLH)
+/* Clang elimina un destino no observable; volatile conserva el acceso. */
+static volatile uint8_t temp = 0;
+#else
 static uint8_t temp = 0;
+#endif
 
 /* Variable, no constante: E2 la expulsa de caché para alargar la ventana
  * especulativa del chequeo de límites, igual que el PoC original. */
@@ -38,6 +43,8 @@ static inline size_t malicious_x_for_byte(size_t byte) {
 
 #if defined(VARIANT_LFENCE)
 #define VARIANT_NAME "lfence"
+#elif defined(VARIANT_SLH)
+#define VARIANT_NAME "slh"
 #elif defined(VARIANT_MASK)
 #define VARIANT_NAME "mask"
 #else
@@ -62,6 +69,8 @@ static void victim_function(size_t x) {
     size_t idx = x & mask;
     temp &= array2[array1[idx] * ARRAY2_STRIDE];
 #else
+    /* baseline y slh usan el mismo codigo fuente; la defensa SLH la
+     * introduce el compilador con -mspeculative-load-hardening. */
     if (x < array1_size) {
         temp &= array2[array1[x] * ARRAY2_STRIDE];
     }

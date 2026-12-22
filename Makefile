@@ -31,10 +31,10 @@ PRESENTACION_PDF := report/entrega/presentacion.pdf
 E2_O0_CFLAGS := -O0 -std=c11 -Wall -Wextra -Wno-unused-parameter -fno-if-conversion -fno-if-conversion2
 E2_O0_FLAGS_DEF := -DCOMPILE_FLAGS='"$(E2_O0_CFLAGS)"'
 
-.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria presentacion entrega print-cflags
+.PHONY: all clean smoke test asm simulate summary summary-e2 figures validate memoria presentacion entrega print-cflags slh
 
 all: $(BIN)/e1_cache $(BIN)/e1_hierarchy $(BIN)/e1_timer $(BIN)/tsc_freq \
-	$(BIN)/cpuid_lfence $(BIN)/core_freq $(E2_TARGETS) $(E2_O0_TARGETS) \
+	$(BIN)/cpuid_lfence $(BIN)/core_freq $(BIN)/e1_stride $(E2_TARGETS) $(E2_O0_TARGETS) \
 	$(E3_TARGETS) $(E3_SWEEP_TARGET)
 
 $(BIN):
@@ -45,6 +45,9 @@ $(BIN)/e1_cache: src/e1_cache.c src/common.h | $(BIN)
 
 $(BIN)/e1_hierarchy: src/e1_hierarchy.c src/common.h | $(BIN)
 	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/e1_hierarchy.c $(LDFLAGS)
+
+$(BIN)/e1_stride: src/e1_stride.c src/common.h | $(BIN)
+	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/e1_stride.c $(LDFLAGS)
 
 $(BIN)/e1_timer: src/e1_timer.c src/common.h | $(BIN)
 	$(CC) $(CFLAGS) $(FLAGS_DEF) -o $@ src/e1_timer.c $(LDFLAGS)
@@ -95,6 +98,21 @@ $(BIN)/e3_mask: src/e3_mitigations.c src/spectre.h src/common.h Makefile | $(BIN
 # bloques. Se compila con los mismos flags que evitan el cmov en el chequeo.
 $(BIN)/e3_sweep: src/e3_sweep.c src/common.h Makefile | $(BIN)
 	$(CC) $(E3_CFLAGS) $(E3_FLAGS_DEF) -o $@ src/e3_sweep.c $(LDFLAGS)
+
+# Variante SLH de Clang: mismo fuente, compilado con clang y
+# -mspeculative-load-hardening. Se mantiene fuera de `all` para no depender
+# de clang en el harness base.
+SLH_CC ?= clang
+SLH_CFLAGS := -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter -mspeculative-load-hardening
+SLH_FLAGS_DEF := -DCOMPILE_FLAGS='"$(SLH_CFLAGS)"'
+
+$(BIN)/e2_slh: src/e2_spectre.c src/spectre.h src/common.h | $(BIN)
+	$(SLH_CC) $(SLH_CFLAGS) $(SLH_FLAGS_DEF) -DVARIANT_SLH -o $@ src/e2_spectre.c $(LDFLAGS)
+
+$(BIN)/e3_sweep_slh: src/e3_sweep.c src/common.h Makefile | $(BIN)
+	$(SLH_CC) $(SLH_CFLAGS) $(SLH_FLAGS_DEF) -DVARIANT_ONLY_SLH -o $@ src/e3_sweep.c $(LDFLAGS)
+
+slh: $(BIN)/e2_slh $(BIN)/e3_sweep_slh
 
 # Desensamblado de referencia para revisar el chequeo de límites.
 asm: all | $(BIN)

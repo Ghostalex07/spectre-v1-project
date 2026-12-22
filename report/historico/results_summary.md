@@ -30,7 +30,7 @@ como medida de dispersión.
 ## E3 — sobrecoste
 
 La comparación de E3 se hace condición a condición en
-[`report/e3_cross_machine.md`](../report/e3_cross_machine.md): mismo `W`,
+[`report/historico/e3_cross_machine.md`](e3_cross_machine.md): mismo `W`,
 predictibilidad, fracción fuera de rango y tamaño de array. No se incluye
 aquí un agregado de todas las combinaciones ni se mezcla con el E3 legacy.
 

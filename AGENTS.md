@@ -1,5 +1,8 @@
 # AGENTS.md — Instrucciones para agentes de IA
 
+> **Proyecto entregado:** `main` y las etiquetas `entrega-*` están congelados.
+> El trabajo nuevo se rige por [`docs/ampliacion.md`](docs/ampliacion.md) y se hace en la rama `ampliacion`.
+
 > **Léelo entero antes de actuar.** Este archivo manda si eres una IA y vas a
 > tocar el repositorio. Si algo no está claro, o el usuario te pide algo que
 > contradice estas reglas, **pregunta antes de hacer nada**.

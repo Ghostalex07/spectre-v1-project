@@ -151,7 +151,7 @@ El umbral separa los dos modos en cada máquina. La diferencia entre máquinas y
 
 ### 7.2. Mesetas y conversión
 
-La tabla principal está en [`report/e1_zen2_vs_zen3.md`](../report/e1_zen2_vs_zen3.md). Los valores de L1d fijan la escala; L2, L3 y memoria son las conversiones que se interpretan. **L1d = 4 ciclos es una referencia supuesta**, no un resultado: en Zen 3 la guía da 4 ciclos para enteros con direccionamiento simple [8] §2.6.2, que es el usado por el *pointer chasing*; en Zen 2, [7] §2.6.2/§2.12.
+La tabla principal está en [`report/historico/e1_zen2_vs_zen3.md`](e1_zen2_vs_zen3.md). Los valores de L1d fijan la escala; L2, L3 y memoria son las conversiones que se interpretan. **L1d = 4 ciclos es una referencia supuesta**, no un resultado: en Zen 3 la guía da 4 ciclos para enteros con direccionamiento simple [8] §2.6.2, que es el usado por el *pointer chasing*; en Zen 2, [7] §2.6.2/§2.12.
 
 | Máquina | Nivel | Ciclos TSC | ns | Ciclos núcleo aprox. | Frec. núcleo implícita |
 |---|---|---:|---:|---:|---:|
@@ -183,7 +183,7 @@ La resolución de E1 calibración es suficiente para separar acierto y fallo, pe
 
 ## 8. Resultados E3
 
-La tabla completa está en [`report/e3_cross_machine.md`](../report/e3_cross_machine.md). Se reproduce una selección para W = 0, 8 y 64, predictibilidad `inrange`, con IC95 por bloques emparejados.
+La tabla completa está en [`report/historico/e3_cross_machine.md`](e3_cross_machine.md). Se reproduce una selección para W = 0, 8 y 64, predictibilidad `inrange`, con IC95 por bloques emparejados.
 
 | W | Array | Máquina | LFENCE | Mask |
 |---:|---:|---|---:|---:|
@@ -221,7 +221,7 @@ Es un compromiso de diseño: el 5675U ofrece cuatro veces más L3 por CCX (16 Mi
 | Zen 2 (4650G) | 39 ciclos [7] §2.6.4 | 40,79 ciclos | +4,6 % |
 | Zen 3 (5675U) | 46 ciclos [8] §2.6.4 | 52,91 ciclos | +15,0 % |
 
-La medición de Zen 2 casi coincide con la media documentada; la de Zen 3 queda por encima. Las posibles causas son las ya enumeradas —el supuesto L1d = 4 ciclos, efectos residuales del TLB y la frecuencia de la parte no núcleo en un portátil—, sin que los datos permitan afirmar cuál domina. Las cifras medidas están en [`report/e1_zen2_vs_zen3.md`](../report/e1_zen2_vs_zen3.md). La estimación de L3 del 5675U (~52,9 ciclos) queda por encima de la media documentada de 46 ciclos [8] §2.6.4; no se fuerza la coincidencia. Posibles causas, sin afirmar ninguna: el supuesto L1d = 4 ciclos, efectos residuales del TLB y la frecuencia de la parte no núcleo en un procesador de portátil. La ventana de 6 MiB y la meseta de 4–6 MiB del 5675U evitan mezclar caché con TLB; el dato de 2048 entradas × 4 KiB = 8 MiB está documentado para Zen 3 [8] §2.7.2 y Zen 2 [7] §2.7.2.
+La medición de Zen 2 casi coincide con la media documentada; la de Zen 3 queda por encima. Las posibles causas son las ya enumeradas —el supuesto L1d = 4 ciclos, efectos residuales del TLB y la frecuencia de la parte no núcleo en un portátil—, sin que los datos permitan afirmar cuál domina. Las cifras medidas están en [`report/historico/e1_zen2_vs_zen3.md`](e1_zen2_vs_zen3.md). La estimación de L3 del 5675U (~52,9 ciclos) queda por encima de la media documentada de 46 ciclos [8] §2.6.4; no se fuerza la coincidencia. Posibles causas, sin afirmar ninguna: el supuesto L1d = 4 ciclos, efectos residuales del TLB y la frecuencia de la parte no núcleo en un procesador de portátil. La ventana de 6 MiB y la meseta de 4–6 MiB del 5675U evitan mezclar caché con TLB; el dato de 2048 entradas × 4 KiB = 8 MiB está documentado para Zen 3 [8] §2.7.2 y Zen 2 [7] §2.7.2.
 
 ### 9.2. `LFENCE` frente a máscara
 

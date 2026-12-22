@@ -106,7 +106,7 @@ rellena una cifra que los datos no contengan.
 
 La tabla de mesetas se exporta a
 `data/derived/e1_hierarchy_plateaus.csv` y
-`report/e1_hierarchy_plateaus.md`, con IC bootstrap de la mediana.
+`report/historico/e1_hierarchy_plateaus.md`, con IC bootstrap de la mediana.
 
 ### Agregación entre sesiones: meseta de L1d
 
@@ -330,7 +330,7 @@ Protocolo:
   índices se generaban una vez por combinación y se reutilizaban en todas las
   variantes, repeticiones, bloques y valores de W. Eso hacía que la primera
   medida de cada combinación de 64 MiB fuese más lenta que el resto; el efecto
-  se documenta en [`e3_reuse_effect.md`](../report/e3_reuse_effect.md).
+  se documenta en [`e3_reuse_effect.md`](../report/historico/e3_reuse_effect.md).
 - Diseño **v2** (`design_version=v2-fresh-evict`): los índices se generan de
   nuevo en cada bloque con una semilla derivada de `seed`, la combinación y el
   bloque. Las tres variantes y las repeticiones del bloque comparten el mismo
@@ -422,7 +422,7 @@ distintas ni compara `cycles_per_iter` absolutos entre máquinas.
 Salidas:
 
 - `data/derived/e3_cross_machine.csv`;
-- `report/e3_cross_machine.md`;
+- `report/historico/e3_cross_machine.md`;
 - `figures/compare_e3_conditions.png` (W frente a sobrecoste, por máquina,
   mitigación y tamaño de array).
 

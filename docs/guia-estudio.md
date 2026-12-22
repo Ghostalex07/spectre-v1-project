@@ -1,7 +1,7 @@
 # Guía de estudio — Spectre V1: ejecución especulativa, predicción de saltos y canales laterales en caché
 
 **Para:** estudiantes de Arquitectura de Computadores que preparan la defensa de la memoria.
-**Base:** `report/latex/memoria.tex` (fuente de verdad), `report/memoria-borrador.md`, `docs/propuesta-y-validacion.md`, `docs/bibliografia.md`, `docs/limitations.md`, `docs/metrics.md`, `data/derived/` y `report/`.
+**Base:** `report/latex/memoria.tex` (fuente de verdad), `report/historico/memoria-borrador.md`, `docs/propuesta-y-validacion.md`, `docs/bibliografia.md`, `docs/limitations.md`, `docs/metrics.md`, `data/derived/` y `report/`.
 
 ## Cómo usar esta guía
 

@@ -69,7 +69,7 @@ data/
   `PENDIENTE: medir frecuencia TSC` y los valores dependientes quedan vacíos.
   E2 solo se añade con `--with-e2` y es un anexo; E3 **no** se mezcla aquí.
   La comparación E3 válida es condición a condición en
-  `data/derived/e3_cross_machine.csv` y `report/e3_cross_machine.md`.
+  `data/derived/e3_cross_machine.csv` y `report/historico/e3_cross_machine.md`.
   `e1_zen2_vs_zen3.csv` es la tabla de mesetas en ns y ciclos de núcleo
   aproximados; `tsc_resolution.csv` guarda el paso efectivo del TSC.
 

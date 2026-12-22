@@ -1,0 +1,4 @@
+variant,successes,total,rate_pct,ci_low_pct,ci_high_pct,elapsed_s,correct_bytes_per_s
+baseline,8000,8000,100.000,99.952,100.000,381.391,20.9758
+lfence,0,8000,0.000,0.000,0.048,379.730,0.0000
+mask,0,8000,0.000,0.000,0.048,376.650,0.0000

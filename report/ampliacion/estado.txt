@@ -1,0 +1,21 @@
+fase 0 estado=ok 2026-12-21T18:41:01+01:00 preparación, guion maestro y aviso en AGENTS
+fase 1 estado=ok 2026-12-21T18:44:48+01:00 E3 v2 en tres sesiones, comparativa con v1
+fase 2 estado=ok 2026-12-21T18:48:07+01:00 frecuencia real del núcleo y recálculo de L1d
+fase 3 estado=ok 2026-12-21T18:50:46+01:00 L3 frente a TLB con páginas grandes
+fase 4 estado=ok 2026-12-21T19:15:52+01:00 E2 real: tasas, IC95 y ancho de banda
+fase 6 estado=ok 2026-12-21T19:16:08+01:00 SLH/Clang: disponibilidad documentada
+fase 7 estado=ok 2026-12-21T19:16:19+01:00 estudio de compilador gcc -O0/-O2/-O3
+fase 8 estado=ok 2026-12-21T19:16:58+01:00 mapa fino de caché y detección de saltos
+fase 9 estado=ok 2026-12-21T19:17:03+01:00 heatmaps 2D de coste E3 v2
+fase 5 estado=ok 2026-12-21T19:43:12+01:00 E2: barrido de entrenamientos y modelo de umbral
+fase 10 estado=ok 2026-12-21T19:43:16+01:00 frecuencia durante la campaña y variación térmica
+fase 11 estado=ok 2026-12-21T19:43:20+01:00 informe extendido de la ampliación
+fase 12 estado=ok 2026-12-21 clang, perf y cpupower disponibles
+fase 13 estado=ok 2026-12-21T20:13:40+01:00 SLH de Clang: coste E3 y eficacia E2
+fase 14 estado=ok 2026-12-21T20:14:11+01:00 contadores de hardware con perf
+fase 15 estado=ok 2026-12-21T20:19:06+01:00 frecuencia fija 2,3 GHz y comparación libre vs fija
+fase 17 estado=ok 2026-12-22T08:35:43+01:00 páginas grandes garantizadas, 16 MiB; hugepages liberadas (0)
+fase 18 estado=ok 2026-12-22T08:50:19+01:00 tamaño de línea detectado 64 B; asociatividad no estimada
+fase 19 estado=ok 2026-12-22T08:58:06+01:00 E2 afinado a frecuencia fija; sistema restaurado (perf=4, powersave)
+fase 16 estado=ok 2026-12-22T09:07:59+01:00 mitigaciones ON medidas (E2 100 %, E3); OFF omitido por decisión del usuario; mitigaciones activas verificadas
+fase 20 estado=ok 2026-12-22T09:13:11+01:00 informe extendido v2 y cierre

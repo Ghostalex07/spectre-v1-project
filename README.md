@@ -1,298 +1,68 @@
-# Spectre V1 — Proyecto de Arquitecturas de Computadores Avanzadas
+# Spectre V1: ejecución especulativa, predicción de saltos y canales laterales en caché
 
-Repositorio de trabajo para el proyecto **Spectre V1: ejecución especulativa,
-predicción de saltos y canales laterales en caché**.
-
-**Entregable final:** [`report/entrega/memoria.pdf`](report/entrega/memoria.pdf) (fuente LaTeX en `report/latex/`, paquete en `report/entrega/memoria-latex.zip`). La versión entregada corresponde a la etiqueta `entrega-memoria-v17`.
-
-Presentación de la defensa: [`report/entrega/presentacion.pdf`](report/entrega/presentacion.pdf).
-
-El objetivo es explicar cómo la ejecución especulativa puede filtrar información
-a través de la caché y medir el **coste en rendimiento** de **LFENCE** y del
-**enmascarado de índices** en distintos procesadores.
-
-El enfoque experimental, revisado tras el feedback del profesor, es:
-
-- **E1:** caracterización de la caché (experimento principal): calibración
-  hit/miss y barrido jerárquico de pointer chasing.
-- **E2:** análisis documental + modelo conceptual
-  (`analysis/simulate_spectre.py`). No es un experimento práctico.
-- **E3:** impacto de las mitigaciones en rendimiento (experimento principal).
-
-## Cómo empezar
-
-```bash
-git clone git@github.com:Ghostalex07/spectre-v1-project.git
-cd spectre-v1-project
-
-make
-make smoke
-make test
-
-./scripts/collect_env.sh <machine_id>
-./scripts/run_e1.sh <machine_id> 10000 64
-python3 analysis/plot_e1.py --machine-id <machine_id>
-
-./scripts/run_e1_hierarchy.sh <machine_id>
-./scripts/run_e1_timer.sh <machine_id>
-python3 analysis/plot_e1_hierarchy.py --machine-id <machine_id>
-```
-
-Elige el umbral en el valle del histograma, anótalo en
-[`docs/thresholds.md`](docs/thresholds.md) y ejecuta la campaña:
-
-```bash
-THRESHOLD=<T> ./scripts/run_all.sh <machine_id> <T>
-```
-
-El manual completo, con todos los comandos y la interpretación de cada
-resultado, está en [`docs/manual.md`](docs/manual.md). El modelo conceptual de
-E2 se explica en [`docs/simulation.md`](docs/simulation.md):
-
-```bash
-python3 analysis/simulate_spectre.py --attempts 200 --train 5 \
-  --out data/simulation/spectre_model.csv \
-  --figure figures/simulation_spectre.png
-```
-
-## Documentación
-
-| Documento | Contenido |
-|---|---|
-| [`PLAN.md`](PLAN.md) | Plan, fases, experimentos, protocolo, cronograma y riesgos |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Acceso, flujo de trabajo, roles y definición de “hecho” |
-| [`docs/onboarding.md`](docs/onboarding.md) | Primeros pasos y Fase 0 |
-| [`docs/campaign.md`](docs/campaign.md) | Campaña final por máquina: qué hace cada integrante |
-| [`docs/campaign-checklist.md`](docs/campaign-checklist.md) | Checklist para cerrar la campaña y abrir el PR |
-| [`docs/manual.md`](docs/manual.md) | Manual completo del harness |
-| [`docs/simulation.md`](docs/simulation.md) | Modelo conceptual de E2 y sus límites |
-| [`docs/e2-anexo.md`](docs/e2-anexo.md) | PoC de E2 como anexo ilustrativo (no es resultado) |
-| [`docs/plan-cambios.md`](docs/plan-cambios.md) | Plan y decisiones de la reorientación |
-| [`docs/asm/`](docs/asm/) | Desensamblado de las variantes de E3 |
-| [`docs/metrics.md`](docs/metrics.md) | Métricas, IC y esquemas CSV |
-| [`docs/thresholds.md`](docs/thresholds.md) | Umbral de cada máquina |
-| [`docs/machines.md`](docs/machines.md) | Ficha de cada equipo |
-| [`docs/troubleshooting.md`](docs/troubleshooting.md) | Errores típicos |
-| [`docs/glossary.md`](docs/glossary.md) | Glosario |
-| [`report/report.md`](report/report.md) | Informe de trabajo intermedio (25/11/2026), anterior a la memoria final; histórico |
-| [`docs/report-guide.md`](docs/report-guide.md) | Guía del informe |
-| [`docs/defense-guide.md`](docs/defense-guide.md) | Guía de la defensa y demo |
-| [`docs/limitations.md`](docs/limitations.md) | Alcance, límites y qué no se puede afirmar |
-| [`references/`](references/README.md) | Paper, PoC y material de consulta |
-
-## Estructura
-
-```text
-spectre-v1-project/
-  Makefile
-  README.md
-  PLAN.md
-  CONTRIBUTING.md
-  AGENTS.md
-  src/
-    common.h
-    spectre.h
-    e1_cache.c
-    e1_hierarchy.c
-    e1_timer.c
-    tsc_freq.c
-    e2_spectre.c
-    e3_mitigations.c
-    e3_sweep.c
-  scripts/
-    common.sh
-    collect_env.sh
-    run_e1.sh
-    run_e1_hierarchy.sh
-    run_e1_timer.sh
-    run_tsc_freq.sh
-    run_e2.sh
-    run_e3.sh
-    run_all.sh
-    smoke.sh
-    demo.sh
-  analysis/
-    common.py
-    compare_machines.py
-    e3_conditions.py
-    compare_extended.py
-    session_quality.py
-    regenerate.py
-    validate_data.py
-    plot_e1.py
-    plot_e1_hierarchy.py
-    plot_e2.py
-    plot_e3.py
-    plot_e3_sweep.py
-    simulate_spectre.py
-    summarize_results.py
-    requirements.txt
-  tests/
-    test_compare_machines.py
-    test_e1_hierarchy.py
-    test_e3_asm.py
-    test_e3_sweep.py
-    test_simulate_spectre.py
-    test_stats.py
-    test_stats_extra.py
-    test_summarize_results.py
-    test_validate_data.py
-  data/<machine_id>/
-  data/derived/
-  data/simulation/
-  figures/
-  docs/
-  report/
-  slides/
-  references/
-```
+Proyecto de la asignatura **Arquitecturas de Computadores Avanzadas (UNIE)** que mide el coste en rendimiento de las mitigaciones de Spectre V1 en procesadores AMD Zen 2 y Zen 3, y amplía el estudio con perf, Clang SLH, frecuencia fija, páginas grandes y tamaño de línea de caché.
 
 ## Estado
 
-- [x] Propuesta definida.
-- [x] Repositorio y documentación de colaboración.
-- [x] Harness E1/E3 compilable y con `make smoke`.
-- [x] E1/E3 validados en el Ryzen 5 PRO 5675U de referencia.
-- [x] Modelo conceptual de E2 (`analysis/simulate_spectre.py`).
-- [x] Enfoque reorientado: E1/E3 empíricos; E2 documental y simulación.
-- [x] Resumen de resultados con IC bootstrap (`make summary`).
-- [x] E1 jerárquico y coste del temporizador implementados; campaña de referencia hecha en el Ryzen.
-- [x] E3 con barrido de sensibilidad y verificación del ensamblador.
-- [x] Esqueleto del informe con resultados actuales.
-- [x] Campaña multi-máquina con dos microarquitecturas: Zen 3 (5675U) y Zen 2 (4650G).
-- [ ] Tercera microarquitectura (opcional, por ejemplo Intel).
-- [x] Anexo E2 confirmado como ilustrativo, subordinado al modelo y a la literatura.
-- [x] Informe (memoria en `report/entrega/`).
-- [ ] Defensa final.
+- **Entrega congelada:** memoria **v17** (`entrega-memoria-v17`, 18/12/2026) y presentación **v10** (`entrega-presentacion-v10`, 20/12/2026). Están en `main` y en las etiquetas `entrega-*`; no se modifican.
+- **Ampliación:** partes 1 y 2 terminadas en la rama **`ampliacion`** (último commit de la ampliación, fases 0–20). Esta rama es la **versión completa** del repositorio; aún no se ha fusionado con `main`.
+- **Sistema de medida:** AMD Ryzen 5 PRO 5675U (Zen 3) y Ryzen 5 PRO 4650G (Zen 2), siempre contra el secreto del propio programa.
 
-La campaña de referencia del Ryzen está en `data/ryzen5pro5675u/`, con cuatro
-sesiones en arranques distintos (`20261124-200944`, `20261125-084943`,
-`20261125-141147` y `20261125-143804`). Sirve para comprobar repetibilidad, no
-para comparar microarquitecturas. `data/ryzen5pro5675u_final/` es **legacy**
-(metodología antigua) y no se usa en la comparación principal. La segunda
-microarquitectura es el Ryzen 5 PRO 4650G (Zen 2), en
-`data/ryzen5pro4650g/`, con S2 (`20261201-183440`) como sesión canónica. Consulta
-[`data/README.md`](data/README.md).
+Documentos de entrada:
 
-## Resultados de referencia
+- Dossier de resultados: [`report/ampliacion/DOSSIER.md`](report/ampliacion/DOSSIER.md)
+- Informe extendido: [`report/ampliacion/resumen.md`](report/ampliacion/resumen.md)
+- Memoria: [`report/entrega/memoria.pdf`](report/entrega/memoria.pdf) y presentación: [`report/entrega/presentacion.pdf`](report/entrega/presentacion.pdf)
+- Hoja de ruta: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
-### E1 y E3 (experimentación principal)
+## Resultados principales
 
-E1 calibración en el Ryzen 5 PRO 5675U:
+| Pregunta | Resultado | Fuente |
+|---|---|---|
+| ¿Difiere la meseta de L3 entre Zen 2 y Zen 3? | 9,64 ns en 4650G frente a 11,28 ns en 5675U (+17,0 %) en la ventana de 1–3 MiB | `data/derived/e1_l3_plateau_common.csv` |
+| ¿Cuánto cuesta LFENCE a 64 MiB? | Mediana de **202,9 %** de sobrecoste en E3 v2 (rango 10,4–836,6 %) | `data/derived/ampliacion/e3_v1_vs_v2.csv` |
+| ¿Cuánto cuesta la máscara a 64 MiB? | Mediana de **2,5 %** en E3 v2 (rango −10,6–10,2 %) | `data/derived/ampliacion/e3_v1_vs_v2.csv` |
+| ¿Dónde queda SLH (Clang)? | Mediana de **7,6 %** a 64 MiB (33,5 % a 4 KiB) | `data/derived/ampliacion/e3_slh_summary_f13.csv` |
+| ¿Funciona el ataque E2? | Baseline **100 %** (8000/8000); LFENCE, máscara y SLH **0 %** (0/8000) | `data/derived/ampliacion/e2_rates_f4.csv`, `e2_rates_slh_f13.csv` |
+| ¿Cuál es la frecuencia real y el coste de L1d? | **4,32 GHz** y **4,02 ciclos de núcleo** (confirma el supuesto de 4 ciclos) | `data/derived/ampliacion/f2_core_freq_summary.csv` |
+| ¿Cuál es el tamaño de línea? | **64 bytes** (saltos de fallos L1 de 24,4 % a 48,7 % entre 32 y 64 B) | `data/derived/ampliacion/stride_f18.csv` |
 
-| Sesión | hit mediana | miss mediana | Umbral |
-|---|---:|---:|---:|
-| `20261124-200944` | 69 | 322 | 184 |
-| `20261125-084943` | 46 | 276 | 138 |
-| `20261125-141147` (A) | 46 | 299 | 161 |
-| `20261125-143804` (B) | 46 | 276 | 138 |
+## Mapa del repositorio
 
-El umbral debe elegirse por sesión, no copiarse. E1 jerárquico (ciclos/carga):
+| Carpeta | Contenido |
+|---|---|
+| [`src/`](src/) | C del harness: E1 (caché y jerarquía), E2 (ataque), E3 (variantes y barrido), temporizadores y `e1_stride` |
+| [`scripts/`](scripts/) | Scripts de campaña (`run_e1.sh`, `run_e2.sh`, `run_e3.sh`, `run_ampliacion.sh`, etc.) y entorno |
+| [`analysis/`](analysis/) | Análisis y figuras en Python: E1, E2, E3, simulación y `ampliacion.py` (fases 1–20) |
+| [`data/`](data/) | Medidas crudas por máquina y sesión, datos derivados y simulación |
+| [`figures/`](figures/) | Figuras de la entrega y `figures/ampliacion/` de la ampliación |
+| [`report/`](report/) | Memoria, presentación, entrega empaquetada, ampliación y borradores históricos |
+| [`docs/`](docs/) | Manual, guías, planes, índice y hoja de ruta |
+| [`tests/`](tests/) | Pruebas automáticas (`make test`) |
 
-| Nivel | `20261124` | `084943` | A | B |
-|---|---:|---:|---:|---:|
-| L1d | 3,55 | 2,16 | 2,14 | 2,13 |
-| L2 | 10,21 | 6,47 | 6,43 | 6,72 |
-| L3 | 298,29 | 29,35 | 29,87 | 30,26 |
-| Memoria | 361,49 | 284,67 | 269,27 | 274,75 |
-
-La primera sesión se midió a ~2,47 GHz y las otras tres a ~4,2–4,3 GHz. Por eso
-no se agregan: la L3 de la primera es anómala y las otras tres coinciden en
-~29–30 ciclos. No se presenta un valor único de L3.
-
-E3 con el barrido de sensibilidad de A y B (64 condiciones con dos variantes, 128 comparaciones; 15 bloques por sesión):
-`LFENCE` va de +5,6 % a +488,7 %, con mediana +138,2 % (2,4× más lento) y ningún
-IC que cruce cero. La máscara queda entre −2,2 % y +22,6 %, con mediana +3,5 % y
-19 de 64 IC que cruzan cero: coste pequeño, no una ganancia. Las medianas
-agregadas de E3 son resúmenes dentro de cada máquina; la comparación entre
-máquinas se hace condición a condición en
-[`report/e3_cross_machine.md`](report/e3_cross_machine.md). Los E3 de un solo
-bucle y las sesiones con la máscara antigua se conservan como comprobación
-histórica, no como resultado principal.
-
-### Ryzen 5 PRO 4650G (Zen 2): segunda microarquitectura
-
-Sesión canónica `20261201-183440` (S2), 10.000 muestras por modo y buffer de
-64 MiB. E1: hit **74** ciclos (p5 37, p95 74), miss **481** (p5 370, p95 518),
-umbral **222**. E1 jerárquico: L1d **3,49**, L2 **10,27**, L3 por CCX **35,60** y
-memoria **463,0** ciclos/carga; la L3 útil es la de 4 MiB por CCX, no los 8 MiB
-totales.
-
-E3 con el barrido de sensibilidad: `LFENCE` tiene mediana **+156,0 %**
-(2,56× más lento) en S2 y un máximo de **+647,9 %** en W=1; `mask` queda en
-**+1,5 %** (1,015×). La comparación válida entre máquinas es **condición a
-condición**, no un agregado de todas las combinaciones; está en
-[`report/e3_cross_machine.md`](report/e3_cross_machine.md). La sesión S2 registra
-`git_dirty: si` solo por derivados y figuras generados después de S1; no hay
-cambios de código. El gobernador fue `powersave`; la validez se decide por la
-meseta de L1d, no por las lecturas de frecuencia en reposo.
-
-Los ciclos TSC **no se comparan directamente entre máquinas**. Las dos
-frecuencias TSC ya están medidas: **2295,68 MHz** en el 5675U y **3693,04 MHz**
-en el 4650G. La comparativa de E1 usa `hit_ns`/`miss_ns` y marca
-`PENDIENTE: medir frecuencia TSC` solo para una máquina futura sin
-`tsc_freq_<machine_id>.csv`; E3 se compara condición a condición en
-`data/derived/e3_cross_machine.csv`, no por un agregado de todo el barrido.
-
-### E2: modelo conceptual
-
-El modelo conceptual recupera el secreto en `baseline` y no en `lfence`/`mask`.
-Son resultados **del modelo**, no medidas de hardware:
-
-```text
-baseline  40/40 bytes correctos (modelo)
-lfence    0/40 bytes correctos (modelo)
-mask      0/40 bytes correctos (modelo)
-```
-
-La PoC en hardware del periodo de validación no forma parte de la
-experimentación. Se conserva como anexo ilustrativo, subordinado al análisis
-documental y al modelo conceptual: [`docs/e2-anexo.md`](docs/e2-anexo.md).
-
-Los detalles y las figuras se regeneran con `make figures`.
-
-## Referencias
-
-El material de consulta está en [`references/`](references/README.md): paper
-original, PoC, análisis de Kocher, propuesta P0928R1 y paper de USENIX Security
-2025.
-
-## Reglas
-
-- Es un trabajo académico, no producción.
-- No cambies la visibilidad del repositorio, los remotos ni los colaboradores.
-- No modifiques `references/`.
-- No uses `sudo` ni desactives mitigaciones.
-- No amplíes el alcance a Meltdown, otras variantes, kernel o cross-process.
-- No inventes resultados: un equipo que no filtra es un resultado.
-- Las instrucciones para agentes de IA están en [`AGENTS.md`](AGENTS.md).
-
-## Campaña multi-máquina y regeneración
-
-La campaña nueva separa los datos por sesión: `data/<machine_id>/<session_id>/`.
-Cada sesión incluye su ficha `env_<machine_id>.txt`, E1 de calibración, E1
-jerárquico, coste del temporizador y E3 de barrido. Los datos antiguos de
-`data/<machine_id>/` se siguen leyendo.
+## Cómo reproducir
 
 ```bash
-SESSION_ID=2026-11-24_01 ./scripts/collect_env.sh <machine_id>
-SESSION_ID=2026-11-24_01 ./scripts/run_e1.sh <machine_id>
-SESSION_ID=2026-11-24_01 ./scripts/run_e1_hierarchy.sh <machine_id>
-SESSION_ID=2026-11-24_01 ./scripts/run_e1_timer.sh <machine_id>
-SESSION_ID=2026-11-24_01 PROFILE=default ./scripts/run_e3.sh <machine_id>
+make                              # compila todos los binarios
+make test                         # pruebas automáticas
+make entrega                      # regenera report/entrega/memoria.pdf y el ZIP
+make validate                     # valida los CSV de medidas
+./scripts/run_e1.sh ryzen5pro5675u 10000 64
+./scripts/run_e1_hierarchy.sh ryzen5pro5675u
 ```
 
-Para regenerar figuras y tablas a partir de los CSV:
+La campaña completa por máquina está en [`docs/campaign.md`](docs/campaign.md), el manual en [`docs/manual.md`](docs/manual.md) y la ampliación en [`docs/ampliacion.md`](docs/ampliacion.md) y [`docs/ampliacion2.md`](docs/ampliacion2.md). Los resultados de la ampliación se regeneran con `python3 analysis/ampliacion.py phaseN` para cada fase.
 
-```bash
-make figures
-make validate
-```
+## Entrega frente a ampliación
 
-`make figures` ejecuta los análisis de E1, E1 jerárquico, E3 antiguo, barrido
-E3, la comparativa E3 condición a condición, la comparativa entre máquinas y el
-resumen. `make validate` comprueba que cada CSV de una sesión nueva tiene su
-ficha de entorno.
+- **Entrega congelada (`main`, etiquetas `entrega-*`):** `report/latex/`, `report/entrega/`, `report/presentacion/`, figuras y datos de entrega. Las etiquetas `entrega-memoria-v17` y `entrega-presentacion-v10` identifican exactamente lo entregado.
+- **Ampliación (rama `ampliacion`):** `report/ampliacion/`, `data/derived/ampliacion/`, `figures/ampliacion/` y las mediciones nuevas en `data/ryzen5pro5675u/`. No modifica los archivos entregados.
+- El trabajo nuevo se hace en `ampliacion`; si se fusiona en `main`, será con un commit de fusión y sin mover las etiquetas `entrega-*`.
 
-Documentos nuevos: [`docs/plan-cambios.md`](docs/plan-cambios.md),
-[`docs/e2-anexo.md`](docs/e2-anexo.md) y `docs/asm/`.
+## Cómo seguir ampliando
+
+Consulta [`docs/ROADMAP.md`](docs/ROADMAP.md) para el trabajo abierto y [`docs/ampliacion.md`](docs/ampliacion.md) / [`docs/ampliacion2.md`](docs/ampliacion2.md) para el guion ya ejecutado. El registro técnico está en [`report/ampliacion/resultados.md`](report/ampliacion/resultados.md) y [`report/ampliacion/BITACORA.md`](report/ampliacion/BITACORA.md).
+
+## Autores y asignatura
+
+Alejandro Blanco, Alejandro Gonzalo y Daniel del Molino — **Arquitecturas de Computadores Avanzadas**, UNIE.

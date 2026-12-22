@@ -32,5 +32,9 @@ __pycache__/
 *.pyc
 
 # Editor / sistema
+.ruff_cache/
+
+# Material histórico local (ignorado, no se versiona)
+report/historico/raiz/
 .DS_Store
 *.swp

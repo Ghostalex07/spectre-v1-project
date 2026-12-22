@@ -251,7 +251,7 @@ python3 analysis/plot_e1_hierarchy.py \
 Genera `figures/e1_hierarchy_<machine_id>.png` (eje X logarítmico, mediana,
 banda p5–p95 e IQR, líneas verticales L1d/L2/L3 si están en la ficha),
 `data/derived/e1_hierarchy_plateaus.csv` y
-`report/e1_hierarchy_plateaus.md`. El criterio de meseta (25 %–75 % de la
+`report/historico/e1_hierarchy_plateaus.md`. El criterio de meseta (25 %–75 % de la
 capacidad) está en [`metrics.md`](metrics.md).
 
 ### Coste del temporizador
@@ -362,7 +362,7 @@ El barrido genera:
 - `figures/e3_sweep_<machine>_overhead_vs_work.png`: sobrecoste frente a W,
   con bandas IC95 por predictibilidad y tamaño.
 - `figures/e3_sweep_overlay.png`: superposición multi-máquina.
-- `data/derived/e3_sweep_overhead.csv` y `report/e3_sweep_overhead.md`.
+- `data/derived/e3_sweep_overhead.csv` y `report/historico/e3_sweep_overhead.md`.
 
 El IC se calcula remuestreando **bloques completos** (emparejado), no filas
 sueltas. Fórmulas en [`metrics.md`](metrics.md).
@@ -465,7 +465,7 @@ Para regenerar la tabla y el resumen del informe de una vez:
 make summary
 ```
 
-Eso deja `report/results_summary.md` con tablas de equipos, E1 y E3 listas para
+Eso deja `report/historico/results_summary.md` con tablas de equipos, E1 y E3 listas para
 copiar al informe. E2 se añade solo con `make summary-e2` (o
 `python3 analysis/summarize_results.py --include-e2-hardware`) y es material de
 anexo. El
@@ -593,7 +593,7 @@ corresponden a la **metodología antigua** y se conservan solo como comprobació
 cruzada legacy. La campaña nueva usa el barrido E3 de las sesiones A y B, con 15
 bloques y la máscara aritmética; las otras dos sesiones del Ryzen se usan para
 E1 y como control histórico de `LFENCE`. Los resultados están en el `README.md`
-y en `report/results_summary.md`. `_final` no se usa en la comparación principal.
+y en `report/historico/results_summary.md`. `_final` no se usa en la comparación principal.
 Los resultados de E2 en hardware no se incluyen como resultado: ver
 [`e2-anexo.md`](e2-anexo.md).
 

@@ -102,7 +102,7 @@ hops y 30 repeticiones. La semilla de Sattolo y el estado de
 - `figures/e1_hierarchy_<machine_id>.png` con mediana, bandas p5–p95 e IQR y
   líneas L1d/L2/L3 tomadas de la ficha de entorno;
 - `data/derived/e1_hierarchy_plateaus.csv` y
-  `report/e1_hierarchy_plateaus.md` con las mesetas y su IC bootstrap.
+  `report/historico/e1_hierarchy_plateaus.md` con las mesetas y su IC bootstrap.
 
 Criterio de meseta: tamaños en [25 %, 75 %] de la capacidad de cada nivel;
 memoria es todo tamaño >= 2·L3. Si falta la ficha o no hay puntos en la ventana,

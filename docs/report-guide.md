@@ -89,7 +89,7 @@ pendiente de confirmación con el profesor (ver [`e2-anexo.md`](e2-anexo.md)).
   `array1[0]`, no una fuga del secreto.
 - Si una máquina no filtra, no la escondas: es parte del resultado comparativo.
 - Para arrancar las tablas, ejecuta `make summary` y usa
-  `report/results_summary.md`; después redacta la interpretación, no solo los
+  `report/historico/results_summary.md`; después redacta la interpretación, no solo los
   números.
 
 ## Discusión: preguntas que debes responder
