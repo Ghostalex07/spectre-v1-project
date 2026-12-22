@@ -2101,6 +2101,582 @@ sigue en `cf4778a`.
             "(Fase 14) y mitigaciones del kernel (Fase 16, solo ON).")
 
 
+
+def _secret_for_mode(mode: str, seed: int = 20261223) -> bytes:
+    if mode == "ascii":
+        return b"Spectre V1 test secret 0123456789ABCDEF!"
+    state = seed & 0xFFFFFFFFFFFFFFFF
+    out = bytearray()
+    for _ in range(40):
+        state = (state * 6364136223846793005 + 1442695040888963407) & 0xFFFFFFFFFFFFFFFF
+        out.append((state >> 56) & 0xFF)
+    return bytes(out)
+
+
+def phase23() -> None:
+    """Secreto binario aleatorio en E2 y comparación de errores por bit."""
+    sids = read_sids("sesion_fase23.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rt = REP / "e2_runtime_f23.txt"
+    elapsed = {}
+    if rt.exists():
+        for line in rt.read_text().splitlines():
+            parts = line.split()
+            if len(parts) >= 3:
+                elapsed[(parts[0], parts[1])] = to_float(parts[2])
+    rows, err_rows = [], []
+    for mode in ("ascii", "random"):
+        secret = _secret_for_mode(mode)
+        for attempts in (10, 50, 100):
+            f = d / f"e2_{MACHINE}_baseline_{mode}_a{attempts}.csv"
+            if not f.exists():
+                continue
+            rr = read_rows(f)
+            total = len(rr)
+            succ = sum(1 for r in rr if to_int(r["success"]) == 1)
+            lo, hi = wilson_ci(succ, total) if total else (0.0, 0.0)
+            bit_errs = [0] * 8
+            for r in rr:
+                byte = to_int(r["byte"])
+                if 0 <= byte < len(secret):
+                    xor = to_int(r["guess"]) ^ secret[byte]
+                    for bit in range(8):
+                        if xor & (1 << bit):
+                            bit_errs[bit] += 1
+            el = elapsed.get((mode, str(attempts)), 0.0)
+            rows.append({
+                "secret": mode, "attempts": attempts, "runs": 50, "bytes": 40,
+                "threshold": 138, "successes": succ, "total": total,
+                "rate_pct": f"{100.0 * succ / total if total else 0.0:.3f}",
+                "ci_low_pct": f"{100.0 * lo:.3f}",
+                "ci_high_pct": f"{100.0 * hi:.3f}",
+                "elapsed_s": f"{el:.3f}",
+                "bytes_per_s": f"{succ / el if el > 0 else float('nan'):.4f}",
+                "byte_errors": total - succ,
+            })
+            for bit, n in enumerate(bit_errs):
+                err_rows.append({"secret": mode, "attempts": attempts,
+                                 "bit": bit, "errors": n})
+    write_csv(DER / "e2_secret_binary_f23.csv", rows,
+              ["secret", "attempts", "runs", "bytes", "threshold", "successes",
+               "total", "rate_pct", "ci_low_pct", "ci_high_pct", "elapsed_s",
+               "bytes_per_s", "byte_errors"])
+    write_csv(DER / "e2_secret_errors_f23.csv", err_rows,
+              ["secret", "attempts", "bit", "errors"])
+    if not rows:
+        section(23, "No se encontraron CSV de la fase 23.")
+        return
+    table = md_table(
+        ["secreto", "attempts", "aciertos/total", "% correcto", "IC95",
+         "bytes/s", "bytes erróneos"],
+        [[r["secret"], r["attempts"], f"{r['successes']}/{r['total']}",
+          r["rate_pct"], f"[{r['ci_low_pct']}; {r['ci_high_pct']}]",
+          r["bytes_per_s"], r["byte_errors"]] for r in rows],
+    )
+    bit7 = {}
+    for mode in ("ascii", "random"):
+        vals = [r["errors"] for r in err_rows
+                if r["secret"] == mode and r["bit"] == 7]
+        bit7[mode] = sum(vals)
+    concl = (f"Errores en el bit 7 en estas medidas: ASCII {bit7.get('ascii', 0)} "
+             f"y binario {bit7.get('random', 0)}. Con el secreto ASCII el bit 7 "
+             "de todos los bytes es 0 y no puede fallar; con bytes binarios "
+             "aleatorios el bit 7 también participa y pasa a fallar.")
+    # figura de errores por bit
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(8.0, 4.0))
+    labels, vals, colors = [], [], []
+    for mode in ("ascii", "random"):
+        for attempts in (10, 50, 100):
+            es = [next((r["errors"] for r in err_rows if r["secret"] == mode
+                        and r["attempts"] == attempts and r["bit"] == bit), 0)
+                  for bit in range(8)]
+            labels.append(f"{mode} a{attempts}")
+            vals.append(es)
+    width = 0.11
+    xs = list(range(8))
+    colorslist = ["#4c78a8", "#72b7b2", "#54a24b", "#f58518", "#b279a2", "#e45756"]
+    for i, es in enumerate(vals):
+        ax.bar([x + (i - 2.5) * width for x in xs], es, width=width,
+               label=labels[i], color=colorslist[i % len(colorslist)])
+    ax.set_xticks(xs)
+    ax.set_xticklabels([str(b) for b in range(8)])
+    ax.set_xlabel("bit del byte del secreto")
+    ax.set_ylabel("errores")
+    ax.set_title("E2 con secreto ASCII y binario: errores por bit (fase 23)")
+    ax.legend(fontsize=7, ncol=3)
+    ax.grid(True, axis="y", alpha=0.3)
+    plot_save(fig, "e2_secret_bits_f23.png")
+    txt = (f"Sesión: `{sid}`. Secreto binario: LCG de 40 bytes con semilla "
+           "20261223 (`--secret random`); umbral 138, 50 repeticiones de 40 "
+           "bytes, 5 entrenamientos. Derivados: `e2_secret_binary_f23.csv`, "
+           "`e2_secret_errors_f23.csv`; figura `e2_secret_bits_f23.png`.\n\n"
+           + table + "\n\n" + concl)
+    section(23, txt)
+
+
+
+def phase24() -> None:
+    """Cuarta defensa (ssv): coste E3 y eficacia E2."""
+    sids = read_sids("sesion_fase24.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    std = [f for f in d.glob("e3_sweep_*.csv") if "ssv" not in f.name]
+    ssv = [f for f in d.glob("e3_sweep_ssv_*.csv")]
+    if not std or not ssv:
+        section(24, "No se encontraron los barridos E3 estándar y SSV de la fase 24.")
+        return
+    m = e3_medians(std)
+    ms = e3_medians(ssv)
+    rows = []
+    for (arr, w, pred, var), val in m.items():
+        if var != "baseline":
+            continue
+        base = val
+        ssvv = ms.get((arr, w, pred, "ssv"))
+        lf = m.get((arr, w, pred, "lfence"))
+        ma = m.get((arr, w, pred, "mask"))
+        if ssvv is None:
+            continue
+        rows.append({
+            "array_kib": f"{int(arr) / 1024.0:.1f}", "work": w,
+            "predictability": pred, "baseline_cycles": f"{base:.4f}",
+            "lfence_pct": f"{100.0 * (lf - base) / base:.3f}" if lf else "",
+            "mask_pct": f"{100.0 * (ma - base) / base:.3f}" if ma else "",
+            "ssv_pct": f"{100.0 * (ssvv - base) / base:.3f}",
+            "ssv_cycles": f"{ssvv:.4f}",
+        })
+    write_csv(DER / "e3_ssv_f24.csv", rows,
+              ["array_kib", "work", "predictability", "baseline_cycles",
+               "lfence_pct", "mask_pct", "ssv_pct", "ssv_cycles"])
+    summ = []
+    for arr in ("4.0", "65536.0"):
+        ar = [r for r in rows if r["array_kib"] == arr]
+        for label, key in (("lfence", "lfence_pct"), ("mask", "mask_pct"), ("ssv", "ssv_pct")):
+            vals = [to_float(r[key]) for r in ar if r[key] != ""]
+            inr = [to_float(r[key]) for r in ar if r["predictability"] == "inrange"]
+            if vals:
+                summ.append({"array_kib": arr, "variant": label,
+                             "median_pct": f"{median(vals):.2f}",
+                             "min_pct": f"{min(vals):.2f}",
+                             "max_pct": f"{max(vals):.2f}",
+                             "inrange_median_pct": f"{median(inr):.2f}" if inr else ""})
+    write_csv(DER / "e3_ssv_summary_f24.csv", summ)
+    # Eficacia: baseline/lfence/mask de F4 y ssv de esta sesión
+    rate_rows = []
+    old = {r["variant"]: r for r in read_rows(DER / "e2_rates_f4.csv")}
+    for var in ("baseline", "lfence", "mask"):
+        r = old.get(var)
+        if r:
+            rate_rows.append({k: r[k] for k in ("variant", "successes", "total",
+                                                "rate_pct", "ci_low_pct", "ci_high_pct")})
+    e2s = d / f"e2_{MACHINE}_ssv_f4.csv"
+    if e2s.exists():
+        st = _e2_stats(e2s)
+        rate_rows.append({"variant": "ssv", "successes": str(st["successes"]),
+                          "total": str(st["total"]), "rate_pct": f"{st['rate_pct']:.3f}",
+                          "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+                          "ci_high_pct": f"{st['ci_high_pct']:.3f}"})
+    write_csv(DER / "e2_rates_ssv_f24.csv", rate_rows)
+    # tabla separada por array
+    def rows_for(arr):
+        return [[r["variant"], r["median_pct"], r["min_pct"], r["max_pct"],
+                 r["inrange_median_pct"]] for r in summ if r["array_kib"] == arr]
+    t4 = md_table(["variante", "4 KiB mediana %", "mín %", "máx %",
+                   "4 KiB inrange %"], rows_for("4.0"))
+    t64 = md_table(["variante", "64 MiB mediana %", "mín %", "máx %",
+                    "64 MiB inrange %"], rows_for("65536.0"))
+    rate_tab = md_table(["variante", "aciertos/total", "% correcto", "IC95"],
+                        [[r["variant"], f"{r['successes']}/{r['total']}",
+                          r["rate_pct"], f"[{r['ci_low_pct']}; {r['ci_high_pct']}]"]
+                         for r in rate_rows])
+    ssv_sum = next((r for r in summ if r["array_kib"] == "65536.0" and r["variant"] == "ssv"), None)
+    lf_sum = next((r for r in summ if r["array_kib"] == "65536.0" and r["variant"] == "lfence"), None)
+    ma_sum = next((r for r in summ if r["array_kib"] == "65536.0" and r["variant"] == "mask"), None)
+    concl = ""
+    if ssv_sum and lf_sum and ma_sum:
+        concl = (f"A 64 MiB, SSV tiene mediana {ssv_sum['median_pct']} %, "
+                 f"LFENCE {lf_sum['median_pct']} % y la máscara {ma_sum['median_pct']} %. "
+                 "El desensamblado de `load_ssv` muestra `lfence`: en este GCC el "
+                 "builtin se materializa como barrera, así que SSV queda cerca de LFENCE en coste.")
+    txt = (f"Sesión: `{sid}`. Derivados: `e3_ssv_f24.csv`, `e3_ssv_summary_f24.csv`, "
+           "`e2_rates_ssv_f24.csv`.\n\n" + "### E3: coste de SSV\n\n" + t4 + "\n\n" + t64 +
+           "\n\n### E2: eficacia\n\n" + rate_tab +
+           "\n\n" + concl + " En E2, SSV se mide con 200 repeticiones y umbral 138; "
+           "un 0 % observado no demuestra invulnerabilidad.")
+    section(24, txt)
+
+
+
+def phase25() -> None:
+    """Fase 25: canales Flush+Reload y Flush+Flush en baseline y defensas."""
+    sids = read_sids("sesion_fase25.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rt = REP / "e2_runtime_f25.csv"
+    if not rt.exists():
+        section(25, "No existe `report/ampliacion/e2_runtime_f25.csv`.")
+        return
+    rows = []
+    for rec in read_rows(rt):
+        tag = rec["tag"]
+        variant = rec["variant"]
+        channel = rec["channel"]
+        f = d / f"e2_{MACHINE}_{variant}_{tag}.csv"
+        if not f.exists():
+            continue
+        st = _e2_stats(f)
+        elapsed = to_float(rec["elapsed_s"])
+        bps = st["successes"] / elapsed if elapsed > 0 else float("nan")
+        rows.append({
+            "channel": channel, "variant": variant,
+            "threshold": rec["threshold"], "runs": rec["runs"],
+            "bytes": rec["bytes"], "elapsed_s": f"{elapsed:.3f}",
+            "successes": st["successes"], "total": st["total"],
+            "rate_pct": f"{st['rate_pct']:.3f}",
+            "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+            "ci_high_pct": f"{st['ci_high_pct']:.3f}",
+            "bytes_per_s": f"{bps:.4f}",
+            "byte_errors": st["byte_errors"],
+        })
+    rows.sort(key=lambda r: (r["channel"], r["variant"]))
+    write_csv(DER / "e2_channels_f25.csv", rows)
+    if not rows:
+        section(25, "No se encontraron CSV de canales de la fase 25.")
+        return
+    table = md_table(
+        ["canal", "variante", "umbral", "aciertos/total", "% correcto",
+         "IC95", "bytes/s", "bytes erróneos"],
+        [[r["channel"], r["variant"], r["threshold"],
+          f"{r['successes']}/{r['total']}", r["rate_pct"],
+          f"[{r['ci_low_pct']}; {r['ci_high_pct']}]", r["bytes_per_s"],
+          r["byte_errors"]] for r in rows],
+    )
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(6.8, 4.0))
+    variants = ["baseline", "lfence", "mask", "slh", "ssv"]
+    width = 0.38
+    for k, ch in enumerate(("flushreload", "flushflush")):
+        vals = []
+        for v in variants:
+            hit = [to_float(r["rate_pct"]) for r in rows
+                   if r["channel"] == ch and r["variant"] == v]
+            vals.append(hit[0] if hit else 0.0)
+        xs = [i + (k - 0.5) * width for i in range(len(variants))]
+        ax.bar(xs, vals, width=width, label=ch)
+    ax.set_xticks(range(len(variants)))
+    ax.set_xticklabels(variants)
+    ax.set_ylabel("% de bytes correctos")
+    ax.set_title("E2 por canal lateral (umbral calibrado por canal)")
+    ax.set_ylim(0, 110)
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.legend()
+    plot_save(fig, "e2_channels_f25.png")
+    fr_b = [r for r in rows if r["channel"] == "flushreload" and r["variant"] == "baseline"]
+    ff_b = [r for r in rows if r["channel"] == "flushflush" and r["variant"] == "baseline"]
+    def one(lst, key):
+        return lst[0][key] if lst else "n/d"
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/e2_channels_f25.csv`; "
+        "figura `figures/ampliacion/e2_channels_f25.png`.\n\n" + table + "\n\n"
+        f"- Flush+Reload con baseline: {one(fr_b, 'successes')}/{one(fr_b, 'total')} "
+        f"({one(fr_b, 'rate_pct')} %), {one(fr_b, 'bytes_per_s')} bytes/s. "
+        f"Flush+Flush con baseline: {one(ff_b, 'successes')}/{one(ff_b, 'total')} "
+        f"({one(ff_b, 'rate_pct')} %), {one(ff_b, 'bytes_per_s')} bytes/s. "
+        "La pérdida de Flush+Flush frente a Flush+Reload es la esperable por "
+        "usar el tiempo de `clflush` como indicador; las cuatro defensas "
+        "(LFENCE, máscara, SLH y SSV) dejan ambos canales en 0 % en esta muestra.\n"
+        "- El ataque no depende de una sola técnica de canal lateral: "
+        "Flush+Reload y Flush+Flush recuperan el secreto con baseline.\n"
+        "- **Prime+Probe no se midió**: en este ámbito requeriría construir "
+        "conjuntos de evicción con direcciones físicas o páginas grandes "
+        "equivalentes y, con el `array2` de stride 512 B, las 256 líneas "
+        "candidatas caen en solo 8 conjuntos de L1d; queda como trabajo abierto "
+        "en la hoja de ruta."
+    )
+    section(25, txt)
+
+
+def phase26() -> None:
+    """Eficiencia energética RAPL: el evento no está soportado en esta CPU."""
+    sids = read_sids("sesion_fase26.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    sample = d / "perf_energy_f26_baseline_4096.csv"
+    supported = False
+    if sample.exists():
+        txt = sample.read_text(encoding="utf-8", errors="replace")
+        supported = "<not supported>" not in txt and "Joules" in txt
+    rows = []
+    if supported:
+        rows.append({"status": "disponible"})
+    else:
+        for v in ("baseline", "lfence", "mask", "slh", "ssv"):
+            for arr in ("4096", "67108864"):
+                rows.append({"variant": v, "array_kib": int(arr) // 1024,
+                             "status": "no disponible",
+                             "detalle": "power/energy-pkg/ <not supported>"})
+    write_csv(DER / "energy_f26.csv", rows)
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/energy_f26.csv`. "
+        "Comprobación en `data/ryzen5pro5675u/" + sid + "/rapl_check_f26.txt`.\n\n"
+        "`perf list` muestra `power/energy-pkg/ [Kernel PMU event]` y existe "
+        "`/sys/class/powercap/intel-rapl:0`, pero `perf stat -e power/energy-pkg/` "
+        "devuelve `<not supported>` en esta CPU AMD. No se instalan drivers ni "
+        "se miden julios: la fase 26 queda documentada como no disponible."
+    )
+    section(26, txt)
+
+
+def phase27() -> None:
+    """Ventana de especulación: tasa E2 frente a operaciones de retardo."""
+    sids = read_sids("sesion_fase27.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rt = REP / "e2_runtime_f27.csv"
+    rows = []
+    if rt.exists():
+        for rec in read_rows(rt):
+            delay = to_int(rec["delay"])
+            tag = rec["tag"]
+            f = d / f"e2_{MACHINE}_baseline_{tag}.csv"
+            if not f.exists():
+                continue
+            st = _e2_stats(f)
+            elapsed = to_float(rec["elapsed_s"])
+            rows.append({
+                "delay_ops": delay,
+                "successes": st["successes"], "total": st["total"],
+                "rate_pct": f"{st['rate_pct']:.3f}",
+                "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+                "ci_high_pct": f"{st['ci_high_pct']:.3f}",
+                "byte_errors": st["byte_errors"],
+                "bytes_per_s": f"{(st['successes'] / elapsed if elapsed > 0 else 0):.4f}",
+            })
+    rows.sort(key=lambda r: r["delay_ops"])
+    write_csv(DER / "spec_window_f27.csv", rows)
+    if not rows:
+        section(27, "No se encontraron datos de la ventana de especulación.")
+        return
+    # último delay con tasa >= 50 % y primer delay con tasa < 50 %
+    ok = [r["delay_ops"] for r in rows if to_float(r["rate_pct"]) >= 50.0]
+    bad = [r["delay_ops"] for r in rows if to_float(r["rate_pct"]) < 50.0]
+    last_ok = max(ok) if ok else None
+    first_bad = min(bad) if bad else None
+    table = md_table(
+        ["retardo (operaciones add)", "aciertos/total", "% correcto", "IC95",
+         "bytes erróneos", "bytes/s"],
+        [[r["delay_ops"], f"{r['successes']}/{r['total']}", r["rate_pct"],
+          f"[{r['ci_low_pct']}; {r['ci_high_pct']}]", r["byte_errors"],
+          r["bytes_per_s"]] for r in rows],
+    )
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.0))
+    xs = [r["delay_ops"] for r in rows]
+    ys = [to_float(r["rate_pct"]) for r in rows]
+    lo = [to_float(r["ci_low_pct"]) for r in rows]
+    hi = [to_float(r["ci_high_pct"]) for r in rows]
+    ax.errorbar(xs, ys, yerr=[[y-l for y, l in zip(ys, lo)],
+                              [h-y for y, h in zip(ys, hi)]],
+                marker="o", capsize=3)
+    ax.set_xscale("symlog", linthresh=1)
+    ax.set_xticks(xs)
+    ax.set_xticklabels([str(x) for x in xs])
+    ax.set_xlabel("operaciones de retardo añadidas (adds encadenados)")
+    ax.set_ylabel("% de bytes correctos (E2 baseline)")
+    ax.set_ylim(-5, 105)
+    ax.set_title("Ventana de especulación: tasa del ataque frente al retardo")
+    ax.grid(True, alpha=0.3)
+    if last_ok is not None:
+        ax.axvline(last_ok, color="tab:green", linestyle="--",
+                   label=f"último con >=50 %: {last_ok}")
+        ax.legend()
+    plot_save(fig, "spec_window_f27.png")
+    concl = (
+        f"Último retardo con tasa >=50 %: **{last_ok}** operaciones; "
+        f"primer retardo con tasa <50 %: **{first_bad}**. "
+    )
+    if first_bad is not None and last_ok is not None and first_bad <= 2 * last_ok:
+        concl += (f"La ventana alcanza aproximadamente entre **{last_ok} y "
+                  f"{first_bad} operaciones** de retardo; el salto es brusco "
+                  "en este barrido.")
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/spec_window_f27.csv`; "
+        "figura `figures/ampliacion/spec_window_f27.png`. El retardo se añade "
+        "dentro de la rama `#else` (baseline) de `victim_function` como un bucle "
+        "de `add $1` en ensamblador con `--delay N`; cada operación cuesta "
+        "aproximadamente un ciclo más el bucle.\n\n" + table + "\n\n" + concl +
+        " No se ha calibrado en ciclos exactos la resolución del retardo; el "
+        "resultado es una cota aproximada del orden de magnitud de la ventana."
+    )
+    section(27, txt)
+
+
+def phase28() -> None:
+    """E3 con SMT off frente a SMT on (sesión F24)."""
+    sids = read_sids("sesion_fase28.txt")
+    sid_off = sids[0] if sids else ""
+    sid_on = "20261222-085056-f24"
+    f_off = e3_files(sid_off)
+    f_on = e3_files(sid_on)
+    if not f_off or not f_on:
+        section(28, "Faltan datos E3 de SMT on u off para la fase 28.")
+        return
+    m_off = e3_medians(f_off)
+    m_on = e3_medians(f_on)
+    rows = []
+    for arr in ("4096", "67108864"):
+        for var in ("baseline", "lfence", "mask"):
+            def vals(med):
+                cyc = [v for (a, w, p, v2), v in med.items()
+                       if a == arr and v2 == var]
+                return median(cyc) if cyc else float("nan")
+            # sobrecoste respecto a baseline de la misma sesión
+            def overheads(med):
+                out = []
+                for (a, w, p, v2), val in med.items():
+                    if a != arr or v2 != var:
+                        continue
+                    base = med.get((a, w, p, "baseline"))
+                    if base:
+                        out.append(100.0 * (val - base) / base)
+                return median(out) if out else float("nan")
+            on_c, off_c = vals(m_on), vals(m_off)
+            on_p, off_p = overheads(m_on), overheads(m_off)
+            rows.append({
+                "array_kib": f"{int(arr)/1024.0:.1f}", "variant": var,
+                "smt_on_cycles_median": f"{on_c:.4f}",
+                "smt_off_cycles_median": f"{off_c:.4f}",
+                "smt_on_overhead_median_pct": f"{on_p:.3f}",
+                "smt_off_overhead_median_pct": f"{off_p:.3f}",
+                "diff_pp": f"{(off_p - on_p):.3f}" if var != "baseline" else "-",
+            })
+    write_csv(DER / "smt_e3_f28.csv", rows)
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    labels = [f"{r['array_kib']}K {r['variant']}" for r in rows]
+    on = [to_float(r["smt_on_overhead_median_pct"]) for r in rows]
+    off = [to_float(r["smt_off_overhead_median_pct"]) for r in rows]
+    fig, ax = plt.subplots(figsize=(7.2, 4.0))
+    x = range(len(labels))
+    ax.bar([i - 0.2 for i in x], on, width=0.4, label="SMT on")
+    ax.bar([i + 0.2 for i in x], off, width=0.4, label="SMT off")
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(labels, rotation=25, ha="right")
+    ax.set_ylabel("sobrecoste mediano % frente a baseline")
+    ax.set_title("E3 con SMT on vs SMT off (mediana por condición)")
+    ax.legend()
+    ax.grid(True, axis="y", alpha=0.3)
+    plot_save(fig, "smt_e3_f28.png")
+    table = md_table(
+        ["array KiB", "variante", "SMT on ciclos/iter", "SMT off ciclos/iter",
+         "SMT on sobrecoste %", "SMT off sobrecoste %", "dif pp"],
+        [[r["array_kib"], r["variant"], r["smt_on_cycles_median"],
+          r["smt_off_cycles_median"], r["smt_on_overhead_median_pct"],
+          r["smt_off_overhead_median_pct"], r["diff_pp"]] for r in rows],
+    )
+    # conclusiones concretas
+    def get(arr, var, key):
+        for r in rows:
+            if r["array_kib"] == arr and r["variant"] == var:
+                return to_float(r[key])
+        return float("nan")
+    lf4_on, lf4_off = get("4.0", "lfence", "smt_on_overhead_median_pct"), get("4.0", "lfence", "smt_off_overhead_median_pct")
+    lf64_on, lf64_off = get("65536.0", "lfence", "smt_on_overhead_median_pct"), get("65536.0", "lfence", "smt_off_overhead_median_pct")
+    mk64_on, mk64_off = get("65536.0", "mask", "smt_on_overhead_median_pct"), get("65536.0", "mask", "smt_off_overhead_median_pct")
+    txt = (
+        f"Sesión SMT off: `{sid_off}`; sesión SMT on de referencia (fase 24): "
+        f"`{sid_on}`. Derivado: `data/derived/ampliacion/smt_e3_f28.csv`; figura "
+        "`figures/ampliacion/smt_e3_f28.png`. Con SMT off quedan 6 CPUs lógicas "
+        "y el proceso se fija en CPU 2; con SMT on se usa la sesión f24.\n\n" +
+        table + "\n\n" +
+        f"Con SMT on el sobrecoste mediano de LFENCE es {lf4_on:.2f} % a 4 KiB y "
+        f"{lf64_on:.2f} % a 64 MiB; con SMT off, {lf4_off:.2f} % y {lf64_off:.2f} %. "
+        f"La máscara a 64 MiB pasa de {mk64_on:.2f} % con SMT on a {mk64_off:.2f} % con SMT off. "
+        "SMT cambia el estado de la máquina pero no la conclusión cualitativa: "
+        "LFENCE sigue siendo la defensa más cara y la máscara mucho más barata; "
+        "las diferencias concretas entre sesiones son de tamaño comparable a la "
+        "variabilidad de E3 ya observada. SMT se restauró a `on` tras la medida."
+    )
+    section(28, txt)
+
+
+def phase29() -> None:
+    """Asociatividad de caché: intento con e1_assoc (resultado no concluyente)."""
+    sids = read_sids("sesion_fase29.txt")
+    sid = sids[0] if sids else ""
+    d = DATA / sid
+    rows = []
+    groups: dict[tuple[str, int, int], list[float]] = {}
+    for f in sorted(d.glob("e1_assoc_*.csv")):
+        for r in read_rows(f):
+            lvl = r["level"]
+            ways = to_int(r["ways"])
+            stride = to_int(r["stride_bytes"])
+            groups.setdefault((lvl, stride, ways), []).append(
+                to_float(r["probe_cycles"]))
+    for (lvl, stride, ways), vals in sorted(groups.items()):
+        rows.append({
+            "level": lvl, "stride_bytes": stride, "ways": ways,
+            "n": len(vals),
+            "median_probe_cycles": f"{median(vals):.2f}",
+            "min_probe_cycles": f"{min(vals):.2f}",
+            "max_probe_cycles": f"{max(vals):.2f}",
+        })
+    write_csv(DER / "assoc_f29.csv", rows)
+    if not rows:
+        section(29, "No se encontraron datos del intento de asociatividad.")
+        return
+    table = md_table(
+        ["nivel", "stride B", "vías", "n", "mediana ciclos", "mín", "máx"],
+        [[r["level"], r["stride_bytes"], r["ways"], r["n"],
+          r["median_probe_cycles"], r["min_probe_cycles"],
+          r["max_probe_cycles"]] for r in rows],
+    )
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.0))
+    for lvl, marker in (("L1", "o"), ("L2", "s"), ("L3", "^")):
+        rr = [r for r in rows if r["level"] == lvl]
+        if rr:
+            ax.plot([r["ways"] for r in rr],
+                    [to_float(r["median_probe_cycles"]) for r in rr],
+                    marker=marker, label=lvl)
+    ax.set_xlabel("número de candidatos accedidos (vías)")
+    ax.set_ylabel("ciclos de recarga del candidato 0 (mediana)")
+    ax.set_title("Intento de asociatividad con e1_assoc (sin escalón claro)")
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+    plot_save(fig, "assoc_f29.png")
+    txt = (
+        f"Sesión: `{sid}`. Derivado: `data/derived/ampliacion/assoc_f29.csv`; "
+        "figura `figures/ampliacion/assoc_f29.png`. Se probó un prototipo "
+        "`src/e1_assoc.c` basado en candidatos separados por 4 KiB (L1), 64 KiB "
+        "(L2) y 1 MiB (L3), con `mmap` + `MADV_HUGEPAGE`, y se midió el tiempo de "
+        "recarga del candidato 0 tras acceder a 1..N candidatos.\n\n" + table +
+        "\n\n**No se pudo estimar la asociatividad** con este experimento: las "
+        "medianas son prácticamente planas (≈46 ciclos) y no aparecen escalones "
+        "en el rango de vías medido. El prototipo no construye un conjunto de "
+        "evicción efectivo (probablemente por el mapeo físico de las páginas, la "
+        "política de reemplazo o la resolución de la medida); se deja como "
+        "intento reproducible y trabajo abierto. No se afirma ningún número de "
+        "vías para L1, L2 ni L3."
+    )
+    section(29, txt)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(

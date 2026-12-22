@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # E2: intenta recuperar el secreto con una variante.
-# Uso: THRESHOLD=80 ./scripts/run_e2.sh <machine_id> <baseline|lfence|mask|slh> [threshold] [attempts] [train] [runs] [bytes]
-# Variables: THRESHOLD, ATTEMPTS, TRAIN, RUNS, BYTES, OPT=O2|O0, PIN_CPU.
+# Uso: THRESHOLD=80 ./scripts/run_e2.sh <machine_id> <baseline|lfence|mask|slh|ssv> [threshold] [attempts] [train] [runs] [bytes]
+# Variables: THRESHOLD, ATTEMPTS, TRAIN, RUNS, BYTES, OPT=O2|O0, PIN_CPU,
+# SECRET_MODE=ascii|random, SECRET_SEED (para --secret/--secret-seed).
 set -euo pipefail
 
 source "$(dirname "$0")/common.sh"
 
 MACHINE_ID="${1:-}"
 VARIANT="${2:-}"
-[ -n "$MACHINE_ID" ] || die "uso: $0 <machine_id> <baseline|lfence|mask|slh> [threshold] [attempts] [train] [runs] [bytes]"
+[ -n "$MACHINE_ID" ] || die "uso: $0 <machine_id> <baseline|lfence|mask|slh|ssv> [threshold] [attempts] [train] [runs] [bytes]"
 [ -n "$VARIANT" ] || die "falta la variante: baseline, lfence, mask o slh"
 
 case "$VARIANT" in
-  baseline|lfence|mask|slh) ;;
+  baseline|lfence|mask|slh|ssv) ;;
   *) die "variante no válida: $VARIANT (usa baseline, lfence, mask o slh)" ;;
 esac
 
@@ -52,11 +53,17 @@ esac
 need_cmd make
 if [ "$VARIANT" = "slh" ]; then
   make -C "$ROOT" bin/e2_slh
+elif [ "$VARIANT" = "ssv" ]; then
+  make -C "$ROOT" bin/e2_ssv
 else
   make -C "$ROOT" all
 fi
 
-echo "[E2] machine_id=$MACHINE_ID variant=$VARIANT opt=$OPT threshold=$THRESHOLD attempts=$ATTEMPTS train=$TRAIN runs=$RUNS bytes=$BYTES cpu=${PIN_CPU:-auto}"
+SECRET_MODE="${SECRET_MODE:-ascii}"
+SECRET_SEED="${SECRET_SEED:-20261223}"
+CHANNEL="${CHANNEL:-flushreload}"
+DELAY="${DELAY:-0}"
+echo "[E2] machine_id=$MACHINE_ID variant=$VARIANT opt=$OPT threshold=$THRESHOLD attempts=$ATTEMPTS train=$TRAIN runs=$RUNS bytes=$BYTES secret=$SECRET_MODE seed=$SECRET_SEED channel=$CHANNEL delay=$DELAY cpu=${PIN_CPU:-auto}"
 run_pinned "$BIN" \
   --machine-id "$MACHINE_ID" \
   --threshold "$THRESHOLD" \
@@ -64,6 +71,10 @@ run_pinned "$BIN" \
   --train "$TRAIN" \
   --runs "$RUNS" \
   --bytes "$BYTES" \
+  --secret "$SECRET_MODE" \
+  --secret-seed "$SECRET_SEED" \
+  --channel "$CHANNEL" \
+  --delay "$DELAY" \
   --out "$OUT"
 
 echo "[E2] escrito $OUT"

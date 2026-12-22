@@ -1,0 +1,7 @@
+array_kib,variant,smt_on_cycles_median,smt_off_cycles_median,smt_on_overhead_median_pct,smt_off_overhead_median_pct,diff_pp
+4.0,baseline,12.4464,12.6217,0.000,0.000,-
+4.0,lfence,22.2231,21.9201,118.065,118.684,0.619
+4.0,mask,12.3774,12.1199,-0.374,0.470,0.844
+65536.0,baseline,71.6662,71.9967,0.000,0.000,-
+65536.0,lfence,300.4202,318.2915,205.004,210.994,5.990
+65536.0,mask,74.0872,74.7743,4.771,2.431,-2.340

@@ -274,3 +274,13 @@ Se completaron las fases 12–20 menos la comparación OFF de la fase 16, que el
 **Sistema restaurado:** `kernel.perf_event_paranoid=4`, governor `powersave`, min 400000, max 4388000, `vm.nr_hugepages=0`, mitigaciones activas. Para cambiar perf manualmente: `sudo sysctl kernel.perf_event_paranoid=4`.
 
 **A revisar por el usuario:** revisar los resultados y el informe; decidir si se integra la rama; si se quiere la comparación OFF, requiere editar GRUB y reiniciar; la asociatividad de caché queda pendiente.
+2026-12-22T09:42:34+01:00 fase 21 OK: CI de GitHub (.github/workflows/ci.yml), badge en README, YAML y make test validados
+2026-12-22T09:43:19+01:00 fase 22 OK: dashboard.html autocontenido generado con analysis/build_dashboard.py (736 KiB, PNG embebidos, sin red); test test_build_dashboard OK
+2026-12-22T09:46:03+01:00 fase 23 OK: --secret ascii|random y --secret-seed en E2; test test_secret_binary; sesión 20261222-084457-f23; ASCII vs binario a attempts=10/50/100; bit 7 falla con secreto binario (1 error) y nunca con ASCII; 100 % con attempts>=50.
+2026-12-22T10:00:25+01:00 fase 24 OK: defensa SSV (__builtin_speculation_safe_value, GCC la materializa en lfence): E3 4 KiB 104.26 % y 64 MiB 204.53 % (cerca de LFENCE); E2 0/8000 IC95 0-0.048; sesión 20261222-085056-f24. Nota: el runner de f24 falló al final por DELAY no definido tras editar el script mientras corría, pero las medidas estaban completas.
+2026-12-22T10:03:32+01:00 fase 25 OK: Flush+Flush medido (baseline 750/800=93.75 %, defensas 0/800) junto a Flush+Reload (baseline 800/800); Prime+Probe no viable/documentado
+2026-12-22T10:07:43+01:00 fase 26 OK: RAPL no disponible (perf stat power/energy-pkg <not supported>); documentado y saltado; perf_event_paranoid restaurado a 4
+2026-12-22T10:09:59+01:00 fase 27 OK: ventana de especulación medida con --delay 0..256; tasa 100% hasta 32 operaciones add y 0% desde 64; derivado spec_window_f27.csv y figura spec_window_f27.png; sesion 20261222-090813-f27
+2026-12-22T10:13:59+01:00 fase 28 OK: SMT on vs off en E3; SMT restaurado a on y verificado; sesion 20261222-091055-f28
+2026-12-22T10:16:01+01:00 fase 29 OK: intento de asociatividad con e1_assoc en sesion 20261222-091430-f29; resultado plano (~46 ciclos), no se estima asociatividad; derivado assoc_f29.csv, figura assoc_f29.png
+2026-12-22T10:22:11+01:00 fase 30 OK: paper LaTeX (3 paginas), Dockerfile con systemd construido y probado (121 tests OK, 1 skip), docs/REPRODUCIR.md, reproduce_analysis.sh y DOSSIER con Parte IV; cierre de la ampliacion3

@@ -1,0 +1,7 @@
+.git
+bin
+references
+report/historico/raiz
+*.aux
+*.log
+*.out

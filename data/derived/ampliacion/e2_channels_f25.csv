@@ -1,0 +1,11 @@
+channel,variant,threshold,runs,bytes,elapsed_s,successes,total,rate_pct,ci_low_pct,ci_high_pct,bytes_per_s,byte_errors
+flushflush,baseline,276,20,40,3.956,750,800,93.750,91.855,95.227,189.5854,50
+flushflush,lfence,276,20,40,4.130,0,800,0.000,0.000,0.478,0.0000,800
+flushflush,mask,276,20,40,3.983,0,800,0.000,0.000,0.478,0.0000,800
+flushflush,slh,276,20,40,4.125,0,800,0.000,0.000,0.478,0.0000,800
+flushflush,ssv,276,20,40,4.273,0,800,0.000,0.000,0.478,0.0000,800
+flushreload,baseline,138,20,40,4.145,800,800,100.000,99.522,100.000,193.0036,0
+flushreload,lfence,138,20,40,3.946,0,800,0.000,0.000,0.478,0.0000,800
+flushreload,mask,138,20,40,3.928,0,800,0.000,0.000,0.478,0.0000,800
+flushreload,slh,138,20,40,3.925,0,800,0.000,0.000,0.478,0.0000,800
+flushreload,ssv,138,20,40,3.942,0,800,0.000,0.000,0.478,0.0000,800

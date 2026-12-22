@@ -1,0 +1,71 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{url}
+
+\title{Spectre V1: coste de mitigaciones, canales laterales y l\'imites de la ejecuci\'on especulativa en Zen 2 y Zen 3}
+\author{Alejandro Blanco, Alejandro Gonzalo y Daniel del Molino\\Arquitecturas de Computadores Avanzadas, UNIE}
+\date{22 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Medimos el coste y la eficacia de cuatro defensas de software frente a Spectre V1 en un AMD Ryzen 5 PRO 4650G (Zen 2) y un Ryzen 5 PRO 5675U (Zen 3), siempre contra el secreto del propio programa. LFENCE cuesta una mediana de 202,9\,\% a 64 MiB en E3 v2, la m\'ascara 2,5\,\%, SLH de Clang 7,57\,\% y \texttt{\_\_builtin\_speculation\_safe\_value} de GCC 204,53\,\%. El ataque E2 recupera 8000/8000 bytes con baseline y 0/8000 con las cuatro defensas. La frecuencia real es 4,32 GHz, L1d cuesta 4,02 ciclos de n\'ucleo y la l\'inea de cach\'e mide 64 bytes. Los contadores de \texttt{perf} muestran que LFENCE baja el IPC de 1,56 a 1,00 y sube el relleno pendiente de L2 de 0,36 a 0,57 ciclos. Flush+Flush recupera el 93,75\,\% de los bytes frente al 100\,\% de Flush+Reload, y las defensas bloquean ambos. La ventana de especulaci\'on tolera entre 32 y 64 operaciones de retardo. RAPL no est\'a soportado en esta CPU y la asociatividad de cach\'e no se pudo estimar con el prototipo usado.
+\end{abstract}
+
+\section{Introducci\'on}
+Spectre V1 explota la ejecuci\'on transitoria posterior a una predicci\'on err\'onea de salto para acceder fuera de rango y dejar una huella en cach\'e. Estudiamos su coste en dos microarquitecturas AMD y cuatro defensas: LFENCE, enmascarado de \'indice, Speculative Load Hardening (SLH) de Clang y \texttt{\_\_builtin\_speculation\_safe\_value} (SSV) de GCC. Todos los experimentos se hicieron en el port\'atil Ryzen 5 PRO 5675U del grupo y el 4650G de un integrante, sin atacar a terceros ni al kernel.
+
+\section{M\'etodolog\'ia}
+E1 caracteriza la jerarqu\'ia de cach\'e con \emph{pointer chasing} y calibra el umbral de acierto/fallo. E2 ejecuta el ataque real con el secreto del propio programa y 200 repeticiones de 40 bytes (8000 bytes) por variante. E3 mide ciclos por iteraci\'on de baseline, LFENCE, m\'ascara y, en la ampliaci\'on, SLH y SSV, con 15 bloques y 2 repeticiones por condici\'on. La ampliaci\'on a\~nade frecuencia fija con \texttt{cpupower}, contadores con \texttt{perf stat}, p\'aginas grandes, SMT y un barrido de \emph{stride}.
+
+\section{Resultados de la entrega}
+La ventana com\'un de 1--3 MiB da una meseta de L3 de 9,64 ns en Zen 2 y 11,28 ns en Zen 3 (+17,0\,\%). En E3 v1, LFENCE a\~nade entre +10,78\,\% y +648,45\,\% en condiciones no afectadas por reutilizaci\'on de \'indices, y la m\'ascara entre $-3,77$\,\% y +22,43\,\%; los IC95 de LFENCE y baseline no se solapan en 125 de 128 condiciones.
+
+\section{Ampliaci\'on sin privilegios}
+\subsection{E3 v2, frecuencia real y L3}
+Con E3 v2, a 64 MiB LFENCE cuesta una mediana de 202,9\,\% (rango 10,4--836,6\,\%) y la m\'ascara 2,5\,\% ($-10,6$--10,2\,\%); a 4 KiB no hay cambio sistem\'atico frente a v1. La frecuencia real del n\'ucleo es 4,32 GHz ($4,309$--$4,325$ GHz), el TSC 2295,654 MHz y L1d cuesta 4,02 ciclos de n\'ucleo. Con p\'aginas grandes garantizadas (\texttt{vm.nr\_hugepages=256}) la meseta de L3 por debajo de 80 ns llega hasta 16 MiB; el resultado preliminar de 32 MiB de la Fase 3 queda corregido.
+
+\subsection{E2 real, entrenamientos y compilador}
+Con umbral 138, baseline acierta 8000/8000 (100\,\%, IC95 99,952--100) y LFENCE y m\'ascara 0/8000 (IC95 0--0,048). Hacen falta al menos 3 entrenamientos para pasar del 90\,\% y el rango de umbral \'util es 98--178 ciclos TSC. Con GCC $-O0$, $-O2$ y $-O3$ la m\'ascara sigue presente y su sobrecoste mediano baja de 6,73\,\% a 1,10\,\% y $-0,00$\,\%.
+
+\begin{table}[h]
+\centering
+\caption{Coste E3 a 64 MiB y eficacia E2 (8000 bytes por variante).}
+\begin{tabular}{lrrr}
+\hline
+Variante & Coste 64 MiB (\%) & E2 aciertos & IC95 (\%) \\
+\hline
+Baseline & -- & 8000/8000 & [99,952; 100] \\
+LFENCE & 202,9 (v2) / 205,0 (F24) & 0/8000 & [0; 0,048] \\
+M\'ascara & 2,5 (v2) / 4,77 (F24) & 0/8000 & [0; 0,048] \\
+SLH (Clang) & 7,57 & 0/8000 & [0; 0,048] \\
+SSV (GCC) & 204,53 (F24) & 0/8000 & [0; 0,048] \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\linewidth]{../../../figures/ampliacion/e3_v1_vs_v2_f1.png}
+\caption{Coste comparado de las defensas en la ampliaci\'on.}
+\end{figure}
+
+\section{Ampliaci\'on con privilegios}
+\subsection{SLH, SSV y contadores}
+SLH cuesta 33,52\,\% a 4 KiB y 7,57\,\% a 64 MiB (mediana; rango $-72,95$--115,64\,\%), entre LFENCE y la m\'ascara. SSV compila en GCC a una secuencia con LFENCE y cuesta 104,26\,\% a 4 KiB y 204,53\,\% a 64 MiB. Con \texttt{perf stat} a 64 MiB y $W=0$, baseline tiene IPC 1,563, LFENCE 1,001, m\'ascara 1,586 y SLH 1,192; LFENCE no cambia las instrucciones ni los fallos de predicci\'on, pero sube L2 fill/cycle de 0,362 a 0,567. La m\'ascara conserva IPC y contadores de memoria pr\'oximos a baseline; SLH a\~nade fallos de cach\'e (5,672 frente a 3,169).
+
+\subsection{Frecuencia fija, SMT y l\'inea de cach\'e}
+A 2,3 GHz fijos los tiempos absolutos casi se duplican respecto a 4,3 GHz libres, pero LFENCE a 64 MiB pasa de 202,94\,\% a 196,31\,\% y la m\'ascara de 2,47\,\% a 5,64\,\%: las conclusiones relativas no cambian. Con SMT off, LFENCE a 64 MiB pasa de 205,00\,\% a 210,99\,\%; la conclusi\'on cualitativa se mantiene. El barrido de \emph{stride} detecta l\'inea de 64 bytes: los fallos de L1 pasan de 24,44\,\% a 48,68\,\% entre 32 y 64 bytes.
+
+\subsection{Canales laterales, ventana y asociatividad}
+Flush+Reload con baseline recupera 800/800 (100\,\%, 193,00 bytes/s) y Flush+Flush 750/800 (93,75\,\%, 189,59 bytes/s); LFENCE, m\'ascara, SLH y SSV dan 0/800 en ambos. Prime+Probe no se midi\'o: requiere conjuntos de evicci\'on con direcciones f\'isicas y el \emph{stride} 512 de \texttt{array2} concentra las 256 l\'ineas en 8 conjuntos de L1d. La tasa E2 es 100\,\% hasta 32 operaciones de retardo y 0\,\% desde 64, lo que sit\'ua la ventana en unas 32--64 operaciones. El prototipo de asociatividad no mostr\'o escal\'on (medianas planas de unos 46 ciclos): no se estima el n\'umero de v\'ias y queda como trabajo abierto. RAPL no est\'a soportado por \texttt{perf stat} en esta CPU AMD.
+
+\section{Conclusiones}
+LFENCE es la defensa m\'as cara en las condiciones medidas; la m\'ascara es barata pero depende del compilador y de la microarquitectura; SLH queda en un coste intermedio y SSV se comporta como LFENCE porque GCC lo traduce a esa barrera. Las cuatro defensas bloquean E2 y los dos canales medidos. La caracterizaci\'on de cach\'e, la frecuencia real y los contadores de hardware explican el coste y dejan abiertos la comparaci\'on ON/OFF de mitigaciones del kernel, la asociatividad y una tercera microarquitectura.
+
+\end{document}

@@ -400,3 +400,192 @@ La medición con las mitigaciones OFF no se realizó: el usuario pidió saltarla
 Reescrito `report/ampliacion/resumen.md` como informe autónomo de 376 líneas y 3832 palabras, con las secciones de contadores (Fase 14) y mitigaciones del kernel (Fase 16, solo ON).
 
 <!-- fin fase 20 -->
+
+<!-- fase 23 -->
+## Fase 23
+
+Sesión: `20261222-084457-f23`. Secreto binario: LCG de 40 bytes con semilla 20261223 (`--secret random`); umbral 138, 50 repeticiones de 40 bytes, 5 entrenamientos. Derivados: `e2_secret_binary_f23.csv`, `e2_secret_errors_f23.csv`; figura `e2_secret_bits_f23.png`.
+
+| secreto | attempts | aciertos/total | % correcto | IC95 | bytes/s | bytes erróneos |
+|---|---|---|---|---|---|---|
+| ascii | 10 | 1988/2000 | 99.400 | [98.954; 99.656] | 1162.5731 | 12 |
+| ascii | 50 | 2000/2000 | 100.000 | [99.808; 100.000] | 410.5090 | 0 |
+| ascii | 100 | 2000/2000 | 100.000 | [99.808; 100.000] | 206.2494 | 0 |
+| random | 10 | 1996/2000 | 99.800 | [99.487; 99.922] | 2012.0968 | 4 |
+| random | 50 | 2000/2000 | 100.000 | [99.808; 100.000] | 411.6073 | 0 |
+| random | 100 | 2000/2000 | 100.000 | [99.808; 100.000] | 205.8884 | 0 |
+
+Errores en el bit 7 en estas medidas: ASCII 0 y binario 1. Con el secreto ASCII el bit 7 de todos los bytes es 0 y no puede fallar; con bytes binarios aleatorios el bit 7 también participa y pasa a fallar.
+
+<!-- fin fase 23 -->
+
+<!-- fase 24 -->
+## Fase 24
+
+Sesión: `20261222-085056-f24`. Derivados: `e3_ssv_f24.csv`, `e3_ssv_summary_f24.csv`, `e2_rates_ssv_f24.csv`.
+
+### E3: coste de SSV
+
+| variante | 4 KiB mediana % | mín % | máx % | 4 KiB inrange % |
+|---|---|---|---|---|
+| lfence | 118.07 | 17.73 | 211.79 | 158.34 |
+| mask | -0.37 | -19.54 | 25.93 | -0.17 |
+| ssv | 104.26 | 18.94 | 270.20 | 164.12 |
+
+| variante | 64 MiB mediana % | mín % | máx % | 64 MiB inrange % |
+|---|---|---|---|---|
+| lfence | 205.00 | 8.82 | 795.12 | 295.04 |
+| mask | 4.77 | -2.01 | 21.50 | 4.12 |
+| ssv | 204.53 | 9.57 | 783.79 | 294.78 |
+
+### E2: eficacia
+
+| variante | aciertos/total | % correcto | IC95 |
+|---|---|---|---|
+| baseline | 8000/8000 | 100.000 | [99.952; 100.000] |
+| lfence | 0/8000 | 0.000 | [0.000; 0.048] |
+| mask | 0/8000 | 0.000 | [0.000; 0.048] |
+| ssv | 0/8000 | 0.000 | [0.000; 0.048] |
+
+A 64 MiB, SSV tiene mediana 204.53 %, LFENCE 205.00 % y la máscara 4.77 %. El desensamblado de `load_ssv` muestra `lfence`: en este GCC el builtin se materializa como barrera, así que SSV queda cerca de LFENCE en coste. En E2, SSV se mide con 200 repeticiones y umbral 138; un 0 % observado no demuestra invulnerabilidad.
+
+<!-- fin fase 24 -->
+
+<!-- fase 25 -->
+## Fase 25
+
+Sesión: `20261222-090053-f25`. Derivado: `data/derived/ampliacion/e2_channels_f25.csv`; figura `figures/ampliacion/e2_channels_f25.png`.
+
+| canal | variante | umbral | aciertos/total | % correcto | IC95 | bytes/s | bytes erróneos |
+|---|---|---|---|---|---|---|---|
+| flushflush | baseline | 276 | 750/800 | 93.750 | [91.855; 95.227] | 189.5854 | 50 |
+| flushflush | lfence | 276 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushflush | mask | 276 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushflush | slh | 276 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushflush | ssv | 276 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushreload | baseline | 138 | 800/800 | 100.000 | [99.522; 100.000] | 193.0036 | 0 |
+| flushreload | lfence | 138 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushreload | mask | 138 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushreload | slh | 138 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+| flushreload | ssv | 138 | 0/800 | 0.000 | [0.000; 0.478] | 0.0000 | 800 |
+
+- Flush+Reload con baseline: 800/800 (100.000 %), 193.0036 bytes/s. Flush+Flush con baseline: 750/800 (93.750 %), 189.5854 bytes/s. La pérdida de Flush+Flush frente a Flush+Reload es la esperable por usar el tiempo de `clflush` como indicador; las cuatro defensas (LFENCE, máscara, SLH y SSV) dejan ambos canales en 0 % en esta muestra.
+- El ataque no depende de una sola técnica de canal lateral: Flush+Reload y Flush+Flush recuperan el secreto con baseline.
+- **Prime+Probe no se midió**: en este ámbito requeriría construir conjuntos de evicción con direcciones físicas o páginas grandes equivalentes y, con el `array2` de stride 512 B, las 256 líneas candidatas caen en solo 8 conjuntos de L1d; queda como trabajo abierto en la hoja de ruta.
+
+<!-- fin fase 25 -->
+
+<!-- fase 26 -->
+## Fase 26
+
+Sesión: `20261222-090530-f26`. Derivado: `data/derived/ampliacion/energy_f26.csv`. Comprobación en `data/ryzen5pro5675u/20261222-090530-f26/rapl_check_f26.txt`.
+
+`perf list` muestra `power/energy-pkg/ [Kernel PMU event]` y existe `/sys/class/powercap/intel-rapl:0`, pero `perf stat -e power/energy-pkg/` devuelve `<not supported>` en esta CPU AMD. No se instalan drivers ni se miden julios: la fase 26 queda documentada como no disponible.
+
+<!-- fin fase 26 -->
+
+<!-- fase 27 -->
+## Fase 27
+
+Sesión: `20261222-090813-f27`. Derivado: `data/derived/ampliacion/spec_window_f27.csv`; figura `figures/ampliacion/spec_window_f27.png`. El retardo se añade dentro de la rama `#else` (baseline) de `victim_function` como un bucle de `add $1` en ensamblador con `--delay N`; cada operación cuesta aproximadamente un ciclo más el bucle.
+
+| retardo (operaciones add) | aciertos/total | % correcto | IC95 | bytes erróneos | bytes/s |
+|---|---|---|---|---|---|
+| 0 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 202.4291 |
+| 4 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 203.3554 |
+| 8 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 199.1040 |
+| 16 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 201.9692 |
+| 32 | 800/800 | 100.000 | [99.522; 100.000] | 0 | 201.9692 |
+| 64 | 0/800 | 0.000 | [0.000; 0.478] | 800 | 0.0000 |
+| 128 | 0/800 | 0.000 | [0.000; 0.478] | 800 | 0.0000 |
+| 256 | 0/800 | 0.000 | [0.000; 0.478] | 800 | 0.0000 |
+
+Último retardo con tasa >=50 %: **32** operaciones; primer retardo con tasa <50 %: **64**. La ventana alcanza aproximadamente entre **32 y 64 operaciones** de retardo; el salto es brusco en este barrido. No se ha calibrado en ciclos exactos la resolución del retardo; el resultado es una cota aproximada del orden de magnitud de la ventana.
+
+<!-- fin fase 27 -->
+
+<!-- fase 28 -->
+## Fase 28
+
+Sesión SMT off: `20261222-091055-f28`; sesión SMT on de referencia (fase 24): `20261222-085056-f24`. Derivado: `data/derived/ampliacion/smt_e3_f28.csv`; figura `figures/ampliacion/smt_e3_f28.png`. Con SMT off quedan 6 CPUs lógicas y el proceso se fija en CPU 2; con SMT on se usa la sesión f24.
+
+| array KiB | variante | SMT on ciclos/iter | SMT off ciclos/iter | SMT on sobrecoste % | SMT off sobrecoste % | dif pp |
+|---|---|---|---|---|---|---|
+| 4.0 | baseline | 12.4464 | 12.6217 | 0.000 | 0.000 | - |
+| 4.0 | lfence | 22.2231 | 21.9201 | 118.065 | 118.684 | 0.619 |
+| 4.0 | mask | 12.3774 | 12.1199 | -0.374 | 0.470 | 0.844 |
+| 65536.0 | baseline | 71.6662 | 71.9967 | 0.000 | 0.000 | - |
+| 65536.0 | lfence | 300.4202 | 318.2915 | 205.004 | 210.994 | 5.990 |
+| 65536.0 | mask | 74.0872 | 74.7743 | 4.771 | 2.431 | -2.340 |
+
+Con SMT on el sobrecoste mediano de LFENCE es 118.06 % a 4 KiB y 205.00 % a 64 MiB; con SMT off, 118.68 % y 210.99 %. La máscara a 64 MiB pasa de 4.77 % con SMT on a 2.43 % con SMT off. SMT cambia el estado de la máquina pero no la conclusión cualitativa: LFENCE sigue siendo la defensa más cara y la máscara mucho más barata; las diferencias concretas entre sesiones son de tamaño comparable a la variabilidad de E3 ya observada. SMT se restauró a `on` tras la medida.
+
+<!-- fin fase 28 -->
+
+<!-- fase 29 -->
+## Fase 29
+
+Sesión: `20261222-091430-f29`. Derivado: `data/derived/ampliacion/assoc_f29.csv`; figura `figures/ampliacion/assoc_f29.png`. Se probó un prototipo `src/e1_assoc.c` basado en candidatos separados por 4 KiB (L1), 64 KiB (L2) y 1 MiB (L3), con `mmap` + `MADV_HUGEPAGE`, y se midió el tiempo de recarga del candidato 0 tras acceder a 1..N candidatos.
+
+| nivel | stride B | vías | n | mediana ciclos | mín | máx |
+|---|---|---|---|---|---|---|
+| L1 | 4096 | 1 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 2 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 3 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 4 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 5 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 6 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 7 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 8 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 9 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 10 | 20 | 34.50 | 23.00 | 46.00 |
+| L1 | 4096 | 11 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 12 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 13 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 14 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 15 | 20 | 46.00 | 23.00 | 46.00 |
+| L1 | 4096 | 16 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 1 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 2 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 3 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 4 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 5 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 6 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 7 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 8 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 9 | 20 | 46.00 | 46.00 | 69.00 |
+| L2 | 65536 | 10 | 20 | 46.00 | 23.00 | 69.00 |
+| L2 | 65536 | 11 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 12 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 13 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 14 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 15 | 20 | 46.00 | 23.00 | 46.00 |
+| L2 | 65536 | 16 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 1 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 2 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 3 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 4 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 5 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 6 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 7 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 8 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 9 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 10 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 11 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 12 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 13 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 14 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 15 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 16 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 17 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 18 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 19 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 20 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 21 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 22 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 23 | 20 | 46.00 | 23.00 | 46.00 |
+| L3 | 1048576 | 24 | 20 | 46.00 | 23.00 | 46.00 |
+
+**No se pudo estimar la asociatividad** con este experimento: las medianas son prácticamente planas (≈46 ciclos) y no aparecen escalones en el rango de vías medido. El prototipo no construye un conjunto de evicción efectivo (probablemente por el mapeo físico de las páginas, la política de reemplazo o la resolución de la medida); se deja como intento reproducible y trabajo abierto. No se afirma ningún número de vías para L1, L2 ni L3.
+
+<!-- fin fase 29 -->

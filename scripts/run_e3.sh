@@ -87,14 +87,19 @@ case "$MODE" in
     CPU="${PIN_CPU:-$(pick_cpu)}"
 
     E3_SLH="${E3_SLH:-0}"
+    E3_SSV="${E3_SSV:-0}"
     if [ "$E3_SLH" = "1" ]; then
       make -C "$ROOT" bin/e3_sweep_slh
       E3_BIN="$ROOT/bin/e3_sweep_slh"
       OUT="${E3_OUT:-$OUT_DIR/e3_sweep_slh_${MACHINE_ID}_${SESSION}.csv}"
+    elif [ "$E3_SSV" = "1" ]; then
+      make -C "$ROOT" bin/e3_sweep_ssv
+      E3_BIN="$ROOT/bin/e3_sweep_ssv"
+      OUT="${E3_OUT:-$OUT_DIR/e3_sweep_ssv_${MACHINE_ID}_${SESSION}.csv}"
     else
       E3_BIN="$ROOT/bin/e3_sweep"
     fi
-    echo "[E3 barrido] machine_id=$MACHINE_ID profile=$PROFILE session=$SESSION slh=$E3_SLH"
+    echo "[E3 barrido] machine_id=$MACHINE_ID profile=$PROFILE session=$SESSION slh=$E3_SLH ssv=$E3_SSV"
     echo "[E3 barrido] W=$WORK pred=$PRED arrays=$ARRAYS iter=$ITER blocks=$BLOCKS reps=$REPS evict=$EVICT seed=$SEED cpu=$CPU"
     record_state "$STATE" before "$CPU"
     PIN_CPU="$CPU" run_pinned "$E3_BIN" \

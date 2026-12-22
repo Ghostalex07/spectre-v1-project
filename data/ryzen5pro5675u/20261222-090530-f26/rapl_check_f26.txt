@@ -1,0 +1,8 @@
+Comprobación RAPL (fase 26)
+perf list | grep -i energy:
+  power/energy-pkg/                                    [Kernel PMU event]
+powercap:
+  /sys/class/powercap/intel-rapl:0 existe
+Resultado de perf stat -e power/energy-pkg/,cycles,instructions:
+  <not supported>,Joules,power/energy-pkg/,0,100,00,,
+Conclusión: el evento RAPL aparece listado pero esta CPU no lo cuenta; no se instalan drivers ni se mide energía.
