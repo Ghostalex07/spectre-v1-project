@@ -369,3 +369,27 @@ Sesión: `20261222-075056-f19`. Derivados: `data/derived/ampliacion/e2_tuning_f1
 Mejor ancho de banda con 100 % de acierto en la confirmación (200 repeticiones, 8000 bytes): **311.6964 bytes/s** con attempts=50 y train=5. Los errores por bit se detallan en `e2_errors_f19.csv`. Los barridos rápidos usan 20 repeticiones (800 bytes): sus porcentajes del 100 % tienen IC amplio y algunos puntos (por ejemplo attempts=2) bajan al confirmarse con 200 repeticiones. El patrón de error por bit se concentra en los bits 0 a 6; el bit 7 (siempre 0 en el secreto ASCII) no presenta errores en estas medidas.
 
 <!-- fin fase 19 -->
+
+<!-- fase 16 -->
+## Fase 16
+
+- Estado **ON** (`20261222-075831-f16on`): `spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization`
+
+| estado | variante | aciertos/total | % correcto | IC95 |
+|---|---|---|---|---|
+| ON | baseline | 2000/2000 | 100.000 | [99.808; 100.000] |
+| ON | lfence | 0/2000 | 0.000 | [0.000; 0.192] |
+| ON | mask | 0/2000 | 0.000 | [0.000; 0.192] |
+
+| estado | array KiB | variante | ciclos/iter mediana | sobrecoste % (mín a máx) |
+|---|---|---|---|---|
+| ON | 4.0 | baseline | 11.47 | - |
+| ON | 4.0 | lfence | 19.96 | 18.32 a 216.75 |
+| ON | 4.0 | mask | 11.23 | -20.05 a 28.98 |
+| ON | 65536.0 | baseline | 69.25 | - |
+| ON | 65536.0 | lfence | 291.63 | 9.03 a 809.98 |
+| ON | 65536.0 | mask | 71.08 | -1.80 a 25.19 |
+
+La medición con las mitigaciones OFF no se realizó: el usuario pidió saltarla por decisión propia; por tanto no hay comparación ON/OFF. El volcado ON muestra `spectre_v1` mitigado y el portátil quedó con las mitigaciones activas.
+
+<!-- fin fase 16 -->

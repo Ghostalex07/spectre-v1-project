@@ -1500,11 +1500,12 @@ def phase16() -> None:
             parts = line.split()
             if len(parts) >= 2:
                 sessions[parts[0]] = parts[1]
-    if "on" not in sessions or "off" not in sessions:
-        section(16, "No existen sesiones ON y OFF para la fase 16.")
+    present = [state for state in ("on", "off") if state in sessions]
+    if not present:
+        section(16, "No existe ninguna sesión de la fase 16.")
         return
     e2_rows, e3_rows, state_info = [], [], []
-    for state in ("on", "off"):
+    for state in present:
         sid = sessions[state]
         d = DATA / sid
         envf = d / f"env_{MACHINE}.txt"
@@ -1514,16 +1515,18 @@ def phase16() -> None:
                 if line.startswith("spectre_v1:"):
                     vuln = line.split(":", 1)[1].strip()
         state_info.append((state, sid, vuln))
-        e2f = d / f"e2_{MACHINE}_baseline_f16.csv"
-        if e2f.exists():
-            st = _e2_stats(e2f)
-            e2_rows.append({
-                "state": state, "session": sid, "successes": st["successes"],
-                "total": st["total"], "rate_pct": f"{st['rate_pct']:.3f}",
-                "ci_low_pct": f"{st['ci_low_pct']:.3f}",
-                "ci_high_pct": f"{st['ci_high_pct']:.3f}",
-                "vulnerability": vuln,
-            })
+        for var in ("baseline", "lfence", "mask"):
+            e2f = d / f"e2_{MACHINE}_{var}_f16.csv"
+            if e2f.exists():
+                st = _e2_stats(e2f)
+                e2_rows.append({
+                    "state": state, "session": sid, "variant": var,
+                    "successes": st["successes"], "total": st["total"],
+                    "rate_pct": f"{st['rate_pct']:.3f}",
+                    "ci_low_pct": f"{st['ci_low_pct']:.3f}",
+                    "ci_high_pct": f"{st['ci_high_pct']:.3f}",
+                    "vulnerability": vuln,
+                })
         files = e3_files(sid)
         if files:
             med = e3_medians(files)
@@ -1546,8 +1549,9 @@ def phase16() -> None:
     txt.append("")
     if e2_rows:
         txt.append(md_table(
-            ["estado", "aciertos/total", "% correcto", "IC95"],
-            [[r["state"].upper(), f"{r['successes']}/{r['total']}",
+            ["estado", "variante", "aciertos/total", "% correcto", "IC95"],
+            [[r["state"].upper(), r.get("variant", "baseline"),
+              f"{r['successes']}/{r['total']}",
               r["rate_pct"], f"[{r['ci_low_pct']}; {r['ci_high_pct']}]"]
              for r in e2_rows]))
     if e3_rows:
@@ -1560,7 +1564,7 @@ def phase16() -> None:
                     min(pcts) if pcts else float("nan"),
                     max(pcts) if pcts else float("nan"))
         rows = []
-        for state in ("on", "off"):
+        for state in present:
             for arr in ("4.0", "65536.0"):
                 for var in ("baseline", "lfence", "mask"):
                     c, lo, hi = agg(state, arr, var)
@@ -1571,12 +1575,18 @@ def phase16() -> None:
             ["estado", "array KiB", "variante", "ciclos/iter mediana",
              "sobrecoste % (mín a máx)"], rows))
     txt.append("")
-    txt.append("Comparación ON-OFF: el detalle por condición está en "
-               "`data/derived/ampliacion/mitigations_e3_f16.csv`. Las defensas "
-               "de software del binario siguen aplicándose en ambos estados; la "
-               "diferencia observable se refiere a la línea base y a las "
-               "mitigaciones del kernel. Si el volcado OFF no muestra "
-               "«Vulnerable», la comparación no es válida y se indica.")
+    if "off" not in sessions:
+        txt.append("La medición con las mitigaciones OFF no se realizó: el "
+                   "usuario pidió saltarla por decisión propia; por tanto no hay "
+                   "comparación ON/OFF. El volcado ON muestra `spectre_v1` "
+                   "mitigado y el portátil quedó con las mitigaciones activas.")
+    else:
+        txt.append("Comparación ON-OFF: el detalle por condición está en "
+                   "`data/derived/ampliacion/mitigations_e3_f16.csv`. Las defensas "
+                   "de software del binario siguen aplicándose en ambos estados; la "
+                   "diferencia observable se refiere a la línea base y a las "
+                   "mitigaciones del kernel. Si el volcado OFF no muestra "
+                   "«Vulnerable», la comparación no es válida y se indica.")
     section(16, "\n".join(txt))
 
 
