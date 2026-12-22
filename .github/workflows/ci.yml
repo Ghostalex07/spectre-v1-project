@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main, ampliacion3]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias del sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang python3-pip
+      - name: Instalar dependencias de Python
+        run: pip install -r analysis/requirements.txt
+      - name: Compilar
+        run: make
+      - name: Pruebas
+        run: make test
+      - name: Validar datos
+        run: make validate

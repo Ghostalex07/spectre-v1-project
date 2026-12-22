@@ -1,5 +1,7 @@
 # Spectre V1: ejecución especulativa, predicción de saltos y canales laterales en caché
 
+![CI](https://github.com/Ghostalex07/spectre-v1-project/actions/workflows/ci.yml/badge.svg)
+
 Proyecto de la asignatura **Arquitecturas de Computadores Avanzadas (UNIE)** que mide el coste en rendimiento de las mitigaciones de Spectre V1 en procesadores AMD Zen 2 y Zen 3, y amplía el estudio con perf, Clang SLH, frecuencia fija, páginas grandes y tamaño de línea de caché.
 
 ## Estado

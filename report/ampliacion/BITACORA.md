@@ -274,3 +274,4 @@ Se completaron las fases 12–20 menos la comparación OFF de la fase 16, que el
 **Sistema restaurado:** `kernel.perf_event_paranoid=4`, governor `powersave`, min 400000, max 4388000, `vm.nr_hugepages=0`, mitigaciones activas. Para cambiar perf manualmente: `sudo sysctl kernel.perf_event_paranoid=4`.
 
 **A revisar por el usuario:** revisar los resultados y el informe; decidir si se integra la rama; si se quiere la comparación OFF, requiere editar GRUB y reiniciar; la asociatividad de caché queda pendiente.
+2026-12-22T09:42:34+01:00 fase 21 OK: CI de GitHub (.github/workflows/ci.yml), badge en README, YAML y make test validados
